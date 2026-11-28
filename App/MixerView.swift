@@ -32,7 +32,10 @@ struct MixerSheet: View {
         .padding([.horizontal, .top], 20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minWidth: 560, idealWidth: 1300, maxWidth: .infinity)
+        // From the top left: without an anchor the two-way scroll view centred the list, so the strips' names began
+        // outside the window on its left (seen in the series film's shots, 2026-11-28).
         ScrollView([.horizontal, .vertical]) { content }
+            .defaultScrollAnchor(.topLeading)
             .frame(minWidth: 560, idealWidth: 1300, maxWidth: .infinity, minHeight: 160, idealHeight: 480, maxHeight: .infinity)
         }
     }
