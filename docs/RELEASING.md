@@ -10,6 +10,20 @@ How a release is built, signed, notarised and published, and what a release buil
 4. Sparkle's `sign_update --account jammer` on the archive; the signature goes into the appcast (`Config/appcast-template.xml`), checked against the app's `SUPublicEDKey`.
 5. The site built with `the-apps/site/build.mjs --prod --strict`; the site, the archive under `releases/`, the release notes (`docs/release-notes/`) and `appcast.xml` go up together.
 
+## Release 0.5.1, 2026-11-28
+
+0.5.0 and aca30dc, the omnibar's limit through `Deadline` (the-apps COMFORT.md 7b3c2e1), on Anders's "publicera 0.5.1 när den är klar" in this window and his "ja" in the coordinating session's:
+
+| Step | Result |
+|---|---|
+| Pre-commit | green (792 tests) on 5c2de79, the commit built |
+| The build switches | `scripts/check-release-switches.sh`: every switch both ways, no debug-only argument |
+| Built and signed | Developer ID Application: Brattoo AB (V783A2L763), hardened runtime, no get-task-allow; 0.5.1 (4) |
+| Notarised | Accepted, submission 3c6251ef-228a-4e66-b85a-f86d9f4f6be5; stapled; `Jämmer-0.5.1.zip`, 25,521,508 bytes, sha256 6cd89619842e4671b270cd5ecbe13b140cb0e3f7305233208ff2c2cb9f594e49 |
+| Appcast | 0.5.1 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.5.0 and 0.1.0 as published |
+| Published | by the coordinating session (tools/publish-site.sh): the site says Download 0.5.1, the zip answers 200 at its length, 0.5.0 and 0.1.0 kept; read back here |
+| Pushed | main f6f7dd6..5c2de79, each commit searched for private paths first (none); tag `v0.5.1` on 5c2de79, and the GitHub release with the notes and the zip |
+
 ## Release 0.5.0, prepared 2026-11-28
 
 With Anders's yes in this window (2026-11-28: the version, the notes, the switches check, signing, notarising, Sparkle and the signed-build rehearsal; the publishing by the coordinating session of the-apps):
