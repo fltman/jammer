@@ -166,8 +166,11 @@ struct MixerSheet: View {
         }
         .padding([.horizontal, .bottom], 20)
         .padding(.top, 8)
-        // Wide enough for a whole strip: a row that doesn't fit pushes the sheet's content out of its left edge.
-        .frame(width: 1260)
+        // As wide as the widest strip, from the left: a fixed width narrower than a row (the strips grew past 1260 pt
+        // with the write mode, the field's turn and Sends) centred the rows and pushed their names out of the left
+        // edge (seen in the series film's shots, 2026-11-28). The scroll view gets the real width and scrolls to the rest.
+        .frame(minWidth: 1260, alignment: .leading)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// The height the strips need: three headings, a row per strip, and a line where a section is empty.
