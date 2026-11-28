@@ -30,7 +30,7 @@ The repaired clips play from a new file that Jämmer writes in `~/Library/Applic
 
 ## Drawing in the spectrogram
 
-![The spectrogram of speech with a phone ringing; a box is drawn round the two ring tones](../screens/spectrogram.webp)
+![The spectrogram of speech with a phone ringing, zoomed to the ring: the two ring tones show as short bright lines around 2–4 kHz, with the frequency scale at the left](../screens/spectrogram.webp)
 
 In the spectrogram (**View › Show Spectrogram**) you can mark a sound by where it is in time *and* pitch, and change only that. Each track has a frequency scale at its left edge, and the time and frequency under the pointer are shown beside it ("1:02.345 · 840 Hz"). Pick a tool with **B** (box), **L** (lasso) or **P** (brush), then drag over the sound on its track; the area shows in turquoise and the status bar describes it ("Box, 1.42–1.59 s, 66–210 Hz"). A box has handles at its corners and edges: drag one to make it longer or higher, or drag inside it to move it, instead of drawing it again; a press outside it draws a new one. Esc clears it; while you draw, or drag a handle, Esc puts the area back as it was. Over the spectrogram the brush's pointer is a ring as wide as what it paints, so you see its reach before a stroke.
 

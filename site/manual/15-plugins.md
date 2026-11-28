@@ -1,6 +1,6 @@
 # Plugins
 
-![The Plugins sheet with Audio Units on a track, each with a switch, Edit and a bin, and the safe mode option](../screens/plugins-au.webp)
+![The Plugins window with Audio Units on a track, each with a switch, Edit and a bin, and the safe mode option](../screens/plugins-au.webp)
 
 A track can run through Audio Unit effects (AUv2 and AUv3) after its clips and before its gain: an EQ, a compressor, a de-esser, a limiter.
 

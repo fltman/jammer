@@ -1,6 +1,6 @@
 # Film timelines
 
-![A film's sound opened from Flimmer: four tracks, Dialog, Atmosfär, Musik and Video, with yellow markers where each picture starts](../screens/film.webp)
+![A film's sound opened from Flimmer: four tracks, Dialogue, Ambience, Music and Video, with yellow markers where each picture starts](../screens/film.webp)
 
 **File › Import Timeline…** opens the sound of a film timeline as a new Jämmer document, so you can clean, level and mix a film's audio with everything Jämmer has. It reads FCPXML, the format Flimmer exports and that Final Cut Pro and DaVinci Resolve also write, and three more formats (see [Other timeline formats](#other-timeline-formats) below).
 

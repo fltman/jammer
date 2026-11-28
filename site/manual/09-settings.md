@@ -20,7 +20,7 @@ Window size and position are remembered too.
 
 ## Models
 
-![Settings, Models: KB-Whisper small and medium, Parakeet, the speaker model and the two separation models, each with size, license and a Download or Remove button](../screens/models.webp)
+![Settings, Models: KB-Whisper, Whisper small, Parakeet and Klang Pianissimo among them, each with what it does, its size and license, and a Download or Remove button](../screens/models.webp)
 
 **Jämmer › Settings… › Models** (⌘,) lists the speech models Jämmer can use. Each shows what it's for, its download size and its license, and each can be removed again. **Download** first shows a sheet with the size, the publisher, the exact source and version, the license and where it will be kept; nothing is fetched until you click Download there. While it downloads, **Stop** next to the progress bar stops it. Jämmer checks every file it downloads against the checksum its source publishes, and if a single file doesn't match, nothing is installed and the error is shown:
 

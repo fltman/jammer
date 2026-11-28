@@ -52,7 +52,7 @@
     {
       "file": "site/manual/15-plugins.md",
       "on": "![The Plugins sheet with two plugins on a track, each with a switch, Edit and a bin; below them Add Plugin, Scan for CLAP Plugins, a line saying one plugin is switched off after failing with a Switch On button, and the safe mode option](../screens/plugins.webp)",
-      "off": "![The Plugins sheet with Audio Units on a track, each with a switch, Edit and a bin, and the safe mode option](../screens/plugins-au.webp)"
+      "off": "![The Plugins window with Audio Units on a track, each with a switch, Edit and a bin, and the safe mode option](../screens/plugins-au.webp)"
     },
     {
       "file": "site/manual/15-plugins.md",
