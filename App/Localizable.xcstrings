@@ -1324,7 +1324,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask in Swedish or English, for example \"ta bort alla ehm och tystnader längre än en sekund\" or \"normalize to −16 LUFS\". Plans that remove audio are shown before they run, and everything is one undo step."
+            "value": "Ask in English or Swedish, for example \"remove every um and every silence longer than a second\" or \"normalize to −16 LUFS\". Plans that remove audio are shown before they run, and everything is one undo step."
           }
         },
         "sv": {
