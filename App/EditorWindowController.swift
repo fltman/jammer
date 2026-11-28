@@ -132,7 +132,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         omnibarHost.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(omnibarHost)
         let wide = omnibarHost.widthAnchor.constraint(equalTo: left.widthAnchor, constant: -32)
-        wide.priority = .defaultHigh
+        // Below the window's own size (windowSizeStayPut, 500): at .defaultHigh this wish, with the field's cap of
+        // 720 pt, held the timeline's side at 752 pt, so the window could never be made wider than that plus the
+        // assistant (found taking the series film's shots, 2026-11-28: a window asked for 1440 stayed 1096).
+        wide.priority = NSLayoutConstraint.Priority(490)
         NSLayoutConstraint.activate([
             omnibarHost.bottomAnchor.constraint(equalTo: omnibarRoom.bottomAnchor, constant: -6),
             omnibarHost.centerXAnchor.constraint(equalTo: left.centerXAnchor),
