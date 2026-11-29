@@ -17,6 +17,9 @@ public enum Waveform {
     ///   - allowRaw: false never touches the files: below one peak block a column
     ///     shows its block's min/max (or nothing without an index). For the main
     ///     thread, which mustn't wait for a disk.
+    /// The most frames read from a file at a time in raw mode.
+    public static let rawPiece = 1 << 20
+
     public static func columns(_ project: Project, track: Int, start: Double, framesPerColumn: Double, count: Int,
                                peaks: [UUID: PeakIndex], pool: SourcePool, allowRaw: Bool = true) -> [[Column]] {
         let channels = project.channels
@@ -40,16 +43,39 @@ public enum Waveform {
             let index = peaks[ref.id]
             let usePeaks = index != nil && (framesPerColumn >= Double(PeakIndex.baseBlock) || !allowRaw)
             if !usePeaks && !allowRaw { continue }
-            // Raw mode: read the visible part of the clip once.
-            var raw: [Float] = []
-            var rawStart: Frame = 0
+            // Raw mode: each column's min/max of each source channel, read from the file in pieces of at most
+            // `rawPiece` frames, so a long clip is read whole however long it is. (Until 2026-11-30 the visible part
+            // was read in one go and a part over 8M frames was skipped without a word: a 4-minute mix at 48 kHz
+            // asked for before its peak index was built came back as silence, and the series film's cover drew a
+            // flat line.)
+            var rawRanges: [[(Float, Float)?]] = []
             if !usePeaks {
-                let (a, _) = columnRange(firstCol)
-                let (_, b) = columnRange(lastCol)
-                let lo = Swift.max(clip.start, a), hi = Swift.min(clip.end, b)
-                guard hi > lo, hi - lo <= 8_000_000 else { continue }
-                rawStart = lo
-                raw = pool.read(ref, from: clip.sourceStart + (lo - clip.start), count: Int(hi - lo))
+                rawRanges = Array(repeating: Array(repeating: nil, count: srcCh), count: lastCol - firstCol + 1)
+                var buf: [Float] = [], bufLo: Frame = 0, bufHi: Frame = 0
+                columns: for c in firstCol...lastCol {
+                    let (a, b) = columnRange(c)
+                    var lo = Swift.max(clip.start, a)
+                    let hi = Swift.min(clip.end, b)
+                    while lo < hi {
+                        // Columns only move forward, so a piece is read once and serves every column inside it.
+                        if lo < bufLo || lo >= bufHi {
+                            let n = Int(Swift.min(Frame(rawPiece), clip.end - lo))
+                            buf = pool.read(ref, from: clip.sourceStart + (lo - clip.start), count: n)
+                            bufLo = lo; bufHi = lo + Frame(buf.count / Swift.max(1, srcCh))
+                            // Nothing to read (a missing file): the rest of the clip stays empty, as before.
+                            if bufHi <= bufLo { break columns }
+                        }
+                        let end = Swift.min(hi, bufHi)
+                        let i0 = Int(lo - bufLo), i1 = Int(end - bufLo)
+                        for sc in 0..<srcCh {
+                            var mn = Float.greatestFiniteMagnitude, mx = -Float.greatestFiniteMagnitude
+                            for i in i0..<i1 { let v = buf[i * srcCh + sc]; if v < mn { mn = v }; if v > mx { mx = v } }
+                            if let (p, q) = rawRanges[c - firstCol][sc] { rawRanges[c - firstCol][sc] = (Swift.min(p, mn), Swift.max(q, mx)) }
+                            else { rawRanges[c - firstCol][sc] = (mn, mx) }
+                        }
+                        lo = end
+                    }
+                }
             }
             // In a layout wider than stereo the clip is drawn where it is heard: through the same matrix as the
             // sound (the panner's for a placed track, else the layouts'), so a voice shows in C, not in every row.
@@ -72,11 +98,7 @@ public enum Waveform {
                             let s0 = clip.sourceStart + (lo - clip.start)
                             ranges.append(index.minMax(channel: sc, s0..<(s0 + (hi - lo))))
                         } else {
-                            let i0 = Int(lo - rawStart), i1 = Swift.min(Int(hi - rawStart), raw.count / srcCh)
-                            guard i0 < i1 else { ranges.append(nil); continue }
-                            var mn = Float.greatestFiniteMagnitude, mx = -Float.greatestFiniteMagnitude
-                            for i in i0..<i1 { let v = raw[i * srcCh + sc]; mn = Swift.min(mn, v); mx = Swift.max(mx, v) }
-                            ranges.append((mn, mx))
+                            ranges.append(rawRanges[c - firstCol][sc])
                         }
                     }
                     for ch in 0..<channels {
@@ -103,14 +125,8 @@ public enum Waveform {
                         guard let (p, q) = index.minMax(channel: sc, s0..<(s0 + (hi - lo))) else { continue }
                         mn = p; mx = q
                     } else {
-                        let i0 = Int(lo - rawStart), i1 = Swift.min(Int(hi - rawStart), raw.count / srcCh)
-                        guard i0 < i1 else { continue }
-                        mn = .greatestFiniteMagnitude; mx = -.greatestFiniteMagnitude
-                        for i in i0..<i1 {
-                            let v = raw[i * srcCh + sc]
-                            if v < mn { mn = v }
-                            if v > mx { mx = v }
-                        }
+                        guard let (p, q) = rawRanges[c - firstCol][sc] else { continue }
+                        mn = p; mx = q
                     }
                     mn *= g; mx *= g
                     if g < 0 { swap(&mn, &mx) }

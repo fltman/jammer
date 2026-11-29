@@ -561,7 +561,7 @@ enum AgentRouter {
                 return .json(["rhythm": body])
             case ["waveform"]:
                 try only("GET")
-                return try waveform(session, r)
+                return try await waveform(session, r)
             case ["transcribe"]:
                 try only("POST")
                 let body = try json(r)
@@ -1521,21 +1521,48 @@ enum AgentRouter {
         return .json([redo ? "redone" : "undone": name, "document": detail(session)])
     }
 
-    private static func waveform(_ session: EditorSession, _ r: AgentAPI.Request) throws -> Response {
+    /// How long /waveform waits for the peak indexes a document is still building after it opened, before it reads
+    /// the samples themselves (slower, never wrong). The coordinator, 2026-11-30: the series film's cover asked about a
+    /// second after the mix opened and got silence back.
+    static let waveformPeakWait: Duration = .seconds(5)
+
+    private static func waveform(_ session: EditorSession, _ r: AgentAPI.Request) async throws -> Response {
         let width = Int(r.query["width"] ?? "200") ?? 200
         guard (1...4_000).contains(width) else { throw APIError.badRequest("width must be 1…4000.") }
         let range = try queryRange(r, session) ?? 0..<session.project.length
         guard !range.isEmpty else { throw APIError.notAvailable("The document is empty.") }
-        let fpc = Double(range.count) / Double(width)
-        let tracks = session.project.tracks.indices.map { t -> [String: Any] in
-            let cols = Waveform.columns(session.project, track: t, start: Double(range.lowerBound), framesPerColumn: fpc,
-                                        count: width, peaks: session.peaks, pool: session.pool)
-            return ["name": session.project.tracks[t].name,
-                    "channels": cols.map { ch in ch.map { [Double(($0.min * 1_000).rounded()) / 1_000, Double(($0.max * 1_000).rounded()) / 1_000] } }]
+        // The sources played in the range whose index is being built: waited for, up to a limit.
+        func building() -> Set<UUID> {
+            var out = Set<UUID>()
+            for t in session.project.tracks {
+                for c in t.clips where c.start < range.upperBound && c.end > range.lowerBound
+                    && session.peaks[c.sourceID] == nil && session.peakProgress[c.sourceID] != nil {
+                    out.insert(c.sourceID)
+                }
+            }
+            return out
         }
-        return .json(["waveform": ["start": seconds(session, range.lowerBound), "end": seconds(session, range.upperBound),
-                                   "columnSeconds": fpc / session.project.sampleRate, "width": width,
-                                   "note": "Each column is [min, max] of the samples (−1…1) it covers.", "tracks": tracks]])
+        let clock = ContinuousClock(), until = clock.now + waveformPeakWait
+        while !building().isEmpty, clock.now < until { try await Task.sleep(for: .milliseconds(50)) }
+        let fromSamples = !building().isEmpty
+        let fpc = Double(range.count) / Double(width)
+        let project = session.project, peaks = session.peaks, pool = session.pool
+        // Off the main thread: without an index the samples are read from the files, in pieces.
+        let columns = await Task.detached(priority: .userInitiated) {
+            project.tracks.indices.map { t in
+                Waveform.columns(project, track: t, start: Double(range.lowerBound), framesPerColumn: fpc, count: width, peaks: peaks, pool: pool)
+            }
+        }.value
+        let tracks = project.tracks.indices.map { t -> [String: Any] in
+            ["name": project.tracks[t].name,
+             "channels": columns[t].map { ch in ch.map { [Double(($0.min * 1_000).rounded()) / 1_000, Double(($0.max * 1_000).rounded()) / 1_000] } }]
+        }
+        var w: [String: Any] = ["start": seconds(session, range.lowerBound), "end": seconds(session, range.upperBound),
+                                "columnSeconds": fpc / project.sampleRate, "width": width,
+                                "note": "Each column is [min, max] of the samples (−1…1) it covers.", "tracks": tracks]
+        // Said when a peak index wasn't ready in time: the columns are right, read from the samples instead.
+        if fromSamples { w["readFrom"] = "samples" }
+        return .json(["waveform": w])
     }
 
     /// The tracks a request names: nil when it names none, 404 for an id that isn't a track of the document.

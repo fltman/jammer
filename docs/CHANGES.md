@@ -2,6 +2,10 @@
 
 Not a list of commits: what behaves differently from before, for a user, an agent, or a file. Newest first.
 
+## 2026-11-30
+
+- **The waveform of a long clip is there right after opening.** Without its peak index, which is built in the background after a document opens, a clip whose visible part was over 8M frames (about 2 min 47 s at 48 kHz) was left out of the waveform without a word: the agent API's `waveform` answered zeros for it, and the timeline drew nothing there until the index was built. Now the samples are read in pieces however long the clip is, and `waveform` waits up to 5 s for a just-opened document's index first (`readFrom: "samples"` when it read the samples instead). Found when the series film's cover drew a flat line for a 4:08 mix.
+
 ## 2026-11-28
 
 - **After 0.5.1: the document window can be made as wide as the screen.** With the assistant open it stopped at about 1,100 points, whether dragged or sized by a script: the omnibar's wish to span the timeline's side held that side at 752 points. Now the field still spans the side up to its 720 points, and the window takes any width.
