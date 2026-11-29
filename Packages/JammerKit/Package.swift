@@ -44,6 +44,7 @@ let package = Package(
         .library(name: "JammerSpeech", targets: ["JammerSpeech"]),
         .library(name: "JammerAssistant", targets: ["JammerAssistant"]),
         .library(name: "JammerControls", targets: ["JammerControls"]),
+        .library(name: "JammerSuno", targets: ["JammerSuno"]),
     ],
     targets: [
         // The realtime core. C++20 behind a C API; the compiler proves the
@@ -83,11 +84,14 @@ let package = Package(
         // The window's own controls that can be tried without it (the sliders' VoiceOver and gestures).
         .target(name: "JammerControls", dependencies: ["JammerCore"]),
         .testTarget(name: "JammerControlsTests", dependencies: ["JammerControls"]),
+        // Suno through its MCP server: the sign-in (OAuth with PKCE at a loopback address) and the MCP client.
+        .target(name: "JammerSuno", dependencies: ["JammerCore"]),
         .testTarget(name: "JammerEngineTests", dependencies: ["JammerEngine"]),
         .testTarget(name: "JammerCoreTests", dependencies: ["JammerCore", "JammerEngine"]),
         // Refuses every request from a test to anything but this Mac; loaded before the tests run (+load).
         .target(name: "TestNetGuard", path: "Tests/Support/TestNetGuard"),
         .testTarget(name: "JammerAgentTests", dependencies: ["JammerAgent", "JammerCore", "TestNetGuard"]),
+        .testTarget(name: "JammerSunoTests", dependencies: ["JammerSuno", "JammerCore", "TestNetGuard"]),
         .testTarget(name: "JammerAssistantTests", dependencies: ["JammerAssistant", "JammerAgent", "JammerCore"]),
         .testTarget(name: "JammerSpeechTests", dependencies: ["JammerSpeech", "JammerCore"]),
         .testTarget(name: "JammerAudioTests", dependencies: ["JammerAudio", "JammerCore", "JammerEngine"]),

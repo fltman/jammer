@@ -27,6 +27,11 @@ public enum KeyedRequest {
         try await session.data(for: request, delegate: Delegate())
     }
 
+    /// The answer as it arrives (an SSE stream), with the same rule for redirects.
+    public static func bytes(for request: URLRequest, session: URLSession) async throws -> (URLSession.AsyncBytes, URLResponse) {
+        try await session.bytes(for: request, delegate: Delegate())
+    }
+
     public static func webSocket(for request: URLRequest, session: URLSession) -> URLSessionWebSocketTask {
         let task = session.webSocketTask(with: request)
         task.delegate = Delegate()

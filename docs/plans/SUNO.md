@@ -31,6 +31,53 @@ Anders, 2026-11-29: "jämmer, drömmer och flimmer borde ha stöd för sunos mcp
   - Under the series rule (the-apps SIBLINGS.md, "Okänt pris"), credits that depend on the plan are an **unknown price**. Credits may be shown as information, never as a price.
 - **Results:** songs "save to your library". How audio is delivered (URLs, formats, polling) isn't described. The schema will show it.
 
+## Tried against the real Suno (2026-11-29, on Anders's word)
+
+Anders said "bygg ändå, vi tar frågorna senare" (build anyway, we'll take the questions later) and "varför inte testa mot suno direkt" (why not test against Suno directly). The tests below used his account through the Suno MCP server already signed in in his Claude Code. He approved three paid probes: one sounds call, one song call and one WAV download.
+
+**What it cost:** 12 credits and 1 download.
+- `sounds-create` made two clips, 13 s and 20 s, for 2 credits.
+- `audio-create` made two instrumentals of about 30 s, for 10 credits.
+- The credits went from 9 780 to 9 768, and the downloads from 45 to 44.
+- A second `audio-download` call (no `confirm`, so only a check) went beyond what he approved. The session's permission check refused it, and it was not repeated.
+
+**The real tool schema** is the source for the operations. Highlights:
+- **Song tools:**
+  - `audio-create` takes either a `description` (simple mode) or `lyrics` with `style` (custom mode). Other parameters are `instrumental`, `duration` (15–360), `model` (`allowed_models` from `account-usage`: `v6-mini`, `v6`, `v6-wild`) and `idempotency_key`.
+  - Suno's text: "Through MCP, a suno.com sign-in gets 2 songs per call, charged to their credits".
+  - The other song tools are `audio-covers-create`, `audio-extensions-create` (with `continue_at`), `audio-mashups-create` and `audio-full-song`. Joining a chain with `audio-full-song` is free.
+- **Waiting:** every creation answers `{"clip_ids":[…],"id":…,"status":"submitted"}`. `audio-wait` takes `ids` and `until: playable|complete`, and gives up after about 50 s, so it is called again until done.
+- **Sounds:** `sounds-create` makes two clips at 1 credit each (Pro and up), with `loop`, `tempo` and `key`.
+- **Speech:** `speech-create` takes `script` or `prompt`.
+- **Stems:** `audio-stems-create` has mode `two` (10 credits) or `twelve` (50 credits). `audio-stems-retrieve` polls the result.
+- **MIDI:** `audio-midi` costs 10 credits and needs Premier/Studio.
+- **Download:** `audio-download` takes `mp3` or `wav`. Called without `confirm`, it answers `{"status":"requires_credit",…}` when the song would use a download credit, and must be called again with `confirm: true`. The answer then has a signed S3 `url` that lasts one hour.
+- **Free reads:**
+  - `audio-analysis`: beats with `bar_position`, `bpm`, `key`, `time_signature`, `sections` and tags. It answers `processing` the first time.
+  - `audio-lyrics-alignment`: word timings.
+  - `audio-listen` and `audio-listen-wait`: questions about a song.
+  - The library: `library-list`, `library-search`, `library-liked`, `playlists-*`, `workspaces-*`, `voices-list` and `custom-models-list`.
+  - The account: `account-usage` (plan, `credits_remaining`, `download_credits_remaining`) and `account-me`.
+- **Uploads:** `audio-upload-create` gives an `upload_url` for one HTTP `PUT` within an hour. `audio-upload-complete` then starts processing. It needs the `audio.upload` feature, and uploads cost no credits.
+- **Visuals:** `image-*`, `video-*` and `sequence-*` spend a separate balance and are not for Jämmer.
+
+**The analysis, read for one song:**
+- It gave 64.5 BPM, D major, 4/4 and two sections.
+- The last beats' `bar_position` ran 3, 4, … 9 under a 4/4 signature. A tempo map built from it must check the positions and not trust them.
+
+**The downloaded WAV** (the file name ended `_paid_wm.wav`, and the S3 object carries `x-amz-meta-c2pa: signed`):
+- It is 48 kHz, 16-bit, stereo PCM.
+- A `LIST`/`INFO` chunk before `data` holds `ICMT` = `made with suno; created=2026-11-29T21:08:45Z; id=<clip id>` and `ISFT` = `Lavf60.16.100`.
+- A `C2PA` chunk of 13 637 bytes after `data` holds a signed Content Credentials manifest (`c2pa.actions.v2`, `c2pa.created`).
+- `_wm` suggests a watermark in the audio itself.
+- So the terms' "fingerprint, watermark or metadata" is concrete. Export must carry `ICMT` and say what happens to the C2PA manifest. A manifest is signed over the original content, so after an edit it no longer matches. Keeping it unchanged makes a false claim, and dropping it removes Suno's metadata. This is a question for Anders, and for Suno.
+
+**Jämmer's own sign-in** (free, no account needed):
+- Dynamic registration accepted `http://127.0.0.1/oauth/suno`, `http://127.0.0.1:<port>/oauth/suno` and `http://localhost:<port>/callback`.
+- It refused `com.brattoo.jammer:/oauth/suno` and `com.brattoo.jammer://oauth/suno` with `invalid_redirect_uri`.
+- It kept no `client_name`.
+- So Jämmer receives the sign-in at a loopback address in the default browser (`LoopbackReceiver`). `ASWebAuthenticationSession` isn't used, because it needs a scheme or an https callback.
+
 ## Suno's terms (suno.com/terms: last revised 2026-08-10, effective 2026-09-03)
 
 - **Commercial use:**
@@ -63,7 +110,7 @@ Not read yet: suno.com/legal/terms (the pricing page links there and it may diff
 ## Plan (after the release, on Anders's answer)
 
 - **Connection:**
-  - A new module, `JammerSuno`. It holds an MCP client (Streamable HTTP, JSON-RPC) and OAuth with PKCE through `ASWebAuthenticationSession`, with dynamic client registration.
+  - A new module, `JammerSuno` (built, part 1). It holds an MCP client (Streamable HTTP, JSON-RPC, SSE) and OAuth with PKCE. The sign-in opens in the default browser and returns to a one-time loopback receiver. Jämmer registers itself through dynamic client registration for each sign-in, at that receiver's port.
   - The refresh token goes in the Keychain under the slug `suno`.
   - `ProviderKeys` shows "signed in", never the token. The token never passes through the agent API; `settings.open` may open the pane.
 - **Paid operations** (in `JammerAgent/Operations.swift`, so the guide and `/api/v1/operations` follow):
