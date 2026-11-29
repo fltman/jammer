@@ -44,6 +44,8 @@ targets:
       - package: JammerKit
         product: JammerSpeech
       - package: JammerKit
+        product: JammerSuno
+      - package: JammerKit
         product: JammerAssistant
       - package: JammerKit
         product: JammerControls

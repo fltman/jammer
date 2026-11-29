@@ -287,6 +287,8 @@ public enum WindowControls {
         "UnknownPrice:button.save": "settings.paid",
         "UnknownPrice:paid.elevenlabs.remove": "settings.paid",
         "UnknownPrice:paid.settings.takeBack": "settings.paid",
+        "UnknownPrice:paid.suno.signIn": "settings.paid",
+        "UnknownPrice:paid.suno.signOut": "settings.paid",
         "UnknownPrice:paid.unknownPrice.tick": "settings.paid",
         "VoiceProfiles:button.cancel": "voiceProfiles",
         "VoiceProfiles:voiceProfiles.settings.delete": "voiceProfiles",

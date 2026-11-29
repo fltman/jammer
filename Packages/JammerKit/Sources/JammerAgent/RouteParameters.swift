@@ -83,6 +83,12 @@ extension AgentAPI {
         .init("POST", doc + "/voices", body: ["name", "attest", "adult", "consent", "samples", "allowPaid", "allowUnknownPrice"]),
         .init("DELETE", doc + "/voices/{voice}"),
         .init("POST", doc + "/overdub", body: ["voice", "start", "end", "text", "track", "model", "allowPaid", "allowUnknownPrice"]),
+        // Suno (paid: the account's credits, at no published price).
+        .init("GET", "/api/v1/suno/account"),
+        .init("GET", "/api/v1/suno/library", query: ["query", "cursor", "limit"]),
+        .init("POST", doc + "/suno/songs", body: ["description", "lyrics", "style", "title", "instrumental", "duration", "model", "at", "keep", "allowPaid", "allowUnknownPrice"]),
+        .init("POST", doc + "/suno/sounds", body: ["description", "loop", "tempo", "key", "title", "at", "keep", "allowPaid", "allowUnknownPrice"]),
+        .init("POST", doc + "/suno/import", body: ["clips", "at", "allowPaid", "allowUnknownPrice"]),
         .init("GET", doc + "/mixer"),
         .init("GET", doc + "/automation", query: ["strip", "param", "at", "to", "insert", "parameter"]),
         .init("GET", doc + "/tracks"),

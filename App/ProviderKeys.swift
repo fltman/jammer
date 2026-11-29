@@ -6,11 +6,11 @@ import JammerAssistant
 enum ProviderKeys {
     static var slugs: [String] {
         var out = TextProvider.all.map(\.id)
-        for s in ["openai", "berget", "elevenlabs"] where !out.contains(s) { out.append(s) }
+        for s in ["openai", "berget", "elevenlabs", "suno"] where !out.contains(s) { out.append(s) }
         return out
     }
 
-    /// Whether each provider has a key saved. Never the key itself.
+    /// Whether each provider has a key saved (for Suno: whether Jämmer is signed in). Never the key or the sign-in itself.
     static var status: [String: Bool] {
         Dictionary(uniqueKeysWithValues: slugs.map { ($0, Keychain.get($0) != nil) })
     }

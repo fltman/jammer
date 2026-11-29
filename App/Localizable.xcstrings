@@ -17043,6 +17043,57 @@
         }
       }
     },
+    "menu.suno.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importera från Suno…"
+          }
+        }
+      }
+    },
+    "menu.suno.song": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Song with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en låt med Suno…"
+          }
+        }
+      }
+    },
+    "menu.suno.sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Sound with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör ett ljud med Suno…"
+          }
+        }
+      }
+    },
     "menu.track": {
       "comment": "The Track menu.",
       "extractionState": "manual",
@@ -22486,6 +22537,91 @@
         }
       }
     },
+    "op.suno_account.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno Account"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno-konto"
+          }
+        }
+      }
+    },
+    "op.suno_generate.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Song with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en låt med Suno"
+          }
+        }
+      }
+    },
+    "op.suno_import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importera från Suno"
+          }
+        }
+      }
+    },
+    "op.suno_library.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno Library"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno-bibliotek"
+          }
+        }
+      }
+    },
+    "op.suno_sounds.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a Sound with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör ett ljud med Suno"
+          }
+        }
+      }
+    },
     "op.transcribe.title": {
       "comment": "The title of the operation transcribe: in the menus, the command palette, the assistant’s plan and as the undo name (“Undo …”). The agent API keeps the English title.",
       "extractionState": "manual",
@@ -24120,6 +24256,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga igen"
+          }
+        }
+      }
+    },
+    "paid.suno.notSignedIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte inloggad"
+          }
+        }
+      }
+    },
+    "paid.suno.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own Suno account, signed in on Suno’s page in your browser. The sign-in is kept in this Mac’s Keychain. What Suno makes costs your plan’s credits, and a download can use one of its download credits. Suno publishes no price per action, so Jämmer asks every time. Under Suno’s terms, songs downloaded on a paid plan may be used commercially; on Free and Basic only for personal use."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt eget Suno-konto, inloggat på Sunos sida i webbläsaren. Inloggningen sparas i den här Macens nyckelring. Det Suno gör kostar krediter från din plan, och en nedladdning kan använda en av planens nedladdningskrediter. Suno publicerar inget pris per åtgärd, så Jämmer frågar varje gång. Enligt Sunos villkor får låtar som laddats ner med en betald plan användas kommersiellt, med Free och Basic bara privat."
+          }
+        }
+      }
+    },
+    "paid.suno.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga in…"
+          }
+        }
+      }
+    },
+    "paid.suno.signOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign Out"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logga ut"
+          }
+        }
+      }
+    },
+    "paid.suno.signedIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggad"
+          }
+        }
+      }
+    },
+    "paid.suno.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno"
+          }
+        }
+      }
+    },
+    "paid.suno.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Suno’s page in your browser…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väntar på Sunos sida i webbläsaren…"
           }
         }
       }
@@ -34551,6 +34806,482 @@
           "stringUnit": {
             "state": "translated",
             "value": "Master"
+          }
+        }
+      }
+    },
+    "suno.ask.balance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Suno account (%1$@): %2$@ credits and %3$@ downloads left. That is the balance, not the price."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt Suno-konto (%1$@): %2$@ krediter och %3$@ nedladdningar kvar. Det är saldot, inte priset."
+          }
+        }
+      }
+    },
+    "suno.ask.cost.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No credits, but the download can use one of your download credits."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inga krediter, men nedladdningen kan använda en av dina nedladdningskrediter."
+          }
+        }
+      }
+    },
+    "suno.ask.cost.song": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno charges your plan’s credits for the songs, and each download can use one of your download credits. Suno publishes no price per song."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno tar krediter från din plan för låtarna, och varje nedladdning kan använda en av dina nedladdningskrediter. Suno publicerar inget pris per låt."
+          }
+        }
+      }
+    },
+    "suno.ask.cost.sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno charges your plan’s credits for the sounds (Pro and up), and each download can use one of your download credits. Suno publishes no price per sound."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno tar krediter från din plan för ljuden (Pro och uppåt), och varje nedladdning kan använda en av dina nedladdningskrediter. Suno publicerar inget pris per ljud."
+          }
+        }
+      }
+    },
+    "suno.ask.description.ax": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Suno makes"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vad Suno ska göra"
+          }
+        }
+      }
+    },
+    "suno.ask.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say what Suno should make first."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg först vad Suno ska göra."
+          }
+        }
+      }
+    },
+    "suno.ask.import.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The song is downloaded as WAV from your Suno library and comes in on a track of its own from the playhead."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låten laddas ner som WAV från ditt Suno-bibliotek och hamnar på ett eget spår från spelhuvudet."
+          }
+        }
+      }
+    },
+    "suno.ask.import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a song from Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importera en låt från Suno?"
+          }
+        }
+      }
+    },
+    "suno.ask.instrumental": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrumental (no vocals)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrumental (utan sång)"
+          }
+        }
+      }
+    },
+    "suno.ask.loop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A seamless loop"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En sömlös loop"
+          }
+        }
+      }
+    },
+    "suno.ask.song.pick.ax": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The song from your Suno library"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låten från ditt Suno-bibliotek"
+          }
+        }
+      }
+    },
+    "suno.ask.song.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say what the song is, and Suno writes the lyrics and the style. Suno makes two songs; each comes in on a track of its own from the playhead."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg vad låten ska vara, så skriver Suno text och stil. Suno gör två låtar, och var och en hamnar på ett eget spår från spelhuvudet."
+          }
+        }
+      }
+    },
+    "suno.ask.song.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a song with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göra en låt med Suno?"
+          }
+        }
+      }
+    },
+    "suno.ask.sound.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say what the sound is: an effect, a one-shot or a loop. Suno makes two; each comes in on a track of its own from the playhead."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg vad ljudet ska vara: en effekt, ett enstaka ljud eller en loop. Suno gör två, och vart och ett hamnar på ett eget spår från spelhuvudet."
+          }
+        }
+      }
+    },
+    "suno.ask.sound.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make a sound with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göra ett ljud med Suno?"
+          }
+        }
+      }
+    },
+    "suno.ask.terms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under Suno’s terms a song downloaded on a paid plan may be used commercially; on Free and Basic only for personal use. Jämmer keeps the plan with the audio, and Suno’s own marks in its file."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enligt Sunos villkor får en låt som laddats ner med en betald plan användas kommersiellt, med Free och Basic bara privat. Jämmer sparar planen med ljudet, och Sunos egna märken i dess fil."
+          }
+        }
+      }
+    },
+    "suno.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Suno: %@. Each is on a track of its own; all but the first are muted."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Suno: %@. Var och en ligger på ett eget spår, och alla utom det första är tystade."
+          }
+        }
+      }
+    },
+    "suno.doneSome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Suno: %1$@. %2$@ more weren’t downloaded and are in your Suno library."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Suno: %1$@. %2$@ till laddades inte ner och finns i ditt Suno-bibliotek."
+          }
+        }
+      }
+    },
+    "suno.libraryEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Suno library has no finished songs."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt Suno-bibliotek har inga färdiga låtar."
+          }
+        }
+      }
+    },
+    "suno.noCredits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Suno account has no credits left for this."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt Suno-konto har inga krediter kvar för det här."
+          }
+        }
+      }
+    },
+    "suno.notSignedIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämmer isn’t signed in to Suno. Sign in under Jämmer › Settings › Paid Services."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämmer är inte inloggat på Suno. Logga in under Jämmer › Inställningar › Betaltjänster."
+          }
+        }
+      }
+    },
+    "suno.nothingDownloaded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno made nothing that could be downloaded. Anything Suno made is in your Suno library."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno gjorde inget som gick att ladda ner. Det Suno gjorde finns i ditt Suno-bibliotek."
+          }
+        }
+      }
+    },
+    "suno.planRequired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Suno plan doesn’t include this. Sounds need Pro or higher."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din Suno-plan har inte det här. Ljud kräver Pro eller högre."
+          }
+        }
+      }
+    },
+    "suno.said": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno said: %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno svarade: %@"
+          }
+        }
+      }
+    },
+    "suno.signIn.page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämmer is signed in to Suno. You can close this tab and go back to Jämmer."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämmer är inloggat på Suno. Du kan stänga fliken och gå tillbaka till Jämmer."
+          }
+        }
+      }
+    },
+    "suno.signedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno ended Jämmer’s sign-in. Sign in again under Jämmer › Settings › Paid Services."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno avslutade Jämmers inloggning. Logga in igen under Jämmer › Inställningar › Betaltjänster."
+          }
+        }
+      }
+    },
+    "suno.undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno"
+          }
+        }
+      }
+    },
+    "suno.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno is making it. This can take a few minutes; ⌘. stops it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno gör det nu. Det kan ta några minuter, och ⌘. stoppar det."
           }
         }
       }

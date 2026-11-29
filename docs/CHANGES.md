@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **Suno, with your own account** (not in a release yet): sign in under Settings › Paid Services, on Suno's page in your browser. **Track › Make a Song with Suno…**, **Make a Sound with Suno…** and **Import from Suno…** ask first every time, with the account's balance and the unknown price, and put what Suno made on new tracks from the playhead, one undo step, the second song muted. Each source from Suno is marked with the song's id and the plan at the download, and the mark follows the audio through edits and renders. For an agent: `suno_account`, `suno_library`, and `suno_generate`, `suno_sounds` and `suno_import` as jobs, which need `allowPaid` and `allowUnknownPrice`. Built on Suno's tools as they answered on 2026-11-29; Jämmer's own sign-in hasn't been tried against the real Suno yet.
 - **The waveform of a long clip is there right after opening.** Without its peak index, which is built in the background after a document opens, a clip whose visible part was over 8M frames (about 2 min 47 s at 48 kHz) was left out of the waveform without a word: the agent API's `waveform` answered zeros for it, and the timeline drew nothing there until the index was built. Now the samples are read in pieces however long the clip is, and `waveform` waits up to 5 s for a just-opened document's index first (`readFrom: "samples"` when it read the samples instead). Found when the series film's cover drew a flat line for a 4:08 mix.
 
 ## 2026-11-28

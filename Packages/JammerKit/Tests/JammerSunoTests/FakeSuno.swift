@@ -1,6 +1,11 @@
 import CryptoKit
 import Foundation
+import Testing
 @testable import JammerSuno
+
+/// Every suite that uses the stand-in, one after another: it has one state for the process.
+@Suite("Suno against a stand-in", .serialized)
+enum StandInSuno {}
 
 /// Stands in for Suno's MCP server and its sign-in server, in the shapes they had when read on 2026-11-29
 /// (the metadata, the registration's refusal of a private-use redirect, the tools' answers as JSON text).
@@ -26,6 +31,16 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
         var offerS256 = true
         var sseCalls = true
         var expiresIn: Double = 3600
+        // The account and what was made, for the tools in FakeSunoTools.swift.
+        var plan = "Premier Plan"
+        var credits = 9_780
+        var downloads = 45
+        var clips: [String: SunoJSON] = [:]
+        var waits: [String: Int] = [:]
+        var downloaded: Set<String> = []
+        var failNext: String? = nil                         // the next creation's second clip fails
+        var processingFirst = false                        // audio-download answers processing once per clip
+        var processed: Set<String> = []
         var toolPages: [[SunoJSON]] = [
             [["name": "account-usage", "description": "Get account usage", "inputSchema": ["type": "object", "properties": [:]]]],
             [["name": "sounds-create", "description": "Generate a sound", "inputSchema": ["type": "object", "required": ["description"]],
@@ -126,6 +141,8 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
             return json(["client_id": .string(id), "client_name": "", "redirect_uris": [.string(r)], "token_endpoint_auth_method": "none"], 201)
         case ("POST", "auth.suno.test", "/api/v2/external/oauth/token/"):
             return token(&s, form: String(decoding: body, as: UTF8.self))
+        case ("GET", "files.suno.test", _):
+            return file(&s, url: url, headers: headers)
         case (_, "suno.test", "/mcp"):
             return mcp(&s, method: method, headers: headers, body: body)
         default:
@@ -196,14 +213,13 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
             let name = j["params"]?["name"]?.string ?? ""
             let result: SunoJSON
             switch name {
-            case "sounds-create":
-                // As Suno answered on 2026-11-29: the JSON as text, then a sentence for the assistant.
-                result = ["content": [["type": "text", "text": #"{"clip_ids":["clip-a","clip-b"],"created_at":"2026-11-29T21:08:11Z","id":"clip-a","status":"submitted"}"#],
-                                      ["type": "text", "text": "This made 2 songs, one per id: clip-a, clip-b."]]]
             case "audio-midi":
                 result = ["content": [["type": "text", "text": #"{"error":"MIDI needs Studio","code":"feature_not_on_plan","reason":"plan_required"}"#]], "isError": true]
             default:
-                return json(["jsonrpc": "2.0", "id": id, "error": ["code": -32602, "message": .string("Unknown tool: \(name)")]])
+                guard let r = tool(&s, name, j["params"]?["arguments"] ?? [:]) else {
+                    return json(["jsonrpc": "2.0", "id": id, "error": ["code": -32602, "message": .string("Unknown tool: \(name)")]])
+                }
+                result = r
             }
             let answer: SunoJSON = ["jsonrpc": "2.0", "id": id, "result": result]
             guard s.sseCalls else { return json(answer) }

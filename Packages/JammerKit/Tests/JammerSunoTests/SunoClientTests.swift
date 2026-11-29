@@ -23,6 +23,7 @@ final class Saved: @unchecked Sendable {
     var list: [SunoCredential?] { lock.withLock { all } }
 }
 
+extension StandInSuno {
 @Suite("Suno: the sign-in and the MCP client (a stand-in Suno, no network)", .serialized)
 struct SunoClientTests {
     let oauth = SunoOAuth(resource: FakeSuno.mcp, session: FakeSuno.session)
@@ -179,4 +180,5 @@ struct SunoClientTests {
         out += p.finish()
         #expect(out == ["one\ntwo", "three", "last"])
     }
+}
 }

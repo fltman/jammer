@@ -6,6 +6,7 @@ import JammerDiarize
 import JammerPlugins
 import JammerSpeech
 import JammerStems
+import JammerSuno
 import Network
 import OSLog
 
@@ -278,6 +279,12 @@ enum AgentRouter {
             // Opens it without bringing Jämmer forward over what the user is doing (as the voice-profile sheet).
             SettingsWindow.show(pane: "models")
             return .json(["opened": "models"])
+        case ["api", "v1", "suno", "account"]:
+            try only("GET")
+            return try await sunoAccount()
+        case ["api", "v1", "suno", "library"]:
+            try only("GET")
+            return try await sunoLibrary(r)
         case ["api", "v1", "voice-profiles"]:
             // The profiles saved on this Mac: id, name and when, never the voiceprint; made and deleted only in the window.
             try only("GET")
@@ -700,6 +707,9 @@ enum AgentRouter {
                 // by paying again. The agent lists the voices and can suggest one.
                 try only("DELETE")
                 throw APIError(404, "route_gone", AgentAPI.deleteVoiceGone)
+            case ["suno", "songs"], ["suno", "sounds"], ["suno", "import"]:
+                try only("POST")
+                return try sunoMake(session, r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import"][p[5]]!)
             case ["overdub"]:
                 try only("POST")
                 return try await overdub(session, r)
@@ -1747,12 +1757,109 @@ extension AgentRouter {
         guard Keychain.get("elevenlabs") != nil else { throw APIError.unprocessable("key_missing", ElevenLabs.NoKey().localizedDescription) }
     }
 
-    private static func paidGates(_ body: [String: Any]) throws {
+    private static func paidGates(_ body: [String: Any], suno: Bool = false) throws {
         if body["allowPaid"] as? Bool != true {
-            throw APIError.paidNotAllowed("This sends audio or text to ElevenLabs and the user's account pays. Pass \"allowPaid\": true to run it.")
+            throw APIError.paidNotAllowed(suno ? "This makes or downloads at Suno, and the user's Suno account pays in credits or download credits. Pass \"allowPaid\": true to run it."
+                                               : "This sends audio or text to ElevenLabs and the user's account pays. Pass \"allowPaid\": true to run it.")
         }
         if body["allowUnknownPrice"] as? Bool != true {
-            throw APIError.unprocessable("unknown_price", "Jämmer doesn't know what this costs on the user's ElevenLabs plan (it charges in credits by its own price list). Pass \"allowUnknownPrice\": true beside \"allowPaid\" if that is all right.")
+            throw APIError.unprocessable("unknown_price", suno
+                ? "Jämmer doesn't know what this costs: Suno charges the user's credits by the plan, and publishes no price per action. Pass \"allowUnknownPrice\": true beside \"allowPaid\" if that is all right."
+                : "Jämmer doesn't know what this costs on the user's ElevenLabs plan (it charges in credits by its own price list). Pass \"allowUnknownPrice\": true beside \"allowPaid\" if that is all right.")
+        }
+    }
+
+    // MARK: Suno
+
+    /// Signed in to Suno: a requirement, said before the price is asked for (CallChecks).
+    private static func sunoSignedIn() throws {
+        guard SunoConnection.isSignedIn else { throw APIError.unprocessable("not_signed_in", SunoError.notSignedIn.localizedDescription) }
+    }
+
+    private static func sunoFailure(_ e: Error) -> APIError {
+        APIError.unprocessable(SunoConnection.reason(e), (e as? LocalizedError)?.errorDescription ?? "\(e)")
+    }
+
+    private static func sunoAccount() async throws -> Response {
+        try sunoSignedIn()
+        do {
+            let u = try await SunoConnection.service().usage()
+            return .json(["signedIn": true, "plan": u.plan as Any? ?? NSNull(), "credits": u.credits as Any? ?? NSNull(), "downloads": u.downloads as Any? ?? NSNull(),
+                          "models": u.models, "features": u.features.sorted(),
+                          "note": "Credits are information, not a price: what a making costs depends on the plan, and Suno publishes no price per action."])
+        } catch { throw sunoFailure(error) }
+    }
+
+    private static func sunoLibrary(_ r: AgentAPI.Request) async throws -> Response {
+        try sunoSignedIn()
+        var limit = 20
+        if let l = r.query["limit"] { guard let n = Int(l), (1...50).contains(n) else { throw APIError.badRequest("limit is 1–50.") }; limit = n }
+        do {
+            let (clips, next) = try await SunoConnection.service().library(query: r.query["query"], cursor: r.query["cursor"], limit: limit)
+            return .json(["songs": clips.map { c -> [String: Any] in
+                ["id": c.id, "title": c.title, "duration": c.duration as Any? ?? NSNull(), "style": c.style as Any? ?? NSNull(), "model": c.model as Any? ?? NSNull(),
+                 "created": c.created.map { ISO8601DateFormatter().string(from: $0) } as Any? ?? NSNull()]
+            }, "next": next as Any? ?? NSNull()])
+        } catch { throw sunoFailure(error) }
+    }
+
+    /// suno_generate, suno_sounds and suno_import: the request checked, then signed in, then the price; then a job.
+    private static func sunoMake(_ session: EditorSession, _ r: AgentAPI.Request, _ op: String) throws -> Response {
+        let body = try json(r)
+        func text(_ k: String) throws -> String? {
+            guard let v = body[k] else { return nil }
+            guard let s = v as? String else { throw APIError.badRequest("\(k) is a string.") }
+            return s
+        }
+        func int(_ k: String, _ range: ClosedRange<Int>) throws -> Int? {
+            guard let v = body[k] else { return nil }
+            guard let n = (v as? NSNumber)?.doubleValue, n.rounded() == n, range.contains(Int(n)) else { throw APIError.badRequest("\(k) is a whole number, \(range.lowerBound)–\(range.upperBound).") }
+            return Int(n)
+        }
+        var what: SunoMaking.What = .library([])
+        var keep: Int?
+        var at: Frame = 0
+        try CallChecks.run(op, [
+            (.schema, {
+                if let v = body["at"] {
+                    guard let a = (v as? NSNumber)?.doubleValue, a.isFinite, a >= 0 else { throw APIError.badRequest("at is seconds, 0 or more.") }
+                    at = Frame((a * session.project.sampleRate).rounded())
+                }
+                keep = try int("keep", 1...2)
+                switch op {
+                case "suno_generate":
+                    let req = SunoSongRequest(description: try text("description"), lyrics: try text("lyrics"), style: try text("style"), title: try text("title"),
+                                              instrumental: body["instrumental"] as? Bool ?? false, duration: try int("duration", 15...360), model: try text("model"))
+                    do { _ = try req.arguments(idempotencyKey: "check") } catch { throw APIError.badRequest(sunoProblem(error)) }
+                    what = .song(req)
+                case "suno_sounds":
+                    guard let d = try text("description") else { throw APIError.badRequest("description is required.") }
+                    let req = SunoSoundRequest(description: d, loop: body["loop"] as? Bool ?? false, tempo: try int("tempo", 1...300), key: try text("key"), title: try text("title"))
+                    do { _ = try req.arguments(idempotencyKey: "check") } catch { throw APIError.badRequest(sunoProblem(error)) }
+                    what = .sounds(req)
+                default:
+                    guard let ids = body["clips"] as? [String], (1...12).contains(ids.count), ids.allSatisfy({ !$0.isEmpty && $0.count <= 128 }) else {
+                        throw APIError.badRequest("clips is a list of 1–12 Suno song ids (suno_library).")
+                    }
+                    what = .library(ids)
+                }
+            }),
+            (.requirements, { try sunoSignedIn() }),
+            (.price, { try paidGates(body, suno: true) }),
+        ])
+        do {
+            let job = try JobRegistry.shared.startSuno(session, what: what, keep: keep, at: at, spendDownloads: true)
+            return .json(["job": job.json], status: 202)
+        } catch { throw sunoFailure(error) }
+    }
+
+    private static func sunoProblem(_ e: Error) -> String {
+        switch e as? SunoSongRequest.Problem {
+        case .nothing: return "Say what to make: description (simple mode), or lyrics (custom mode), or instrumental."
+        case .mixed: return "description takes no style, and no lyrics unless instrumental; a sound's key is one of the listed keys."
+        case .tooLong(let k, let n): return "\(k) is at most \(n)."
+        case .duration: return "duration is 15–360 seconds."
+        case nil: return "\(e)"
         }
     }
 

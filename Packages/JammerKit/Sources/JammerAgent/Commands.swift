@@ -227,6 +227,10 @@ public enum Commands {
         }
         add("track.mixer", .track, 3, key("audio.mixer"), key: "x", [.option], agent: .route("GET", doc + "/mixer"), contexts: [.strip])
         add("track.plugins", .track, 3, key("audio.plugins"), key: "p", [.option, .shift], agent: op("add_insert"), contexts: [.track, .strip])
+        // Suno, with the user's own account (docs/plans/SUNO.md): each asks first, every time; each comes in on new tracks.
+        add("track.sunoSong", .track, 5, key("menu.suno.song"), agent: op("suno_generate"))
+        add("track.sunoSound", .track, 5, key("menu.suno.sound"), agent: op("suno_sounds"))
+        add("track.sunoImport", .track, 5, key("menu.suno.import"), agent: op("suno_import"))
 
         // Audio (editing the sound and its loudness)
         add("audio.fadeIn", .audio, 0, key("audio.fadeIn"), key: "i", [.option], agent: op("fade_in"), contexts: [.timeline, .clip], payload: ["op": .string("fade_in")])

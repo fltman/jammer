@@ -255,16 +255,18 @@ extension Project {
 
     /// After an edit: a source that wasn't there before (a repair, a duck, a bounce rendered from the track) takes
     /// the marks of the made speech its track played there before, so the mark follows the audio through every
-    /// render. A mark is never taken away (SEND-TO-FLIMMER-API.md, "Cloned voice").
+    /// render. A mark is never taken away (SEND-TO-FLIMMER-API.md, "Cloned voice"). Music a service made (Suno's
+    /// mark, `MadeMusic`) is followed the same way.
     public mutating func inheritSyntheticMarks(from before: Project) {
         let old = Set(before.sources.map(\.id))
-        for si in sources.indices where !old.contains(sources[si].id) && sources[si].synthetic == nil {
+        for si in sources.indices where !old.contains(sources[si].id) && (sources[si].synthetic == nil || sources[si].madeMusic == nil) {
             let id = sources[si].id
             for (ti, t) in tracks.enumerated() {
                 for c in t.clips where c.sourceID == id {
                     let was = before.tracks.first { $0.id == t.id } ?? (before.tracks.indices.contains(ti) ? before.tracks[ti] : nil)
-                    let marks = was?.clips.filter { $0.range.overlaps(c.range) }.compactMap { before.source($0.sourceID)?.synthetic } ?? []
-                    if let m = marks.first { sources[si].synthetic = m }
+                    let under = was?.clips.filter { $0.range.overlaps(c.range) }.compactMap { before.source($0.sourceID) } ?? []
+                    if sources[si].synthetic == nil, let m = under.compactMap(\.synthetic).first { sources[si].synthetic = m }
+                    if sources[si].madeMusic == nil, let m = under.compactMap(\.madeMusic).first { sources[si].madeMusic = m }
                 }
             }
         }

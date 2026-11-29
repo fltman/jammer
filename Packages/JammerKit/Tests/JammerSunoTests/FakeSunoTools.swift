@@ -1,0 +1,128 @@
+import Foundation
+import JammerCore
+@testable import JammerSuno
+
+/// Suno's tools as the stand-in answers them, in the shapes they had on 2026-11-29 (docs/plans/SUNO.md, "Tried against
+/// the real Suno"): the JSON as a text block, then a sentence for the assistant; a refusal as isError with a reason.
+extension FakeSuno {
+    static func text(_ j: SunoJSON, _ sentence: String? = nil) -> SunoJSON {
+        var content: [SunoJSON] = [["type": "text", "text": .string(String(decoding: try! j.data(), as: UTF8.self))]]
+        if let sentence { content.append(["type": "text", "text": .string(sentence)]) }
+        return ["content": .array(content)]
+    }
+
+    static func refusal(_ error: String, code: String, reason: String) -> SunoJSON {
+        ["content": [["type": "text", "text": .string(String(decoding: try! (["error": .string(error), "code": .string(code), "reason": .string(reason)] as SunoJSON).data(), as: UTF8.self))]],
+         "isError": true]
+    }
+
+    static func clip(_ id: String, title: String, style: String, duration: Double, status: String, error: SunoJSON = .null) -> SunoJSON {
+        ["id": .string(id), "title": .string(title), "status": .string(status), "created_at": "2026-11-29T21:08:11Z", "error": error,
+         "song_url": .string("https://suno.com/song/\(id)"),
+         "metadata": ["duration": .number(duration), "model": "v6", "style": .string(style), "type": "generate", "lyrics": "[Instrumental]"]]
+    }
+
+    static func usage(_ s: State) -> SunoJSON {
+        ["allowed_models": ["v6-mini", "v6", "v6-wild"], "features": ["generate.simple", "generate.custom", "audio.download"], "metered_features": [:],
+         "suno_account": ["credits_remaining": .number(Double(s.credits)), "download_credits_remaining": .number(Double(s.downloads)),
+                          "monthly_limit": 10_000, "plan": ["name": .string(s.plan), "period": "year"]]]
+    }
+
+    static func made(_ s: inout State, prefix: String, title: String, style: String, cost: Int) -> SunoJSON {
+        let ids = ["\(prefix)-a", "\(prefix)-b"]
+        s.credits -= cost
+        for (i, id) in ids.enumerated() {
+            let failed = i == 1 && s.failNext != nil
+            s.clips[id] = clip(id, title: title, style: style, duration: i == 0 ? 2 : 1.5, status: failed ? "error" : "complete",
+                               error: failed ? .string(s.failNext!) : .null)
+        }
+        s.failNext = nil
+        return text(["clip_ids": .array(ids.map { .string($0) }), "created_at": "2026-11-29T21:08:11Z", "id": .string(ids[0]), "status": "submitted"],
+                    "This made 2 songs, one per id: \(ids.joined(separator: ", ")). Call audio-wait once with all of them in ids.")
+    }
+
+    /// nil: a tool the stand-in doesn't know.
+    static func tool(_ s: inout State, _ name: String, _ a: SunoJSON) -> SunoJSON? {
+        switch name {
+        case "account-usage":
+            return text(usage(s))
+        case "sounds-create":
+            guard s.plan.lowercased().contains("pro") || s.plan.lowercased().contains("premier") else {
+                return refusal("Sounds needs Pro or Premier", code: "feature_not_on_plan", reason: "plan_required")
+            }
+            guard let d = a["description"]?.string, !d.isEmpty else { return refusal("description is required", code: "invalid_request", reason: "invalid_request") }
+            // Named clip-a and clip-b, as the client test reads them.
+            let r = made(&s, prefix: "clip", title: a["title"]?.string ?? d, style: d, cost: 2)
+            return r
+        case "audio-create":
+            if a["description"] != nil && a["style"] != nil { return refusal("description takes no style", code: "invalid_request", reason: "invalid_request") }
+            return made(&s, prefix: "song", title: a["title"]?.string ?? "Untitled", style: a["style"]?.string ?? a["description"]?.string ?? "", cost: 10)
+        case "audio-wait":
+            let ids = a["ids"]?.array?.compactMap(\.string) ?? a["id"]?.string.map { [$0] } ?? []
+            var out: [SunoJSON] = []
+            for id in ids {
+                guard var c = s.clips[id] else { out.append(["id": .string(id), "error": "not found"]); continue }
+                s.waits[id, default: 0] += 1
+                // The first wait finds a clip still streaming, as a real one is for a while.
+                if s.waits[id] == 1, c["status"]?.string == "complete", case .object(var o) = c { o["status"] = "streaming"; c = .object(o) }
+                out.append(c)
+            }
+            guard var first = out.first?.object else { return refusal("no ids", code: "invalid_request", reason: "invalid_request") }
+            first["clips"] = .array(out)
+            return text(.object(first))
+        case "audio-retrieve":
+            guard let id = a["id"]?.string, let c = s.clips[id] else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            return text(c)
+        case "library-list", "library-search":
+            let q = a["query"]?.string?.lowercased()
+            let items = s.clips.values.filter { c in
+                c["status"]?.string == "complete" && (q.map { (c["title"]?.string ?? "").lowercased().contains($0) || (c["metadata"]?["style"]?.string ?? "").lowercased().contains($0) } ?? true)
+            }.sorted { ($0["id"]?.string ?? "") < ($1["id"]?.string ?? "") }
+            return text(["items": .array(items), "next_cursor": .null])
+        case "audio-download":
+            guard let id = a["id"]?.string, let c = s.clips[id], c["status"]?.string == "complete" else {
+                return refusal("Not found", code: "not_found", reason: "invalid_asset")
+            }
+            let format = a["format"]?.string ?? "mp3"
+            if s.processingFirst, !s.processed.contains(id) { s.processed.insert(id); return text(["status": "processing", "format": .string(format)]) }
+            if !s.downloaded.contains(id) {
+                guard a["confirm"]?.bool == true else {
+                    return text(["status": "requires_credit", "format": .string(format), "credits_remaining": .number(Double(s.downloads)),
+                                 "message": "Downloading this song uses one of the user's suno.com download credits. Ask them first, then call again with confirm: true."])
+                }
+                guard s.downloads > 0 else { return refusal("No download credits left", code: "insufficient_credits", reason: "quota_exhausted") }
+                s.downloads -= 1
+                s.downloaded.insert(id)
+            }
+            return text(["status": "ok", "format": .string(format), "url": .string("https://files.suno.test/studio/uploads/\(id)_paid_wm.\(format)?Signature=signed&Expires=1795990127"),
+                         "expires_at": "2026-11-29T22:08:47Z"])
+        default:
+            return nil
+        }
+    }
+
+    /// The signed address's file: a WAV as Suno's was (48 kHz, 16-bit, stereo, LIST/INFO with ICMT before data).
+    static func file(_ s: inout State, url: URL, headers: [String: String]) -> (Int, Data, [String: String]) {
+        let name = url.lastPathComponent
+        guard name.hasSuffix("_paid_wm.wav"), URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(where: { $0.name == "Signature" }) == true else {
+            return (403, Data("AccessDenied".utf8), ["Content-Type": "application/xml"])
+        }
+        let id = String(name.dropLast("_paid_wm.wav".count))
+        guard s.downloaded.contains(id), let c = s.clips[id] else { return (404, Data(), [:]) }
+        return (200, wav(id: id, seconds: c["metadata"]?["duration"]?.double ?? 1), ["Content-Type": "audio/wav", "x-amz-meta-c2pa": "signed"])
+    }
+
+    static func wav(id: String, seconds: Double) -> Data {
+        let url = FileManager.default.temporaryDirectory.appending(path: "fake-suno-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let comment = "made with suno; created=2026-11-29T21:08:45Z; id=\(id)"
+        let w = try! WAVWriter(url: url, options: .init(encoding: .int16, channels: 2, sampleRate: 48_000,
+                                                       foreignChunks: [("LIST", WAVWriter.infoList(comment: comment))]))
+        let n = Int(48_000 * seconds)
+        var x = [Float](repeating: 0, count: n * 2)
+        for i in 0..<n { let v = Float(sin(Double(i) * 0.05)) * 0.25; x[2 * i] = v; x[2 * i + 1] = v }
+        try! w.write(x)
+        try! w.finish()
+        return try! Data(contentsOf: url)
+    }
+}

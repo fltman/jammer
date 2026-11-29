@@ -100,9 +100,29 @@ struct PaidSettings: View {
     @State private var elevenSaved = Keychain.get("elevenlabs") != nil
     @State private var bergetKey = ""
     @State private var bergetSaved = Keychain.get("berget") != nil
+    @State private var sunoSignedIn = SunoConnection.isSignedIn
+    @State private var sunoWaiting = false
+    @State private var sunoProblem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // The user's own Suno account, signed in at Suno's page in the browser (docs/plans/SUNO.md); never a key typed here.
+            Text(L10n.text("paid.suno.title")).font(.headline)
+            HStack {
+                Text(sunoSignedIn ? L10n.text("paid.suno.signedIn") : (sunoWaiting ? L10n.text("paid.suno.waiting") : L10n.text("paid.suno.notSignedIn")))
+                    .accessibilityIdentifier("paid.suno.state")
+                Spacer()
+                if sunoSignedIn {
+                    Button(L10n.text("paid.suno.signOut")) { SunoConnection.signOut(); sunoSignedIn = false }
+                } else {
+                    Button(L10n.text("paid.suno.signIn")) { signInSuno() }.disabled(sunoWaiting)
+                }
+            }
+            if let sunoProblem {
+                StateLine(kind: .error, text: sunoProblem)
+            }
+            Text(L10n.text("paid.suno.note")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Divider()
             // The user's own ElevenLabs key, for Overdub (PROVIDERS.md rules 1 and 8; Anders, 2026-11-17).
             Text(L10n.text("paid.elevenlabs.title")).font(.headline)
             HStack {
@@ -147,10 +167,21 @@ struct PaidSettings: View {
         .frame(width: 560)
         .frame(maxHeight: .infinity, alignment: .top)
         // The window is kept between showings, and an answer may be given while it is open.
-        .onAppear { bergetSaved = Keychain.get("berget") != nil }
+        .onAppear { bergetSaved = Keychain.get("berget") != nil; sunoSignedIn = SunoConnection.isSignedIn }
+        .onReceive(NotificationCenter.default.publisher(for: SunoConnection.changed)) { _ in sunoSignedIn = SunoConnection.isSignedIn }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             let now = UnknownPrice.accepted
             if now.map(\.id) != accepted.map(\.id) { accepted = now }
+        }
+    }
+
+    private func signInSuno() {
+        sunoWaiting = true
+        sunoProblem = nil
+        Task {
+            do { try await SunoConnection.signIn() } catch is CancellationError {} catch { sunoProblem = SunoConnection.problem(error) }
+            sunoWaiting = false
+            sunoSignedIn = SunoConnection.isSignedIn
         }
     }
 

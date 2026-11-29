@@ -29,6 +29,9 @@ public struct SourceRef: Codable, Hashable, Sendable, Identifiable {
     /// Speech a voice service made in a cloned voice (Overdub): the mark it carries in the project and into an
     /// export's metadata. Never removed by an edit.
     public var synthetic: SyntheticSpeech?
+    /// Music a service made (Suno): the mark it carries in the project and out with the audio. Never removed by an
+    /// edit (`inheritSyntheticMarks`).
+    public var madeMusic: MadeMusic?
 
     /// Whether nothing in the file says its loudspeakers' order: 7.1 or 7.1.4 without a mask or ADM's chna.
     /// (5.1 is the same in both orders.)
@@ -57,6 +60,8 @@ public struct SourceRef: Codable, Hashable, Sendable, Identifiable {
         self.originalPath = originalPath
         // A file that says it contains speech made with a cloned voice is marked so from the start.
         if let c = info.comment, let s = SyntheticSpeech.fromComment(c) { synthetic = s }
+        // So is a file Suno made, by the comment Suno's own WAV carries.
+        if let c = info.comment, let m = MadeMusic.fromComment(c) { madeMusic = m }
     }
 
     /// A user's own file, opened as it is: when it doesn't say its loudspeakers' order, heard in BS.2051's
@@ -73,6 +78,7 @@ public struct SourceRef: Codable, Hashable, Sendable, Identifiable {
     /// the path were compared, so a step that changed nothing else, set_track `field` alone, was dropped.)
     public static func == (a: SourceRef, b: SourceRef) -> Bool {
         a.id == b.id && a.path == b.path && a.fieldOrder == b.fieldOrder && a.unmaskedOrder == b.unmaskedOrder && a.synthetic == b.synthetic
+            && a.madeMusic == b.madeMusic
     }
     public func hash(into h: inout Hasher) { h.combine(id) }
 }

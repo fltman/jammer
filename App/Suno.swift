@@ -1,0 +1,227 @@
+import AppKit
+import Foundation
+import JammerCore
+import JammerSuno
+
+/// The user's Suno account, signed in through Suno's own page in the default browser (docs/plans/SUNO.md, "Connection").
+/// The sign-in is kept in the Keychain under the slug "suno" (the refresh token with it); nothing of it reaches the
+/// agent API, which only learns whether Jämmer is signed in.
+@MainActor
+enum SunoConnection {
+    static let slug = "suno"
+    private static var account: SunoAccount?
+    private static var signingIn: Task<Void, Error>?
+
+    static var isSignedIn: Bool { Keychain.get(slug) != nil }
+
+    /// The account, made from the Keychain on first use. nil when Jämmer isn't signed in.
+    static func current() -> SunoAccount? {
+        if let account { return account }
+        guard let saved = SunoCredential.decoded(Keychain.get(slug)) else { return nil }
+        let a = SunoAccount(oauth: SunoOAuth(), credential: saved, saved: { c in
+            // A refreshed sign-in replaces the saved one; one Suno ended is taken away.
+            Task { @MainActor in
+                Keychain.set(slug, c?.encoded)
+                if c == nil { account = nil }
+                NotificationCenter.default.post(name: changed, object: nil)
+            }
+        })
+        account = a
+        return a
+    }
+
+    static let changed = Notification.Name("SunoConnection.changed")
+
+    /// The service over the current account. Throws `SunoError.notSignedIn` without one.
+    static func service() throws -> SunoService {
+        guard let a = current() else { throw SunoError.notSignedIn }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        return SunoService(mcp: MCPClient(endpoint: SunoOAuth.defaultResource, clientVersion: version) { [a] rejected in
+            try await a.bearer(rejected: rejected)
+        })
+    }
+
+    /// Opens Suno's sign-in page in the default browser and waits for the person to approve there (or not).
+    static func signIn() async throws {
+        if let signingIn { return try await signingIn.value }
+        let t = Task { @MainActor in
+            let c = try await SunoOAuth().signIn(page: L10n.text("suno.signIn.page")) { url in
+                await MainActor.run { _ = NSWorkspace.shared.open(url) }
+            }
+            Keychain.set(slug, c.encoded)
+            account = nil
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
+        signingIn = t
+        defer { signingIn = nil }
+        try await t.value
+    }
+
+    /// Forgets the sign-in on this Mac. (Suno keeps the songs; the access granted can also be ended at suno.com.)
+    static func signOut() {
+        signingIn?.cancel()
+        Keychain.set(slug, nil)
+        account = nil
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+
+    /// What a Suno failure says in the window.
+    static func problem(_ e: Error) -> String {
+        if let s = e as? SunoError {
+            switch s {
+            case .notSignedIn: return L10n.text("suno.notSignedIn")
+            case .signedOut: return L10n.text("suno.signedOut")
+            case .tool(let m, let reason):
+                if reason == "plan_required" { return L10n.text("suno.planRequired") }
+                if reason == "quota_exhausted" { return L10n.text("suno.noCredits") }
+                return L10n.text("suno.said", m)
+            default: break
+            }
+        }
+        return L10n.error(e)
+    }
+
+    /// The reason an agent is given for a Suno failure.
+    static func reason(_ e: Error) -> String {
+        guard let s = e as? SunoError else { return "provider_failed" }
+        switch s {
+        case .notSignedIn: return "not_signed_in"
+        case .signedOut: return "signed_out"
+        case .tool(_, let reason): return reason ?? "provider_failed"
+        default: return "provider_failed"
+        }
+    }
+}
+
+// MARK: The window: Track › Make a Song with Suno…, Make a Sound with Suno…, Import from Suno…
+
+extension EditorWindowController {
+    private func sunoLabel(_ text: String, width: CGFloat = 380) -> NSTextField {
+        let l = NSTextField(wrappingLabelWithString: text)
+        l.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        l.preferredMaxLayoutWidth = width
+        l.frame.size = l.sizeThatFits(NSSize(width: width, height: 600))
+        return l
+    }
+
+    /// The account's balance as a line, read before the sheet is shown: information beside the unknown price, never a
+    /// price. nil when it couldn't be read (the sheet still asks; the making says what is wrong).
+    private func sunoBalance() async -> (line: String, usage: SunoUsage)? {
+        guard let u = try? await SunoConnection.service().usage() else { return nil }
+        let n: (Int?) -> String = { $0.map { L10n.number(Double($0), 0) } ?? "?" }
+        return (L10n.text("suno.ask.balance", u.plan ?? "Suno", n(u.credits), n(u.downloads)), u)
+    }
+
+    private func sunoSignedInOrSay() -> Bool {
+        guard SunoConnection.isSignedIn else { session.say(L10n.text("suno.notSignedIn"), .error); return false }
+        return true
+    }
+
+    @objc func makeSunoSong(_ sender: Any?) { Task { await askSuno(sound: false) } }
+    @objc func makeSunoSound(_ sender: Any?) { Task { await askSuno(sound: true) } }
+
+    /// The sheet before a making: what to make, the balance, the unknown price every time (SIBLINGS, "Okänt pris"),
+    /// and Send, which Return never presses.
+    private func askSuno(sound: Bool) async {
+        guard sunoSignedInOrSay() else { return }
+        let balance = await sunoBalance()
+        let box = NSScrollView(frame: NSRect(x: 0, y: 0, width: 380, height: 72))
+        box.hasVerticalScroller = true
+        box.borderType = .bezelBorder
+        let text = NSTextView(frame: box.bounds)
+        text.isRichText = false
+        text.font = .systemFont(ofSize: NSFont.systemFontSize)
+        text.autoresizingMask = [.width]
+        text.isVerticallyResizable = true
+        text.textContainer?.widthTracksTextView = true
+        text.allowsUndo = true
+        box.documentView = text
+        let draftKey = sound ? "suno.sound" : "suno.song"
+        text.string = session.drafts[draftKey] ?? ""
+        text.setAccessibilityLabel(L10n.text("suno.ask.description.ax"))
+        text.setAccessibilityIdentifier("suno.description")
+        let option = NSButton(checkboxWithTitle: sound ? L10n.text("suno.ask.loop") : L10n.text("suno.ask.instrumental"), target: nil, action: nil)
+        option.setAccessibilityIdentifier(sound ? "suno.loop" : "suno.instrumental")
+        option.sizeToFit()
+        var views: [NSView] = [box, option]
+        if let balance { views.append(sunoLabel(balance.line)) }
+        views.append(sunoLabel(sound ? L10n.text("suno.ask.cost.sound") : L10n.text("suno.ask.cost.song")))
+        views.append(sunoLabel(L10n.text("suno.ask.terms")))
+        let unknown = UnknownPriceBox(service: "suno", name: "Suno")
+        views.append(unknown.view)
+        let alert = NSAlert()
+        alert.messageText = sound ? L10n.text("suno.ask.sound.title") : L10n.text("suno.ask.song.title")
+        alert.informativeText = sound ? L10n.text("suno.ask.sound.text") : L10n.text("suno.ask.song.text")
+        alert.addButton(withTitle: L10n.text("button.send"))
+        alert.addButton(withTitle: L10n.text("button.cancel"))
+        alert.returnNeverPays()
+        // Sending takes ⌘Return, never Return alone, which is a new line in the text (COMFORT 60, 63).
+        alert.buttons[0].keyEquivalent = "\r"
+        alert.buttons[0].keyEquivalentModifierMask = [.command]
+        UnknownPriceBox.place(views, in: alert)
+        unknown.gate(alert.buttons[0])
+        let answer: NSApplication.ModalResponse
+        if let w = window { answer = await alert.beginSheetModal(for: w) } else { answer = alert.runModal() }
+        guard answer == .alertFirstButtonReturn else { session.drafts[draftKey] = text.string; return }
+        let words = text.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let on = option.state == .on
+        let what: SunoMaking.What
+        if sound {
+            guard !words.isEmpty else { session.say(L10n.text("suno.ask.empty"), .error); session.drafts[draftKey] = text.string; return }
+            what = .sounds(SunoSoundRequest(description: String(words.prefix(500)), loop: on))
+        } else {
+            guard !words.isEmpty || on else { session.say(L10n.text("suno.ask.empty"), .error); session.drafts[draftKey] = text.string; return }
+            // Simple mode: Suno writes the lyrics and the style from the description.
+            what = .song(SunoSongRequest(description: words.isEmpty ? nil : String(words.prefix(3000)), instrumental: on))
+        }
+        session.drafts[draftKey] = nil
+        unknown.sent()
+        start(what)
+    }
+
+    @objc func importFromSuno(_ sender: Any?) {
+        Task {
+            guard sunoSignedInOrSay() else { return }
+            let songs: [SunoClip]
+            do { songs = try await SunoConnection.service().library(limit: 50).clips } catch { session.say(SunoConnection.problem(error), .error); return }
+            guard !songs.isEmpty else { session.say(L10n.text("suno.libraryEmpty"), .info); return }
+            let balance = await sunoBalance()
+            let pick = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 380, height: 26))
+            pick.addItems(withTitles: songs.map { c in
+                let d = c.duration.map { " (\(L10n.number($0, 0)) s)" } ?? ""
+                return (c.title.isEmpty ? String(c.id.prefix(8)) : c.title) + d
+            })
+            pick.setAccessibilityLabel(L10n.text("suno.ask.song.pick.ax"))
+            pick.setAccessibilityIdentifier("suno.song")
+            var views: [NSView] = [pick]
+            if let balance { views.append(sunoLabel(balance.line)) }
+            views.append(sunoLabel(L10n.text("suno.ask.cost.import")))
+            views.append(sunoLabel(L10n.text("suno.ask.terms")))
+            let unknown = UnknownPriceBox(service: "suno", name: "Suno")
+            views.append(unknown.view)
+            let alert = NSAlert()
+            alert.messageText = L10n.text("suno.ask.import.title")
+            alert.informativeText = L10n.text("suno.ask.import.text")
+            alert.addButton(withTitle: L10n.text("button.send"))
+            alert.addButton(withTitle: L10n.text("button.cancel"))
+            alert.returnNeverPays()
+            UnknownPriceBox.place(views, in: alert)
+            unknown.gate(alert.buttons[0])
+            let answer: NSApplication.ModalResponse
+            if let w = window { answer = await alert.beginSheetModal(for: w) } else { answer = alert.runModal() }
+            guard answer == .alertFirstButtonReturn, songs.indices.contains(pick.indexOfSelectedItem) else { return }
+            unknown.sent()
+            start(.library([songs[pick.indexOfSelectedItem].id]))
+        }
+    }
+
+    /// The making as a job of the document's (the status bar shows it and ⌘. stops it), from the playhead.
+    private func start(_ what: SunoMaking.What) {
+        do {
+            _ = try JobRegistry.shared.startSuno(session, what: what, keep: nil, at: session.playhead, spendDownloads: true)
+            session.say(L10n.text("suno.working"), .progress)
+        } catch {
+            session.say(SunoConnection.problem(error), .error)
+        }
+    }
+}

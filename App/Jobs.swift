@@ -6,6 +6,7 @@ import JammerCore
 import JammerPlugins
 import JammerParakeet
 import JammerStems
+import JammerSuno
 import JammerSpeech
 import JammerWhisper
 
@@ -341,6 +342,77 @@ final class JobRegistry {
                 job.status = .failed
                 job.fail((e as? StemError)?.reason ?? "separation_failed", e)
                 session?.status = L10n.error(e)
+            }
+            self?.finish(job)
+        }
+        return job
+    }
+
+    /// Makes at Suno with the user's account (or takes songs from its library), downloads each file as it came, and
+    /// puts each on a track of its own from `at`, marked as made by Suno: one undo step, applied to the document as it
+    /// is when the files are here (making takes minutes; new tracks don't disturb an edit made meanwhile). Asked before
+    /// it is called (the window's sheet, or the agent's allowPaid and allowUnknownPrice); nothing here asks.
+    func startSuno(_ session: EditorSession, what: SunoMaking.What, keep: Int?, at: Frame, spendDownloads: Bool) throws -> Job {
+        let service = try SunoConnection.service()
+        let kind: String
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import" }
+        var job = Job(kind: kind, documentID: session.agentID)
+        jobs[job.id] = job
+        let id = job.id, rate = session.project.sampleRate, media = MediaStore.folder.appending(path: "Suno")
+        // The making leaves at once: a stop from now on may come after Suno has charged.
+        paidSent[id] = "Suno"
+        tasks[id] = Task { [weak self, weak session] in
+            job.status = .running
+            self?.update(job)
+            do {
+                let made = try await SunoMaking(service: service).make(what, keep: keep, spendDownloads: spendDownloads, sampleRate: rate, folder: media) { step in
+                    Task { @MainActor in
+                        guard var j = self?.jobs[id], !j.isFinished else { return }
+                        switch step {
+                        case .starting: j.progress = 0.02
+                        case .making: j.progress = 0.1
+                        case .downloading(let i, let n): j.progress = 0.5 + 0.4 * Double(i - 1) / Double(max(1, n))
+                        case .decoding: j.progress = 0.95
+                        }
+                        self?.update(j)
+                    }
+                }
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                guard let session else { return }
+                var p = session.project
+                let tracks = SunoMaking.place(made.sources, in: &p, at: at)
+                if !made.sources.isEmpty { session.commit(p, action: L10n.text("suno.undo")) }
+                let names = made.sources.map(\.name).joined(separator: ", ")
+                if made.sources.isEmpty {
+                    session.say(L10n.text("suno.nothingDownloaded"), .warning)
+                } else if made.failed.isEmpty {
+                    session.say(L10n.text("suno.done", names), .success)
+                } else {
+                    session.say(L10n.text("suno.doneSome", names, String(made.failed.count)), .warning)
+                }
+                job.status = .done
+                job.progress = 1
+                var r: [String: JSONValue] = [
+                    "tracks": .array(tracks.map { .string($0.uuidString) }),
+                    // Suno's ids and titles of what came in, in the tracks' order, and of what didn't (failed, or not downloaded).
+                    "clips": .array(made.clips.map { .string($0.id) }), "titles": .array(made.clips.map { .string($0.title) }),
+                    "notDownloaded": .array(made.failed.map { .string($0.id) }),
+                ]
+                if let m = made.sources.first?.madeMusic {
+                    r["plan"] = m.plan.map(JSONValue.string) ?? .null
+                    r["commercialUse"] = m.allowsCommercialUse.map(JSONValue.bool) ?? .null
+                }
+                for (k, u) in [("before", made.before), ("after", made.after)] {
+                    guard let u else { continue }
+                    r["credits_" + k] = u.credits.map { .number(Double($0)) } ?? .null
+                    r["downloads_" + k] = u.downloads.map { .number(Double($0)) } ?? .null
+                }
+                job.result = r
+            } catch {
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                job.status = .failed
+                job.fail(SunoConnection.reason(error), error)
+                session?.say(SunoConnection.problem(error), .error)
             }
             self?.finish(job)
         }
