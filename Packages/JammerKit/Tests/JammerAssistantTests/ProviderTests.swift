@@ -134,7 +134,7 @@ struct ProviderTests {
         StandInServer.set(["responses": (200, #"{"id":"resp_1","output":[{"type":"reasoning","summary":[]},{"type":"function_call","call_id":"call_1","name":"normalize","arguments":"{\"target\":\"loudness\",\"level\":-16}"},{"type":"function_call","call_id":"call_2","name":"nope","arguments":"{}"},{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Jag normaliserar."}]}]}"#)])
         for id in ["openai", "xai"] {
             let plan = try await planner(id, model: "some-model").plan(goal: "normalisera till -16 LUFS", context: c, history: [], actions: actions)
-            #expect(plan.steps == [PlannedStep(op: "normalize", params: ["level": .number(-16), "target": .string("loudness")])] && plan.reply == "Jag normaliserar." && plan.dropped == ["nope"])
+            #expect(plan.steps == [PlannedStep(op: "normalize", params: ["level": .number(-16), "target": .string("loudness")]), PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: PlanParser.peakGuardWhy)] && plan.reply == "Jag normaliserar." && plan.dropped == ["nope"])
             let asked = try #require(StandInServer.requests.last)
             #expect(asked.path == "/v1/responses" && asked.host == (id == "openai" ? "api.openai.com:0" : "api.x.ai:0") && asked.headers["Authorization"] == "Bearer sk-secret-123")
             let tools = asked.body["tools"] as? [[String: Any]] ?? []

@@ -62,13 +62,34 @@ public struct OnDevicePlanner: AssistantPlanner {
     /// not reproduced with the same text in a test). The only text in the request that isn't Jämmer's own or the
     /// user's request is the transcript's opening, so it is asked once more without it, then without the earlier
     /// turns too. A refusal after that is said in words a person can act on, not in the framework's English.
+    ///
+    /// Found by replaying the app's own calls word for word (GuardrailProbe.replay, 2026-11-30): the call was refused as
+    /// sent, with the transcript and without it, and taking out any one line of it, whichever, let it through. No word
+    /// trips the filter; the whole input sits on its edge. So a second and a third wording that say the same are tried:
+    /// without the transcript's opening and the earlier turns, then also with the document said shorter and without the
+    /// instructions' examples.
     private func respondUnrefused(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) async throws -> AssistantPlan {
         do { return try await respond(goal: goal, context: context, history: history, actions: actions) }
         catch where Self.isRefusal(error) {}
         var plain = context
         plain.transcriptExcerpt = nil
         do { return try await respond(goal: goal, context: plain, history: [], actions: actions) }
+        catch where Self.isRefusal(error) {}
+        plain.compact = true
+        do { return try await respond(goal: goal, context: plain, history: [], actions: actions, examples: false) }
         catch where Self.isRefusal(error) { throw AssistantError.unavailable(Self.refused) }
+    }
+
+    /// With `JAMMER_ASSISTANT_DUMP=<folder>` set (a GUI check, a test), each call's instructions, prompt, action names and
+    /// locale are written there as JSON, so a refusal seen in the app can be asked again word for word elsewhere
+    /// (GuardrailProbe.replay). Nothing is written without it.
+    static func dump(instructions: String, prompt: String, actions: [AssistantAction]) {
+        guard let dir = ProcessInfo.processInfo.environment["JAMMER_ASSISTANT_DUMP"], !dir.isEmpty else { return }
+        let d: [String: Any] = ["instructions": instructions, "prompt": prompt, "actions": actions.map(\.name),
+                                "locale": Locale.current.identifier, "languages": Locale.preferredLanguages]
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let url = URL(fileURLWithPath: dir).appending(path: "call-\(Int(Date().timeIntervalSince1970 * 1000)).json")
+        if let data = try? JSONSerialization.data(withJSONObject: d, options: [.prettyPrinted, .sortedKeys]) { try? data.write(to: url) }
     }
 
     /// The safety filter's refusal, as macOS 27 throws it (`LanguageModelError`; the first fix caught only the older
@@ -86,8 +107,9 @@ public struct OnDevicePlanner: AssistantPlanner {
 
     static let refused = Said("error.assistant.refused", "Apple's model on this Mac declined this request. Its safety filter sometimes refuses harmless requests about audio. Say it another way, for example with other words for what to remove, or choose another model in the assistant's settings.")
 
-    private func respond(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) async throws -> AssistantPlan {
-        let session = LanguageModelSession(instructions: AssistantPrompt.instructions(actions))
+    private func respond(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction], examples: Bool = true) async throws -> AssistantPlan {
+        Self.dump(instructions: AssistantPrompt.instructions(actions, examples: examples), prompt: AssistantPrompt.prompt(goal: goal, context: context, history: history), actions: actions)
+        let session = LanguageModelSession(instructions: AssistantPrompt.instructions(actions, examples: examples))
         let response = try await session.respond(to: AssistantPrompt.prompt(goal: goal, context: context, history: history),
                                                  schema: try Self.schema(actions),
                                                  options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.answerLimit))

@@ -297,10 +297,19 @@ final class AssistantModel {
             do {
                 let state = EditState(project: session.project, selection: session.selection, playhead: session.playhead,
                                       pool: session.pool, media: MediaStore.folder)
-                let steps = try MacroExpander.expand(batch, state: state)
+                var steps = try MacroExpander.expand(batch, state: state)
                 guard !steps.isEmpty else { messages.append(Message(role: .note, text: L10n.reply("assistant.reply.nothingToChange", replyLanguage))); return true }
-                let results = await session.run(steps, action: L10n.text("assistant.title"))
+                var results = await session.run(steps, action: L10n.text("assistant.title"))
                 if results.contains(where: { $0.reason == "stopped" }) { return false }
+                // The limit Jämmer added after a normalize (PlanParser.peakGuardWhy) has nothing to do when no peak goes
+                // over: the run, which applied nothing, is made again without it.
+                if let f = results.first(where: { $0.status == .failed }), f.op == "limit", f.reason == "nothing_to_do",
+                   batch.contains(where: { $0.op == "limit" && $0.why == PlanParser.peakGuardWhy }) {
+                    batch.removeAll { $0.op == "limit" && $0.why == PlanParser.peakGuardWhy }
+                    steps = try MacroExpander.expand(batch, state: state)
+                    results = await session.run(steps, action: L10n.text("assistant.title"))
+                    if results.contains(where: { $0.reason == "stopped" }) { return false }
+                }
                 if let f = results.first(where: { $0.status == .failed }) {
                     messages.append(Message(role: .note, text: L10n.reply("assistant.reply.stepFailed", replyLanguage, L10n.operation(f.op), f.keyed.map(L10n.message) ?? f.error ?? "")))
                     return false

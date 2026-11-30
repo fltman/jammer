@@ -110,7 +110,7 @@ struct ReplyGuardTests {
         for (goal, preset) in [("make it right for YouTube", "youtube"), ("deliver to EBU R128", "ebu_r128"), ("for Apple please", "apple_podcasts"), ("ATSC delivery", "atsc_a85")] {
             #expect(PlanParser.augment(goal: goal, plan: AssistantPlan(reply: "", steps: n)).steps.first?.params["preset"] == .string(preset), "\(goal)")
         }
-        #expect(PlanParser.augment(goal: "normalize to -16 LUFS for Spotify", plan: AssistantPlan(reply: "", steps: n)).steps == n)
+        #expect(PlanParser.augment(goal: "normalize to -16 LUFS for Spotify", plan: AssistantPlan(reply: "", steps: n)).steps == n + [PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: PlanParser.peakGuardWhy)])
     }
 
     @Test("An action's own figures stand only in a sentence about that action, and never as a claim about the user's sound")

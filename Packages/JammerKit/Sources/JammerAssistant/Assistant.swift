@@ -272,6 +272,8 @@ public struct AssistantContext: Sendable {
     public var transcriptLanguage: String?
     public var transcriptExcerpt: String?
     public var fillerCount: Int
+    /// Said shorter: no playhead, and no selection line when there is none (a second wording after a refusal).
+    public var compact = false
 
     public init(project: Project, selection: Range<Frame>?, playhead: Frame) {
         duration = project.duration
@@ -290,8 +292,9 @@ public struct AssistantContext: Sendable {
 
     public var rendered: String {
         func t(_ s: Double) -> String { String(format: "%.2f", s) }
-        var lines = ["- length: \(t(duration)) s", "- playhead: \(t(playhead)) s"]
-        lines.append("- selection: " + (selection.map { "\(t($0.0))–\(t($0.1)) s" } ?? "none"))
+        var lines = ["- length: \(t(duration)) s"]
+        if !compact { lines.append("- playhead: \(t(playhead)) s") }
+        if let selection { lines.append("- selection: \(t(selection.0))–\(t(selection.1)) s") } else if !compact { lines.append("- selection: none") }
         lines.append("- tracks (speakers), by number: " + tracks.enumerated().map { "\($0.offset + 1) = \($0.element.name)" }.joined(separator: ", "))
         if !buses.isEmpty { lines.append("- buses, by name: " + buses.map(\.name).joined(separator: ", ")) }
         if !vcas.isEmpty { lines.append("- VCA groups, by name: " + vcas.map(\.name).joined(separator: ", ")) }
@@ -459,8 +462,11 @@ public enum AssistantPrompt {
     - "put a marker called Chapter 2 at 90 seconds" → add_marker(name=Chapter 2, at=90)
     """ }
 
-    public static func instructions(_ actions: [AssistantAction]) -> String {
-        preamble + "\nACTIONS (* = required):\n" + AssistantCatalog.catalogue(actions)
+    public static func instructions(_ actions: [AssistantAction], examples: Bool = true) -> String {
+        var p = preamble
+        // Without the examples: a second wording after a refusal.
+        if !examples, let r = p.range(of: "\nExamples:") { p = String(p[..<r.lowerBound]) }
+        return p + "\nACTIONS (* = required):\n" + AssistantCatalog.catalogue(actions)
     }
 
     public static func prompt(goal: String, context: AssistantContext, history: [(user: String, reply: String)]) -> String {
@@ -712,6 +718,11 @@ public enum PlanParser {
         return out
     }
 
+    /// The why of the limit Jämmer adds after a normalize to a loudness: how the panel knows it may leave it out.
+    public static let peakGuardWhy = "Keeps the peaks under −1 dBTP after the loudness is raised."
+    static let limiterWordsForPeaks: Set<String> = ["limiter", "limitern", "limit", "begränsare", "begränsaren", "ceiling", "tak", "taket",
+                                                     "dbtp", "peak", "peaks", "topp", "toppar", "topparna", "clip", "clipping", "nolimit"]
+
     public static func augment(goal: String, plan: AssistantPlan) -> AssistantPlan {
         let words = Set(Project.tokens(goal))
         let fillerKeys: Set<String> = Project.fillerWords.union(["fyllnadsord", "utfyllnadsord", "filler", "fillers", "ehms", "ums"])
@@ -890,6 +901,15 @@ public enum PlanParser {
         // Putting silence in is not a request to take pauses out.
         if !words.isDisjoint(with: pauseKeys), !after.contains("remove_silences"), !after.contains("delete"), !after.contains("silence"), !after.contains("insert_silence") {
             out.steps.append(PlannedStep(op: "remove_silences", why: "The request mentions pauses."))
+        }
+        // Raising the loudness can push the peaks past full scale: Small Rooms brought to −16 LUFS clipped at 0 dBFS on
+        // film (clip J1, 2026-11-30). A normalize to a loudness is followed by a true-peak limit at −1 dBTP, a step of its
+        // own in the plan so the user sees it, unless the request speaks of the peaks or a limiter itself, or the plan
+        // already holds them (loudness_preset, limit). It is left out at run time when nothing goes over (AssistantPanel).
+        let peakWords: Set<String> = limiterWordsForPeaks
+        if words.isDisjoint(with: peakWords), !out.steps.contains(where: { ["limit", "loudness_preset"].contains($0.op) }),
+           let i = out.steps.lastIndex(where: { $0.op == "normalize" && ($0.params["target"] == nil || $0.params["target"] == .string("loudness")) }) {
+            out.steps.insert(PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: peakGuardWhy), at: i + 1)
         }
         return out
     }

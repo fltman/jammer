@@ -242,6 +242,14 @@ public enum ReplyGuard {
         return l
     }
 
+    static let doneClaim = try! NSRegularExpression(pattern: #"^\s*(?:i(?:'ve|’ve| have)?\s+(?:also\s+|just\s+|now\s+)?\w+ed\b|(?:all\s+)?done\b|klart\b|jag\s+har\s+\w+|jag\s+\w+(?:ade|de|te)\b)|\b(?:has|have)\s+been\s+\w+ed\b|\bhar\s+(?:tagits|gjorts|\w+ats)\b"#, options: [.caseInsensitive])
+
+    /// Whether a sentence says something is done already ("I removed…", "I've normalized…", "Done.", "has been
+    /// removed", "Jag har tagit bort…", "har normaliserats").
+    static func claimsDone(_ sentence: String) -> Bool {
+        doneClaim.firstMatch(in: sentence, range: NSRange(sentence.startIndex..., in: sentence)) != nil
+    }
+
     static func cannot(_ language: NLLanguage?) -> String {
         language == .swedish ? "Det kan jag inte göra så som det är sagt. Jag arbetar med ljudet i det här dokumentet: säg vad som ska hända med det."
                              : "I can't do that as asked. I work with the sound in this document: say what should happen to it."
@@ -291,6 +299,10 @@ public enum ReplyGuard {
         }
         let held = unbacked(plan.reply, backing(plan, goal: goal, context: context, actions: actions))
         out.reply = sentences(plan.reply).filter { !held.contains($0) }.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        // A plan is shown before it runs: a sentence saying it is done already isn't true then ("I removed the filler
+        // words and normalized to -16 LUFS." above "nothing has been done", filming clip J1, 2026-11-30). The plan and
+        // Jämmer's own "Done" line say what happens and when.
+        if !out.steps.isEmpty { out.reply = sentences(out.reply).filter { !claimsDone($0) }.joined().trimmingCharacters(in: .whitespacesAndNewlines) }
         out.heldBack = held.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let asked = language(of: goal)
         if let asked, let got = language(of: out.reply), got != asked { out.reply = "" }

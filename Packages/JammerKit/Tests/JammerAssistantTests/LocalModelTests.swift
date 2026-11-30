@@ -148,7 +148,7 @@ struct LocalModelTests {
         StandInServer.set(["chat/completions": (200, #"{"choices":[{"message":{"content":"Ok.","tool_calls":[{"function":{"name":"normalize","arguments":"{\"target\":\"loudness\",\"level\":-16}"}}]}}],"usage":{"cost":0.5}}"#)])
         let planner = LocalServerPlanner(endpoint: URL(string: "http://127.0.0.1:8080/v1")!, model: "mlx-community/x", kind: "mlx", session: StandInServer.session)
         let plan = try await planner.plan(goal: "normalisera till -16 LUFS", context: c, history: [], actions: actions)
-        #expect(plan.steps == [PlannedStep(op: "normalize", params: ["level": .number(-16), "target": .string("loudness")])] && plan.cost == nil && !planner.paid && planner.id == "mlx:mlx-community/x")
+        #expect(plan.steps == [PlannedStep(op: "normalize", params: ["level": .number(-16), "target": .string("loudness")]), PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: PlanParser.peakGuardWhy)] && plan.cost == nil && !planner.paid && planner.id == "mlx:mlx-community/x")
         let asked = try #require(StandInServer.requests.last)
         #expect(asked.host == "127.0.0.1:8080" && asked.body["tool_choice"] == nil && asked.headers["Authorization"] == nil)
         for (address, local) in [("http://localhost:8080/v1", true), ("http://[::1]:8080/v1", true), ("http://192.168.1.20:8080/v1", false),

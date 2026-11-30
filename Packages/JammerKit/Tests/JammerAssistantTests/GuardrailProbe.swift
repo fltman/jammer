@@ -52,4 +52,40 @@ struct GuardrailProbe {
             }
         }
     }
+
+    /// `JAMMER_GUARDRAIL_REPLAY=<folder of dumps>`: each call the app made, asked again word for word, then with each line
+    /// of its prompt left out in turn, to find the one that trips the filter.
+    @Test("Replay the app's calls, and find the line that trips the filter", .enabled(if: ProcessInfo.processInfo.environment["JAMMER_GUARDRAIL_REPLAY"] != nil))
+    func replay() async throws {
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["JAMMER_GUARDRAIL_REPLAY"]!)
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).filter { $0.pathExtension == "json" }.sorted { $0.path < $1.path }
+        print("PROBE | this process: locale \(Locale.current.identifier), languages \(Locale.preferredLanguages)")
+        for f in files {
+            guard let d = try JSONSerialization.jsonObject(with: Data(contentsOf: f)) as? [String: Any],
+                  let instructions = d["instructions"] as? String, let prompt = d["prompt"] as? String, let names = d["actions"] as? [String] else { continue }
+            let actions = names.compactMap { n in AssistantCatalog.actions.first { $0.name == n } }
+            func ask(_ instr: String, _ p: String) async -> String {
+                do {
+                    let session = LanguageModelSession(instructions: instr)
+                    _ = try await session.respond(to: p, schema: try OnDevicePlanner.schema(actions), options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: OnDevicePlanner.answerLimit))
+                    return "ok"
+                } catch { return OnDevicePlanner.isRefusal(error) ? "REFUSED" : "error \(error)" }
+            }
+            print("PROBE | \(f.lastPathComponent) | app locale \(d["locale"] ?? "?") \(d["languages"] ?? "?") | actions \(names.count)/\(actions.count)")
+            let whole = await ask(instructions, prompt)
+            print("PROBE |   as the app sent it: \(whole)")
+            guard whole == "REFUSED" else { continue }
+            let lines = prompt.components(separatedBy: "\n")
+            for i in lines.indices where !lines[i].trimmingCharacters(in: .whitespaces).isEmpty {
+                var less = lines; less.remove(at: i)
+                print("PROBE |   without prompt line \(i) (\(lines[i].prefix(60))): \(await ask(instructions, less.joined(separator: "\n")))")
+            }
+            let ilines = instructions.components(separatedBy: "\n")
+            for i in ilines.indices where !ilines[i].trimmingCharacters(in: .whitespaces).isEmpty {
+                var less = ilines; less.remove(at: i)
+                let r = await ask(less.joined(separator: "\n"), prompt)
+                if r != "REFUSED" { print("PROBE |   without instruction line \(i) (\(ilines[i].prefix(80))): \(r)") }
+            }
+        }
+    }
 }

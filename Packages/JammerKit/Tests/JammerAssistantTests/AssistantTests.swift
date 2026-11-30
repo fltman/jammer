@@ -186,7 +186,8 @@ struct AssistantTests {
         let planner = OpenRouterPlanner(endpoint: URL(string: "https://mock.local/api/v1")!, model: "test/model", key: { "sk-test" }, session: session)
         let (p, _) = project()
         let plan = try await planner.plan(goal: "normalisera till -16 LUFS", context: AssistantContext(project: p, selection: nil, playhead: 0), history: [], actions: actions)
-        #expect(plan.steps == [PlannedStep(op: "normalize", params: ["target": .string("loudness"), "level": .number(-16)])])
+        // A normalize to a loudness is followed by Jämmer's limit at −1 dBTP (clip J1, 2026-11-30).
+        #expect(plan.steps == [PlannedStep(op: "normalize", params: ["target": .string("loudness"), "level": .number(-16)]), PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: PlanParser.peakGuardWhy)])
         #expect(plan.dropped == ["nope"] && plan.cost == 0.0012 && plan.reply == "Jag normaliserar.")
         let tools = MockModelService.lastBody["tools"] as? [[String: Any]] ?? []
         #expect(tools.count == actions.count)
