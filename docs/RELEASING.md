@@ -10,6 +10,17 @@ How a release is built, signed, notarised and published, and what a release buil
 4. Sparkle's `sign_update --account jammer` on the archive; the signature goes into the appcast (`Config/appcast-template.xml`), checked against the app's `SUPublicEDKey`.
 5. The site built with `the-apps/site/build.mjs --prod --strict`; the site, the archive under `releases/`, the release notes (`docs/release-notes/`) and `appcast.xml` go up together.
 
+## Release 0.6.0, prepared 2026-11-30 (not released)
+
+Prepared at the coordinator's word, for Anders to say when: nothing is signed, notarised, uploaded, tagged or pushed.
+
+| Step | State |
+|---|---|
+| Release notes | `docs/release-notes/0.6.0.en.md` and `.sv.md`: Suno, the echo in the window, the peaks, the assistant, what was fixed, for agents |
+| Pre-commit | green (840 tests) on c2d05a5, the whole suite, through `scripts/merge-checked.sh` |
+| The build switches | `scripts/check-release-switches.sh` (six Release builds, unsigned), 2026-11-30: every switch reaches the Release build both ways (reverb code 1/0/1, spectral freeform 1/0, CLAP helpers 0/2 and 0 as the file says), no debug-only argument in it |
+| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 5 in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+
 ## Release 0.5.1, 2026-11-28
 
 0.5.0 and aca30dc, the omnibar's limit through `Deadline` (the-apps COMFORT.md 7b3c2e1), on Anders's "publicera 0.5.1 när den är klar" in this window and his "ja" in the coordinating session's:
