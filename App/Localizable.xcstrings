@@ -17132,6 +17132,24 @@
         }
       }
     },
+    "menu.suno.analyze": {
+      "comment": "Track menu: Suno's own analysis of a song it made, as the tempo map and markers (free).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Tempo and Sections from Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs tempo och delar från Suno"
+          }
+        }
+      }
+    },
     "menu.suno.cover": {
       "comment": "Track menu: a cover, in a new style, of a song Suno made (the clip under the playhead).",
       "extractionState": "manual",
@@ -22693,6 +22711,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suno-konto"
+          }
+        }
+      }
+    },
+    "op.suno_analyze.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Tempo and Sections from Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs tempo och delar från Suno"
           }
         }
       }
@@ -35035,6 +35070,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "Master"
+          }
+        }
+      }
+    },
+    "suno.analysis.bpm": {
+      "comment": "A tempo in Suno's analysis. %@ is the number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM"
+          }
+        }
+      }
+    },
+    "suno.analysis.clipGone": {
+      "comment": "The clip from Suno was removed while its analysis was read.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clip from Suno was removed while its analysis was read; nothing was changed."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klippet från Suno togs bort medan analysen lästes; inget ändrades."
+          }
+        }
+      }
+    },
+    "suno.analysis.done": {
+      "comment": "Status bar: Suno's analysis is in the document. %1$@ what it says (tempo, meter, key), %2$@ how many sections became markers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Suno’s analysis: %1$@; %2$@ sections as markers."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Från Sunos analys: %1$@; %2$@ delar som markörer."
+          }
+        }
+      }
+    },
+    "suno.analysis.none": {
+      "comment": "Suno had no analysis of the song in time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno has no analysis of this song yet. Try again in a minute."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno har ingen analys av låten än. Försök igen om en minut."
+          }
+        }
+      }
+    },
+    "suno.analysis.undo": {
+      "comment": "The undo name for Suno's analysis put into the document.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno Analysis"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunos analys"
+          }
+        }
+      }
+    },
+    "suno.analysis.working": {
+      "comment": "Status bar while Jämmer reads Suno's analysis.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading Suno’s analysis of the song…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser Sunos analys av låten…"
           }
         }
       }

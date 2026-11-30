@@ -102,6 +102,7 @@ Opening a document answers `201 Created`. To send the audio inside JSON instead:
 | POST | `/api/v1/suno/extend` | `suno_extend` the same way, with `song` (and `from`), without `clip` and `at`. |
 | POST | `/api/v1/suno/cover` | `suno_cover` the same way, with `song`, without `clip` and `at`. |
 | POST | `/api/v1/suno/midi` | `suno_to_midi` with `song`, for an app with no document here. |
+| GET | `/api/v1/suno/analysis?song=<id>` | Suno's analysis of a song as it is now, for an app that cuts to the beat: `{"status", "bpm", "meter", "key", "beats": [{"time", "barPosition"}], "sections": [{"label", "start", "duration"}], "terms", "labels"}` (seconds in the song). Free, one read: while Suno still works on it, `status` is `processing` and what isn't there yet is empty; ask again. |
 | GET | `/api/v1/jobs/{id}/midi` | The MIDI file a `suno_to_midi` job fetched (`audio/midi`), while the job is readable. 409 `not_done` before then. |
 | GET | `/api/v1/jobs/{id}/audio/{n}` | The `n`th file a Suno job for another app made, as Suno sent it (`audio/wav`), while the job is readable (an hour after it ended). 409 `not_done` before then. The file stays in Jämmer's media folder; the song stays in the user's Suno library. |
 | DELETE | `/api/v1/jobs/{id}` | Cancels a job. |
@@ -224,6 +225,7 @@ Glimmer and Flimmer call Jämmer the same way you do (see their own guides). The
 ## Changes
 
 - 2026-11-30: `level_speakers` (static mode) never takes a speaker's true peak over −1 dBTP: info `heldByPeak`, `shortMaxDB`, `truePeakAfter`; with `limit`, the full gains and the limiter at −1 dBTP after them (`reductionMaxDB`, `limitedSeconds`). In dynamic mode the ride is held the same way (`heldSeconds`, `heldMaxDB`, `truePeakAfter`).
+- 2026-11-30: `suno_analyze` (free): Suno's analysis of a song from Suno as the tempo map and section markers; `GET /api/v1/suno/analysis?song=` for another app.
 - 2026-11-30: `suno_to_midi`: a song from Suno written out as a MIDI file at Suno, fetched at `GET /api/v1/jobs/{id}/midi`.
 - 2026-11-30: `suno_extend` and `suno_cover`: a song from Suno continued from a point in it, or covered in a new style, from a clip in the document (its mark names the song) or a library song.
 - 2026-11-30: Suno for another app: `POST /api/v1/suno/songs`, `/suno/sounds` and `/suno/import` make or bring songs with no document, and `GET /api/v1/jobs/{id}/audio/{n}` hands each file over as Suno sent it.

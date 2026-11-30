@@ -140,6 +140,20 @@ extension EditorWindowController {
         Task { await askSuno(cover ? .cover(c, title: title) : .extend(c, title: title)) }
     }
 
+    /// Track › Read Tempo and Sections from Suno: free, so no sheet; the clip from Suno under the playhead.
+    @objc func analyzeWithSuno(_ sender: Any?) {
+        guard sunoSignedInOrSay() else { return }
+        guard let c = SunoSourceClip.pick(in: session.project, playhead: session.playhead, currentTrack: session.currentTrack) else {
+            session.say(L10n.text("suno.ask.noClip"), .error); return
+        }
+        do {
+            _ = try JobRegistry.shared.startSunoAnalysis(session, clip: c.clip, tempo: true, sections: true)
+            session.say(L10n.text("suno.analysis.working"), .progress)
+        } catch {
+            session.say(SunoConnection.problem(error), .error)
+        }
+    }
+
     /// Track › Transcribe to MIDI with Suno…: the song a clip from Suno came from, written out as MIDI at Suno; nothing
     /// changes in the document, and the file is saved where the user chooses.
     @objc func midiWithSuno(_ sender: Any?) {

@@ -293,6 +293,21 @@ enum AgentRouter {
             // For another app (SUNO.md, "Flimmer and Drömmer"): no document; Suno's files back as they came.
             try only("POST")
             return try sunoMakeForSibling(r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][s[3]]!)
+        case ["api", "v1", "suno", "analysis"]:
+            // A song's analysis as it is now, for an app that cuts to the beat (free; one read, no waiting: while Suno
+            // still works on it, status is "processing" and the parts not yet there are empty).
+            try only("GET")
+            try sunoSignedIn()
+            guard let song = r.query["song"], !song.isEmpty, song.count <= 128 else { throw APIError.badRequest("song is a Suno song id (suno_library).") }
+            var service = try SunoConnection.service()
+            service.patience = .zero
+            do {
+                let a = try await service.analysis(song)
+                return .json(["status": a.status, "bpm": a.bpm as Any? ?? NSNull(), "meter": a.meter?.description as Any? ?? NSNull(), "key": a.key as Any? ?? NSNull(),
+                              "beats": a.beats.map { b -> [String: Any] in ["time": b.time, "barPosition": b.barPosition as Any? ?? NSNull()] },
+                              "sections": a.sections.map { s -> [String: Any] in ["label": s.label, "start": s.start, "duration": s.duration as Any? ?? NSNull()] },
+                              "terms": a.terms, "labels": a.labels])
+            } catch { throw sunoFailure(error) }
         case ["api", "v1", "suno", "midi"]:
             try only("POST")
             return try sunoMIDI(nil, r)
@@ -731,6 +746,22 @@ enum AgentRouter {
             case ["suno", "midi"]:
                 try only("POST")
                 return try sunoMIDI(session, r)
+            case ["suno", "analyze"]:
+                // Free: no price, no question; signed in, and a clip from Suno to place the tempo and sections by.
+                try only("POST")
+                let body = try json(r)
+                guard let c = body["clip"] as? String, let id = UUID(uuidString: c), session.project.tracks.contains(where: { $0.clips.contains { $0.id == id } }) else {
+                    throw APIError.notFound("Give clip: a clip in this document whose sound came from Suno.")
+                }
+                guard SunoSourceClip.find(id, in: session.project) != nil else {
+                    throw APIError.unprocessable("not_from_suno", "Clip \(c) didn't come from Suno, so Suno has no analysis of it.")
+                }
+                for k in ["tempo", "sections"] where body[k] != nil && !(body[k] is Bool) { throw APIError.badRequest("\(k) is true or false.") }
+                try sunoSignedIn()
+                do {
+                    let job = try JobRegistry.shared.startSunoAnalysis(session, clip: id, tempo: body["tempo"] as? Bool ?? true, sections: body["sections"] as? Bool ?? true)
+                    return .json(["job": job.json], status: 202)
+                } catch { throw sunoFailure(error) }
             case ["suno", "songs"], ["suno", "sounds"], ["suno", "import"], ["suno", "extend"], ["suno", "cover"]:
                 try only("POST")
                 return try sunoMake(session, r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][p[5]]!)

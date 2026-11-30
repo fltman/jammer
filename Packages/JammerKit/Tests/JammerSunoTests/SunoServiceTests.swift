@@ -185,6 +185,38 @@ struct SunoServiceTests {
         do { _ = try await basic.midi("song-a"); Issue.record("transcribed") } catch let SunoError.tool(_, reason) { #expect(reason == "plan_required") }
     }
 
+    @Test("A song's analysis: asked again while processing, free; its sections inside the clip become markers and its tempo the tempo map, on the first downbeat in the clip")
+    func analysis() async throws {
+        let s = try await service()
+        _ = try await s.create(SunoSongRequest(description: "an intro", title: "Old Song"))
+        let before = try await s.usage()
+        let a = try await s.analysis("song-a")
+        #expect(a.status == "complete" && a.bpm == 120 && a.meter == Meter(4, 4) && a.key == "A minor" && a.beats.count == 120)
+        #expect(a.sections.map(\.label) == ["Intro", "Chorus", "Verse"] && a.terms == ["female vocal", "synth"] && a.labels == ["pop"])
+        let after = try await s.usage()
+        #expect(calls("audio-analysis").count == 2 && after.credits == before.credits && after.downloads == before.downloads, "free")
+        // A clip that plays the song from 4 s to 28 s, from 2 s on the timeline.
+        let info = AudioFileInfo(container: .wav, sampleFormat: .float32, bigEndian: false, channels: 2, sampleRate: 48_000,
+                                 channelMask: nil, dataOffset: 0, frames: 48_000 * 40, chunks: [], bext: nil, ixml: nil, markers: [])
+        let p = Project(source: SourceRef(name: "Voice", path: "/dev/null", info: info))
+        let clip = SunoSourceClip(clip: UUID(), song: "song-a", inSong: 4...28, start: 96_000, end: 96_000 + 48_000 * 24)
+        let (q, done) = try a.applied(to: p, clip: clip)
+        #expect(done.markers == 2 && done.tempo)
+        #expect(q.markers.map(\.name) == ["Chorus", "Verse"])
+        #expect(q.markers.map(\.position) == [48_000 * 6, 48_000 * 22] && q.markers.map(\.length) == [48_000 * 16, 48_000 * 4], "the Verse cut at the clip's end")
+        // Downbeats at 0.75 + 2k s in the song: the first in the clip is 4.75 s, 2.75 s on the timeline.
+        #expect(q.tempo.change(at: 48_000 * 10).bpm == 120 && q.tempo.meter(at: 48_000 * 10) == Meter(4, 4))
+        // Bars of 2 s: the bar lines at 0.75 + 2k s on the timeline, the first downbeat in the clip (2.75 s) among them.
+        #expect(q.tempo.changes.last?.position == 36_000 && q.tempo.changes.first?.meter == Meter(1, 4), "\(q.tempo.changes)")
+        let (r, none) = try a.applied(to: p, clip: clip, tempo: false, sections: false)
+        #expect(none == SunoAnalysis.Applied() && r == p)
+        // The same answer in another likely shape: the beats a list at the top, the meter a number, a section with an end.
+        let other = SunoAnalysis(["status": "complete", "bpm": 90, "time_signature": 3, "key": "D",
+                                  "beats": [["time": 1.0, "bar_position": 1], ["time": 1.66]],
+                                  "sections": [["name": "Bridge", "start": 2, "end": 5]]])
+        #expect(other.bpm == 90 && other.meter == Meter(3, 4) && other.beats.map(\.time) == [1.0, 1.66] && other.sections.first?.duration == 3)
+    }
+
     @Test("Without leave to spend download credits nothing is downloaded and both are named; keep 1 downloads one; a failed clip is named")
     func downloadsAsked() async throws {
         let dir = folder()

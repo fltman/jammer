@@ -65,6 +65,16 @@ extension FakeSuno {
             if extending { guard let at = a["continue_at"]?.double, at >= 0.4 else { return refusal("continue_at must be at least 0.4", code: "invalid_request", reason: "invalid_request") } }
             s.remade.append(a)
             return made(&s, prefix: extending ? "ext" : "cover", title: a["title"]?.string ?? src["title"]?.string ?? "", style: a["style"]?.string ?? "", cost: 10)
+        case "audio-analysis":
+            // Free; the first read starts the runs and finds it processing. The shape is a guess from the schema's words.
+            guard let id = a["id"]?.string, s.clips[id] != nil else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            guard s.analysed.contains(id) else { s.analysed.insert(id); return text(["status": "processing", "beats": .null, "sections": .null]) }
+            let beats: [SunoJSON] = (0..<120).map { k in ["time_s": .number(0.25 + 0.5 * Double(k)), "bar_position": .number(Double((k + 3) % 4 + 1))] }
+            return text(["status": "complete",
+                         "beats": ["bpm": 120, "time_signature": "4/4", "key": "A minor", "beats": .array(beats)],
+                         "sections": [["label": "Intro", "start_s": 0, "duration_s": 8], ["label": "Chorus", "start_s": 8, "duration_s": 16],
+                                      ["label": "Verse", "start_s": 24, "duration_s": 10]],
+                         "terms": ["female vocal", "synth"], "labels": ["pop"]])
         case "audio-midi":
             // Studio is Premier's; the first call starts it, the next finds it done (charged once, 10 credits).
             guard s.plan.lowercased().contains("premier") else { return refusal("MIDI needs Premier", code: "feature_not_on_plan", reason: "plan_required") }

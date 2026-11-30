@@ -45,6 +45,7 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
         var remade: [SunoJSON] = []                        // what extensions and covers were asked
         var midi: Set<String> = []                         // MIDI started
         var midiCharged: Set<String> = []                  // MIDI done and charged
+        var analysed: Set<String> = []                     // analysis started
         var toolPages: [[SunoJSON]] = [
             [["name": "account-usage", "description": "Get account usage", "inputSchema": ["type": "object", "properties": [:]]]],
             [["name": "sounds-create", "description": "Generate a sound", "inputSchema": ["type": "object", "required": ["description"]],

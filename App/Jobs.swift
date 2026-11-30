@@ -530,6 +530,46 @@ final class JobRegistry {
         return job
     }
 
+    /// suno_analyze: the song a clip from Suno came from, read by Suno's analysis (free), and its tempo and sections put
+    /// into the document as one undo step, where the clip is when the analysis is there.
+    func startSunoAnalysis(_ session: EditorSession, clip: UUID, tempo: Bool, sections: Bool) throws -> Job {
+        let service = try SunoConnection.service()
+        guard let found = SunoSourceClip.find(clip, in: session.project) else { throw SunoError.badAnswer("the clip didn't come from Suno") }
+        var job = Job(kind: "suno_analyze", documentID: session.agentID)
+        jobs[job.id] = job
+        let id = job.id
+        tasks[id] = Task { [weak self, weak session] in
+            job.status = .running
+            job.progress = 0.1
+            self?.update(job)
+            do {
+                let a = try await service.analysis(found.song)
+                guard self?.jobs[id]?.status != .cancelled, let session else { return }
+                guard a.status == "complete" else { throw SunoError.tool(L10n.text("suno.analysis.none"), reason: a.status == "processing" ? "not_ready" : "unavailable") }
+                // The clip as it is now: moved or trimmed meanwhile, the analysis lands where it is.
+                guard let now = SunoSourceClip.find(clip, in: session.project) else { throw SunoError.tool(L10n.text("suno.analysis.clipGone"), reason: "not_found") }
+                let (p, done) = try a.applied(to: session.project, clip: now, tempo: tempo, sections: sections)
+                if p != session.project { session.commit(p, action: L10n.text("suno.analysis.undo")) }
+                let what = [a.bpm.map { L10n.text("suno.analysis.bpm", L10n.number($0, $0 == $0.rounded() ? 0 : 1)) }, a.meter.map(\.description), a.key]
+                    .compactMap { $0 }.joined(separator: ", ")
+                session.say(L10n.text("suno.analysis.done", what.isEmpty ? "–" : what, String(done.markers)), .success)
+                job.status = .done
+                job.progress = 1
+                job.result = ["bpm": a.bpm.map(JSONValue.number) ?? .null, "meter": a.meter.map { .string($0.description) } ?? .null,
+                              "key": a.key.map(JSONValue.string) ?? .null, "markers": .number(Double(done.markers)), "tempoSet": .bool(done.tempo),
+                              "sections": .array(a.sections.map { .string($0.label) }), "terms": .array(a.terms.map(JSONValue.string)),
+                              "labels": .array(a.labels.map(JSONValue.string))]
+            } catch {
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                job.status = .failed
+                job.fail(SunoConnection.reason(error), error)
+                session?.say(SunoConnection.problem(error), .error)
+            }
+            self?.finish(job)
+        }
+        return job
+    }
+
     /// What a Suno job for another app answers: each file with where to fetch it and its mark; what wasn't downloaded,
     /// named; the account before and after (as the document's job says them).
     private static func sunoResult(job id: String, made: SunoMaking.Made) -> [String: JSONValue] {
