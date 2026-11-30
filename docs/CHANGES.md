@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **Set Tempo's fields step with the arrow keys too** (1 BPM, one beat per bar; ⇧ ten), and the Echo sheet keeps each unit right after its field, with the fields by their labels.
 - **The texts that point to a menu name the menu it is in**: after the Audio menu was split, a dozen messages still sent you to Audio for Find Speakers, Plugins, Mixer, Clone Voice, Layout and Center Head; and the Swedish peaks warning named the menu in English. A test now reads every "Menu › Item" in both languages against the menus.
 - The Echo sheet shows its default delay with your decimal mark (0,3 in Swedish).
 - **The number fields in dialogs step with the arrow keys**: ↑ and ↓ change the value by a step, with ⇧ by ten, within the field's range: Echo's delay, feedback and mix, Limit Peaks' ceiling, and the frequencies and levels of the spectrum's dialogs. Before, only the value fields beside the sliders did.

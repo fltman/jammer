@@ -760,11 +760,18 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         stepper.attach(mix, step: 5, range: 0...100)
         let tail = NSButton(checkboxWithTitle: L10n.text("echo.tail"), target: nil, action: nil)
         tail.state = Remembered.value("echo.tail", "1") == "1" ? .on : .off
+        // Each field with its unit right after it: in a grid column of their own the units stood apart from the fields.
+        func withUnit(_ f: NSTextField, _ unit: String) -> NSStackView {
+            let row = NSStackView(views: [f, NSTextField(labelWithString: unit)])
+            row.spacing = 4
+            return row
+        }
         let grid = NSGridView(views: [
-            [NSTextField(labelWithString: L10n.text("echo.delay")), delay, NSTextField(labelWithString: L10n.text("echo.unit.seconds"))],
-            [NSTextField(labelWithString: L10n.text("echo.feedback")), feedback, NSTextField(labelWithString: "%")],
-            [NSTextField(labelWithString: L10n.text("echo.mix")), mix, NSTextField(labelWithString: "%")],
+            [NSTextField(labelWithString: L10n.text("echo.delay")), withUnit(delay, L10n.text("echo.unit.seconds"))],
+            [NSTextField(labelWithString: L10n.text("echo.feedback")), withUnit(feedback, "%")],
+            [NSTextField(labelWithString: L10n.text("echo.mix")), withUnit(mix, "%")],
         ])
+        grid.setContentHuggingPriority(.required, for: .horizontal)   // its own width, so the fields stay by their labels
         let stack = NSStackView(views: [grid, tail])
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -880,6 +887,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         fromPlayhead.state = session.playhead > 0 ? .on : .off
         fromPlayhead.isEnabled = session.playhead > 0
         for f in [bpm, beats] { f.widthAnchor.constraint(equalToConstant: 70).isActive = true }
+        // ↑ and ↓ step the tempo by 1 BPM and the beats per bar by one (COMFORT 17).
+        let stepper = NumberStepper()
+        stepper.attach(bpm, step: 1, range: TempoMap.bpmRange)
+        stepper.attach(beats, step: 1, range: 1...64)
         bpm.setAccessibilityLabel(L10n.text("tempo.bpm.ax"))
         beats.setAccessibilityLabel(L10n.text("tempo.beats.ax"))
         unit.setAccessibilityLabel(L10n.text("tempo.unit.ax"))
@@ -894,6 +905,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         alert.addButton(withTitle: L10n.text("button.cancel"))
         alert.window.initialFirstResponder = bpm
         alert.beginSheetModal(for: window) { [session] response in
+            withExtendedLifetime(stepper) {}
             guard response == .alertFirstButtonReturn else { return }
             let at = fromPlayhead.state == .on ? session.project.seconds(session.playhead) : 0
             session.perform("set_tempo", ["bpm": .number(bpm.doubleValue), "at": .number(at),
