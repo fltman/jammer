@@ -107,6 +107,28 @@ struct SunoServiceTests {
         #expect(made.sources.count == 1 && made.failed.map(\.id) == ["song-b"] && made.failed.first?.error == "The song couldn't be made")
     }
 
+    @Test("Suno's rate limit is waited out, longer each time; one that outlasts the patience names each clip with Suno's words, the next is still tried, and each stays in the library")
+    func rateLimited() async throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pauses = Pauses()
+        var s = try await service { $0.rateLimited = 3 }
+        s.pause = { pauses.add($0) }
+        var made = try await SunoMaking(service: s).make(.song(SunoSongRequest(instrumental: true)), spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(made.sources.count == 2 && made.failed.isEmpty)
+        #expect(pauses.list.filter { $0 >= .seconds(5) } == [.seconds(5), .seconds(10), .seconds(20)])
+        // A limit that doesn't end within the patience: each clip named, with Suno's words (the second still tried).
+        s = try await service { $0.rateLimited = 1_000 }
+        s.pause = { _ in }
+        s.patience = .seconds(1)
+        made = try await SunoMaking(service: s).make(.song(SunoSongRequest(instrumental: true)), spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(made.sources.isEmpty && made.failed.map(\.id) == ["song-a", "song-b"])
+        #expect(made.notDownloaded["song-a"]?.contains("too many downloads") == true && made.notDownloaded["song-b"] != nil)
+        FakeSuno.with { $0.rateLimited = 0 }
+        let again = try await SunoMaking(service: s).make(.library(["song-a"]), spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(again.sources.first?.madeMusic?.clipID == "song-a", "what wasn't downloaded is still in the library")
+    }
+
     @Test("A download Suno is still making is waited out; a song from the library costs no credits and is marked as taken from it")
     func libraryAndProcessing() async throws {
         let dir = folder()
@@ -192,4 +214,11 @@ final class Held: @unchecked Sendable {
     private let lock = NSLock()
     private var all: [SunoAccount] = []
     func add(_ a: SunoAccount) { lock.withLock { all.append(a) } }
+}
+
+final class Pauses: @unchecked Sendable {
+    private let lock = NSLock()
+    private var all: [Duration] = []
+    func add(_ d: Duration) { lock.withLock { all.append(d) } }
+    var list: [Duration] { lock.withLock { all } }
 }

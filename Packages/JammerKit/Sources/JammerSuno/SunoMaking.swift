@@ -24,8 +24,12 @@ public struct SunoMaking: Sendable {
     public struct Made: Sendable {
         public var sources: [SourceRef]
         public var clips: [SunoClip]
-        /// Clips Suno made that failed, or that weren't downloaded: named, so what was charged is said.
+        /// Clips Suno made that failed, or that weren't downloaded: named, so what was charged is said. They are in the
+        /// user's Suno library (suno_import brings one in later).
         public var failed: [SunoClip]
+        /// Why a clip that Suno made wasn't downloaded, by its id (a refusal that outlasted the waiting, a fetch that
+        /// failed): what to say beside it.
+        public var notDownloaded: [String: String] = [:]
         /// The account before, and after.
         public var before: SunoUsage?
         public var after: SunoUsage?
@@ -65,16 +69,26 @@ public struct SunoMaking: Sendable {
         var failed = clips.filter { !($0.status == "complete" && $0.error == nil) }
         let wanted = keep.map { Array(ok.prefix(max(1, $0))) } ?? ok
         var files: [(SunoClip, URL)] = []
+        var why: [String: String] = [:]
         for (i, c) in wanted.enumerated() {
             try Task.checkCancellation()
             progress(.downloading(i + 1, of: wanted.count))
-            var d = try await service.download(c.id, confirm: false)
-            if case .needsCredit = d {
-                guard spendDownloads else { failed.append(c); continue }
-                d = try await service.download(c.id, confirm: true)
+            // What Suno made is charged and in the library whatever happens to its download: one clip's failure is
+            // named, and the next is still downloaded (2026-11-30: a rate limit on the first threw both away).
+            do {
+                var d = try await service.download(c.id, confirm: false)
+                if case .needsCredit = d {
+                    guard spendDownloads else { failed.append(c); why[c.id] = "a download credit wasn't allowed"; continue }
+                    d = try await service.download(c.id, confirm: true)
+                }
+                guard case .ready(let url, _) = d else { failed.append(c); why[c.id] = "Suno was still making the file"; continue }
+                files.append((c, try await service.fetch(url, clip: c, into: folder)))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                failed.append(c)
+                why[c.id] = (error as? LocalizedError)?.errorDescription ?? "\(error)"
             }
-            guard case .ready(let url, _) = d else { failed.append(c); continue }
-            files.append((c, try await service.fetch(url, clip: c, into: folder)))
         }
         progress(.decoding)
         let now = Date()
@@ -90,7 +104,7 @@ public struct SunoMaking: Sendable {
             sources.append(s)
         }
         let after = try? await service.usage()
-        return Made(sources: sources, clips: files.map(\.0), failed: failed, before: before, after: after)
+        return Made(sources: sources, clips: files.map(\.0), failed: failed, notDownloaded: why, before: before, after: after)
     }
 
     /// Puts each made source on a track of its own from `at`, named after it; all but the first muted, so the songs

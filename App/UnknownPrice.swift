@@ -61,6 +61,14 @@ final class UnknownPriceBox: NSObject {
     /// left edge of the alert's text. (An alert places its accessory view by its own rules, which differ
     /// with the view's width; so the difference is measured when the alert is shown.)
     static func place(_ views: [NSView], in alert: NSAlert) {
+        // A view with no size of its own (a scroll view round a text field) is held at the size it was made with:
+        // a stack view gives it none and it collapses to a line, with nowhere to click (Anders, 2026-11-30, in the
+        // Suno sheet).
+        for v in views where v.intrinsicContentSize.width == NSView.noIntrinsicMetric || v.intrinsicContentSize.height == NSView.noIntrinsicMetric {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            v.widthAnchor.constraint(equalToConstant: v.frame.width).isActive = true
+            v.heightAnchor.constraint(equalToConstant: v.frame.height).isActive = true
+        }
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .leading

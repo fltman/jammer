@@ -174,7 +174,11 @@ extension EditorWindowController {
         let box = NSScrollView(frame: NSRect(x: 0, y: 0, width: 380, height: 72))
         box.hasVerticalScroller = true
         box.borderType = .bezelBorder
-        let text = NSTextView(frame: box.bounds)
+        // As tall as the box even when empty: an empty text view shrinks to no height, and a click in the box then
+        // falls beside it and nothing can be typed (Anders, 2026-11-30, in the Suno sheet).
+        let text = NSTextView(frame: NSRect(origin: .zero, size: box.contentSize))
+        text.minSize = NSSize(width: 0, height: box.contentSize.height)
+        text.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         text.isRichText = false
         text.font = .systemFont(ofSize: NSFont.systemFontSize)
         text.autoresizingMask = [.width]

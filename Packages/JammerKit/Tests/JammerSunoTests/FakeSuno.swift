@@ -40,6 +40,7 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
         var downloaded: Set<String> = []
         var failNext: String? = nil                         // the next creation's second clip fails
         var processingFirst = false                        // audio-download answers processing once per clip
+        var rateLimited = 0                                // this many audio-download calls are refused rate_limited
         var processed: Set<String> = []
         var toolPages: [[SunoJSON]] = [
             [["name": "account-usage", "description": "Get account usage", "inputSchema": ["type": "object", "properties": [:]]]],

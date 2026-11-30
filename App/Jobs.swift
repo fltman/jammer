@@ -384,7 +384,8 @@ final class JobRegistry {
                 if !made.sources.isEmpty { session.commit(p, action: L10n.text("suno.undo")) }
                 let names = made.sources.map(\.name).joined(separator: ", ")
                 if made.sources.isEmpty {
-                    session.say(L10n.text("suno.nothingDownloaded"), .warning)
+                    let why = made.failed.first.flatMap { made.notDownloaded[$0.id] ?? $0.error } ?? ""
+                    session.say(L10n.text("suno.nothingDownloaded", why), .warning)
                 } else if made.failed.isEmpty {
                     session.say(L10n.text("suno.done", names), .success)
                 } else {
@@ -397,6 +398,7 @@ final class JobRegistry {
                     // Suno's ids and titles of what came in, in the tracks' order, and of what didn't (failed, or not downloaded).
                     "clips": .array(made.clips.map { .string($0.id) }), "titles": .array(made.clips.map { .string($0.title) }),
                     "notDownloaded": .array(made.failed.map { .string($0.id) }),
+                    "notDownloadedWhy": .array(made.failed.map { .string(made.notDownloaded[$0.id] ?? $0.error ?? "Suno didn't finish it") }),
                 ]
                 if let m = made.sources.first?.madeMusic {
                     r["plan"] = m.plan.map(JSONValue.string) ?? .null

@@ -35173,13 +35173,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suno made nothing that could be downloaded. Anything Suno made is in your Suno library."
+            "value": "Suno made it, but nothing could be downloaded (%@). It is in your Suno library: Track › Import from Suno… brings it in."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suno gjorde inget som gick att ladda ner. Det Suno gjorde finns i ditt Suno-bibliotek."
+            "value": "Suno gjorde det, men inget gick att ladda ner (%@). Det finns i ditt Suno-bibliotek: Spår › Importera från Suno… hämtar in det."
           }
         }
       }

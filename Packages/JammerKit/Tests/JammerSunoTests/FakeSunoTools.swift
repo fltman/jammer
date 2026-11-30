@@ -84,6 +84,8 @@ extension FakeSuno {
                 return refusal("Not found", code: "not_found", reason: "invalid_asset")
             }
             let format = a["format"]?.string ?? "mp3"
+            // As Suno answered on 2026-11-30, right after a making.
+            if s.rateLimited > 0 { s.rateLimited -= 1; return refusal("Woah, too many downloads at once. Take a beat and try again.", code: "rate_limited", reason: "rate_limited") }
             if s.processingFirst, !s.processed.contains(id) { s.processed.insert(id); return text(["status": "processing", "format": .string(format)]) }
             if !s.downloaded.contains(id) {
                 guard a["confirm"]?.bool == true else {

@@ -227,10 +227,21 @@ public struct SunoService: Sendable {
     /// Waits out `processing` up to `patience`.
     public func download(_ id: String, format: String = "wav", confirm: Bool) async throws -> SunoDownload {
         let started = ContinuousClock.now
+        var backoff: Duration = .seconds(5)
         while true {
             var a: [String: SunoJSON] = ["id": .string(id), "format": .string(format)]
             if confirm { a["confirm"] = true }
-            let j = try await json("audio-download", a)
+            let j: SunoJSON
+            do { j = try await json("audio-download", a) }
+            catch SunoError.tool(let m, reason: "rate_limited") {
+                // "rate_limited (429, rate_limited; back off)", in the tool's own words; seen on 2026-11-30 right after
+                // a making ("Woah, too many downloads at once. Take a beat and try again."): waited out, longer each
+                // time, up to `patience`. `daily_limit_exceeded` is not: it stops until the day's limit resets.
+                if ContinuousClock.now - started + backoff > patience { throw SunoError.tool(m, reason: "rate_limited") }
+                try await pause(backoff)
+                backoff = min(backoff * 2, .seconds(60))
+                continue
+            }
             switch j["status"]?.string {
             case "ok":
                 guard let s = j["url"]?.string, let url = URL(string: s), url.scheme == "https" else { throw SunoError.badAnswer("audio-download gave no https address") }
