@@ -52,7 +52,7 @@ final class EditorSession {
         commit(try project.unfreezing(id), action: L10n.text("freeze.undo.action", name))
     }
     /// The waits the status bar shows: this document's, and what Jämmer is doing for another app.
-    var shownWaits: [Wait] { waits + (AgentServer.shared.sibling.map { [$0] } ?? []) }
+    var shownWaits: [Wait] { waits + AgentServer.shared.siblingWaits }
 
     /// Stable while the window is open; the agent API addresses documents by it.
     let agentID = UUID().uuidString

@@ -59,7 +59,7 @@ enum TurnTranscriber {
     }
 
     /// The app named by X-Sibling, as the window says it.
-    private static func caller(_ r: AgentAPI.Request) -> String {
+    static func caller(_ r: AgentAPI.Request) -> String {
         let slug = r.headers["x-sibling"]?.lowercased()
         return slug.map { AgentRouter.siblingNames[$0] ?? $0.capitalized } ?? L10n.text("turn.anotherApp")
     }

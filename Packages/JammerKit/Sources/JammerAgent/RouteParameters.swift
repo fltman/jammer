@@ -89,6 +89,11 @@ extension AgentAPI {
         .init("POST", doc + "/suno/songs", body: ["description", "lyrics", "style", "title", "instrumental", "duration", "model", "at", "keep", "allowPaid", "allowUnknownPrice"]),
         .init("POST", doc + "/suno/sounds", body: ["description", "loop", "tempo", "key", "title", "at", "keep", "allowPaid", "allowUnknownPrice"]),
         .init("POST", doc + "/suno/import", body: ["clips", "at", "allowPaid", "allowUnknownPrice"]),
+        // The same for another app, with no document (SUNO.md, "Flimmer and Drömmer"): no `at`; Suno's files fetched as they came.
+        .init("POST", "/api/v1/suno/songs", body: ["description", "lyrics", "style", "title", "instrumental", "duration", "model", "keep", "allowPaid", "allowUnknownPrice"]),
+        .init("POST", "/api/v1/suno/sounds", body: ["description", "loop", "tempo", "key", "title", "keep", "allowPaid", "allowUnknownPrice"]),
+        .init("POST", "/api/v1/suno/import", body: ["clips", "allowPaid", "allowUnknownPrice"]),
+        .init("GET", "/api/v1/jobs/{id}/audio/{n}"),
         .init("GET", doc + "/mixer"),
         .init("GET", doc + "/automation", query: ["strip", "param", "at", "to", "insert", "parameter"]),
         .init("GET", doc + "/tracks"),

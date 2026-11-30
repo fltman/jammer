@@ -133,6 +133,7 @@ Not read yet: suno.com/legal/terms (the pricing page links there and it may diff
   - Upload for cover and extend carries a line on copyright and voices, from the Community Guidelines.
 - **Flimmer and Drömmer:**
   - They call Jämmer's `suno_*` operations through the sibling protocol (§2, with media back by §4) and pass `allowPaid` and `allowUnknownPrice` themselves.
+  - Built (part 4, 2026-11-30): `POST /api/v1/suno/songs`, `/suno/sounds` and `/suno/import` with no document, and `GET /api/v1/jobs/{id}/audio/{n}` for each file. Nothing is decoded: the app gets Suno's WAV as Suno sent it, so Suno's metadata goes along unchanged and none of it waits on part 3 (export). Whether handing a downloaded file to another app on the same Mac is a copy "through an approved channel" is one more question for Suno, with the others.
   - Without Jämmer, each signs in on its own and keeps its own token in its Keychain (PROVIDERS.md rule 12).
 - **Tried without paying:**
   - In tests, a fake MCP server and a fake OAuth server, with no network, built from the real `tools/list` schema.

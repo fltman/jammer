@@ -35252,6 +35252,60 @@
         }
       }
     },
+    "suno.sibling.import": {
+      "comment": "Status bar and splash while Jämmer brings songs from the Suno library for another app. %@ is the app, e.g. \"Flimmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bringing songs from Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämtar sånger från Suno åt %@…"
+          }
+        }
+      }
+    },
+    "suno.sibling.song": {
+      "comment": "Status bar and splash while Jämmer makes a song with Suno for another app. %@ is the app, e.g. \"Flimmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a song with Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en sång med Suno åt %@…"
+          }
+        }
+      }
+    },
+    "suno.sibling.sound": {
+      "comment": "Status bar and splash while Jämmer makes a sound with Suno for another app. %@ is the app, e.g. \"Drömmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a sound with Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör ett ljud med Suno åt %@…"
+          }
+        }
+      }
+    },
     "suno.signIn.page": {
       "extractionState": "manual",
       "localizations": {

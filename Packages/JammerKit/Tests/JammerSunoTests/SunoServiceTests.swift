@@ -91,6 +91,23 @@ struct SunoServiceTests {
         #expect(steps.list.first == .starting && steps.list.contains(.downloading(2, of: 2)) && steps.list.last == .decoding)
     }
 
+    @Test("For another app nothing is decoded: Suno's files as they came, each with its mark and Suno's comment, in the clips' order")
+    func keptAsSent() async throws {
+        let s = try await service()
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let made = try await SunoMaking(service: s).make(.song(SunoSongRequest(description: "a calm guitar intro", title: "For Flimmer")),
+                                                         spendDownloads: true, sampleRate: nil, folder: dir)
+        #expect(made.sources.isEmpty && made.failed.isEmpty)
+        #expect(made.files.count == 2 && made.marks.map(\.clipID) == made.clips.map(\.id) && made.clips.map(\.id) == ["song-a", "song-b"])
+        for (file, mark) in zip(made.files, made.marks) {
+            #expect(file.pathExtension == "wav" && file.path.hasPrefix(dir.path))
+            #expect(try AudioFileReader.info(at: file).comment == mark.fileComment && mark.fileComment?.contains("made with suno") == true)
+            #expect(mark.plan == "Premier Plan" && mark.allowsCommercialUse == true && mark.kind == "song")
+        }
+        #expect(SunoMaking.name(made.clips[0]) == "Suno: For Flimmer")
+    }
+
     @Test("Without leave to spend download credits nothing is downloaded and both are named; keep 1 downloads one; a failed clip is named")
     func downloadsAsked() async throws {
         let dir = folder()

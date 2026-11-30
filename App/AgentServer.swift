@@ -133,6 +133,10 @@ final class AgentServer {
     /// What Jämmer is doing for another app right now (a short turn or a file), with its Stop: every window's status
     /// bar and the splash show it, a window opened meanwhile too.
     var sibling: EditorSession.Wait?
+    /// What Jämmer is making with Suno for another app (one at a time), with its Stop, shown as `sibling` is.
+    var sunoSibling: EditorSession.Wait?
+    /// Both, for the status bars and Edit › Stop Job.
+    var siblingWaits: [EditorSession.Wait] { [sibling, sunoSibling].compactMap { $0 } }
     @ObservationIgnored private var listener: NWListener?
     nonisolated static let queue = DispatchQueue(label: "jammer.agent-server")
 
@@ -285,6 +289,13 @@ enum AgentRouter {
         case ["api", "v1", "suno", "library"]:
             try only("GET")
             return try await sunoLibrary(r)
+        case ["api", "v1", "suno", "songs"], ["api", "v1", "suno", "sounds"], ["api", "v1", "suno", "import"]:
+            // For another app (SUNO.md, "Flimmer and Drömmer"): no document; Suno's files back as they came.
+            try only("POST")
+            return try sunoMakeForSibling(r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import"][s[3]]!)
+        case let p where p.count == 6 && Array(p.prefix(3)) == ["api", "v1", "jobs"] && p[4] == "audio":
+            try only("GET")
+            return try sunoSiblingAudio(job: p[3], index: p[5])
         case ["api", "v1", "voice-profiles"]:
             // The profiles saved on this Mac: id, name and when, never the voiceprint; made and deleted only in the window.
             try only("GET")
@@ -1806,6 +1817,54 @@ extension AgentRouter {
     /// suno_generate, suno_sounds and suno_import: the request checked, then signed in, then the price; then a job.
     private static func sunoMake(_ session: EditorSession, _ r: AgentAPI.Request, _ op: String) throws -> Response {
         let body = try json(r)
+        let (what, keep, at) = try sunoChecked(op, body, sampleRate: session.project.sampleRate)
+        do {
+            let job = try JobRegistry.shared.startSuno(session, what: what, keep: keep, at: at, spendDownloads: true)
+            return .json(["job": job.json], status: 202)
+        } catch { throw sunoFailure(error) }
+    }
+
+    /// The same for another app, with no document: one at a time (409 busy); the windows say for whom.
+    private static func sunoMakeForSibling(_ r: AgentAPI.Request, _ op: String) throws -> Response {
+        let body = try json(r)
+        let (what, keep, _) = try sunoChecked(op, body, sampleRate: nil)
+        guard AgentServer.shared.sunoSibling == nil else {
+            throw APIError(409, "busy", "Jämmer is already making something with Suno for another app; wait for that job to end.")
+        }
+        let who = TurnTranscriber.caller(r)
+        let label: String
+        switch what {
+        case .song: label = L10n.text("suno.sibling.song", who)
+        case .sounds: label = L10n.text("suno.sibling.sound", who)
+        case .library: label = L10n.text("suno.sibling.import", who)
+        }
+        do {
+            // One at a time (the busy check above), so the job's end clears the one line; its work starts on the main
+            // actor after this returns, so the line is there before it can end.
+            let job = try JobRegistry.shared.startSunoForSibling(what: what, keep: keep) { AgentServer.shared.sunoSibling = nil }
+            AgentServer.shared.sunoSibling = EditorSession.Wait(label: label) { _ = JobRegistry.shared.cancel(job.id); AgentServer.shared.sunoSibling = nil }
+            return .json(["job": job.json], status: 202)
+        } catch { throw sunoFailure(error) }
+    }
+
+    /// One file a Suno job for another app made, as Suno sent it (its metadata in it).
+    private static func sunoSiblingAudio(job id: String, index: String) throws -> Response {
+        guard let job = JobRegistry.shared.job(id) else { throw APIError.notFound("No job with id \(id).") }
+        guard ["suno_generate", "suno_sounds", "suno_import"].contains(job.kind), job.documentID == nil else {
+            throw APIError.notFound("Job \(id) has no audio to fetch: only a Suno job made for another app (POST /api/v1/suno/…) has.")
+        }
+        guard job.status == .done else { throw APIError(409, "not_done", "Job \(id) is \(job.status.rawValue); its audio is there once it is done.") }
+        guard let n = Int(index), let url = JobRegistry.shared.sunoFile(id, n) else {
+            throw APIError.notFound("Job \(id) has no audio \(index): see result.audio for what it made.")
+        }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { throw APIError.internalError("Suno's file couldn't be read: \(error.localizedDescription)") }
+        return Response(status: 200, contentType: "audio/wav", body: data, extraHeaders: [:])
+    }
+
+    /// What a Suno making asks for, checked: the request, then signed in, then the price (CallChecks). `sampleRate`:
+    /// the document's, for `at`; nil for another app, which has no document and no `at`.
+    private static func sunoChecked(_ op: String, _ body: [String: Any], sampleRate: Double?) throws -> (SunoMaking.What, Int?, Frame) {
         func text(_ k: String) throws -> String? {
             guard let v = body[k] else { return nil }
             guard let s = v as? String else { throw APIError.badRequest("\(k) is a string.") }
@@ -1821,9 +1880,9 @@ extension AgentRouter {
         var at: Frame = 0
         try CallChecks.run(op, [
             (.schema, {
-                if let v = body["at"] {
+                if let v = body["at"], let sampleRate {
                     guard let a = (v as? NSNumber)?.doubleValue, a.isFinite, a >= 0 else { throw APIError.badRequest("at is seconds, 0 or more.") }
-                    at = Frame((a * session.project.sampleRate).rounded())
+                    at = Frame((a * sampleRate).rounded())
                 }
                 keep = try int("keep", 1...2)
                 switch op {
@@ -1847,10 +1906,7 @@ extension AgentRouter {
             (.requirements, { try sunoSignedIn() }),
             (.price, { try paidGates(body, suno: true) }),
         ])
-        do {
-            let job = try JobRegistry.shared.startSuno(session, what: what, keep: keep, at: at, spendDownloads: true)
-            return .json(["job": job.json], status: 202)
-        } catch { throw sunoFailure(error) }
+        return (what, keep, at)
     }
 
     private static func sunoProblem(_ e: Error) -> String {

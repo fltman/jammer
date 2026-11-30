@@ -122,12 +122,12 @@ extension EditorWindowController {
         let registry = JobRegistry.shared
         let own = session.waits.map { StopChoice.Candidate(id: $0.id.uuidString, kind: .wait, started: $0.started) }
         let jobs = registry.running(document: session.agentID).map { StopChoice.Candidate(id: $0.id, kind: .job, started: registry.started($0.id) ?? .distantPast) }
-        let other = AgentServer.shared.sibling.map { [StopChoice.Candidate(id: $0.id.uuidString, kind: .otherApp, started: $0.started)] } ?? []
+        let other = AgentServer.shared.siblingWaits.map { StopChoice.Candidate(id: $0.id.uuidString, kind: .otherApp, started: $0.started) }
         guard let chosen = StopChoice.pick(own + jobs + other) else { return }
         switch chosen.kind {
         case .job: registry.stop(chosen.id, in: session)
         case .wait: session.waits.first { $0.id.uuidString == chosen.id }?.stop()
-        case .otherApp: AgentServer.shared.sibling?.stop()
+        case .otherApp: AgentServer.shared.siblingWaits.first { $0.id.uuidString == chosen.id }?.stop()
         }
     }
 

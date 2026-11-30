@@ -32,7 +32,7 @@ struct AgentSplashView: View {
                 Text(L10n.text("splash.agent.text"))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let work = server.sibling {
+                ForEach(server.siblingWaits) { work in
                     HStack(spacing: 6) {
                         StateLine(kind: .progress, text: work.label, font: .callout)
                         Button { work.stop() } label: { Image(systemName: "stop.circle.fill") }

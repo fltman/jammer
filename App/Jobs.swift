@@ -116,6 +116,7 @@ final class JobRegistry {
         for (id, t) in finishedAt where now.timeIntervalSince(t) > keep {
             jobs[id] = nil
             finishedAt[id] = nil
+            sunoFiles[id] = nil
         }
     }
 
@@ -419,6 +420,84 @@ final class JobRegistry {
             self?.finish(job)
         }
         return job
+    }
+
+    /// Suno's files a job made for another app, by job and in its clips' order: served at
+    /// `GET /api/v1/jobs/{id}/audio/{n}` while the job is readable. They stay in Jämmer's media folder, as every
+    /// download from Suno does (File › Storage… shows what no document uses).
+    @ObservationIgnored private var sunoFiles: [String: [URL]] = [:]
+
+    /// The `n`th file a Suno job for another app made, while the job is readable.
+    func sunoFile(_ id: String, _ n: Int) -> URL? {
+        guard job(id)?.status == .done, let files = sunoFiles[id], files.indices.contains(n) else { return nil }
+        return files[n]
+    }
+
+    /// suno_generate, suno_sounds or suno_import for another app (SUNO.md, "Flimmer and Drömmer"; SIBLINGS.md §2):
+    /// no document. Suno's files are kept as they came, Suno's metadata in them, and handed over unchanged; the
+    /// windows say what Jämmer is doing for whom, with a Stop (`AgentServer.sunoSibling`).
+    func startSunoForSibling(what: SunoMaking.What, keep: Int?, ended: @escaping @MainActor () -> Void) throws -> Job {
+        let service = try SunoConnection.service()
+        let kind: String
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import" }
+        var job = Job(kind: kind)
+        jobs[job.id] = job
+        let id = job.id, media = MediaStore.folder.appending(path: "Suno")
+        paidSent[id] = "Suno"
+        tasks[id] = Task { [weak self] in
+            defer { ended() }
+            job.status = .running
+            self?.update(job)
+            do {
+                let made = try await SunoMaking(service: service).make(what, keep: keep, spendDownloads: true, sampleRate: nil, folder: media) { step in
+                    Task { @MainActor in
+                        guard var j = self?.jobs[id], !j.isFinished else { return }
+                        switch step {
+                        case .starting: j.progress = 0.02
+                        case .making: j.progress = 0.1
+                        case .downloading(let i, let n): j.progress = 0.5 + 0.45 * Double(i - 1) / Double(max(1, n))
+                        case .decoding: j.progress = 0.97
+                        }
+                        self?.update(j)
+                    }
+                }
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                self?.sunoFiles[id] = made.files
+                job.status = .done
+                job.progress = 1
+                job.result = Self.sunoResult(job: id, made: made)
+            } catch {
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                job.status = .failed
+                job.fail(SunoConnection.reason(error), error)
+            }
+            self?.finish(job)
+        }
+        return job
+    }
+
+    /// What a Suno job for another app answers: each file with where to fetch it and its mark; what wasn't downloaded,
+    /// named; the account before and after (as the document's job says them).
+    private static func sunoResult(job id: String, made: SunoMaking.Made) -> [String: JSONValue] {
+        // Lists in the clips' order (a job's result is flat, as the document's Suno job says it).
+        var r: [String: JSONValue] = [
+            "audio": .array(made.clips.indices.map { .string("/api/v1/jobs/\(id)/audio/\($0)") }),
+            "contentType": .string("audio/wav"),
+            "clips": .array(made.clips.map { .string($0.id) }), "titles": .array(made.clips.map { .string($0.title) }),
+            "names": .array(made.clips.map { .string(SunoMaking.name($0)) }),
+            "seconds": .array(made.clips.map { $0.duration.map(JSONValue.number) ?? .null }),
+            "commercialUse": .array(made.marks.map { $0.allowsCommercialUse.map(JSONValue.bool) ?? .null }),
+            "comments": .array(made.marks.map { $0.fileComment.map(JSONValue.string) ?? .null }),
+            "plan": made.marks.first?.plan.map(JSONValue.string) ?? .null,
+            "notDownloaded": .array(made.failed.map { .string($0.id) }),
+            "notDownloadedWhy": .array(made.failed.map { .string(made.notDownloaded[$0.id] ?? $0.error ?? "Suno didn't finish it") }),
+        ]
+        for (k, u) in [("before", made.before), ("after", made.after)] {
+            guard let u else { continue }
+            r["credits_" + k] = u.credits.map { .number(Double($0)) } ?? .null
+            r["downloads_" + k] = u.downloads.map { .number(Double($0)) } ?? .null
+        }
+        return r
     }
 
     /// Freezes a track or a bus: rendered as it sounds in the mix, through plugins of the render's own,

@@ -33,6 +33,11 @@ public struct SunoMaking: Sendable {
         /// The account before, and after.
         public var before: SunoUsage?
         public var after: SunoUsage?
+        /// The files as Suno sent them, in the order of `clips`, with Suno's metadata in them: what another app is
+        /// handed (SUNO.md, "Flimmer and Drömmer"), and where each source came from.
+        public var files: [URL] = []
+        /// Each file's mark, in the order of `clips`: also when nothing was decoded.
+        public var marks: [MadeMusic] = []
     }
 
     public var service: SunoService
@@ -40,8 +45,9 @@ public struct SunoMaking: Sendable {
     public init(service: SunoService) { self.service = service }
 
     /// `spendDownloads`: a clip that needs a download credit is downloaded with one (the user or the agent said yes
-    /// to that with the paid action); otherwise it is left in the library and named in `failed`.
-    public func make(_ what: What, keep: Int? = nil, spendDownloads: Bool, sampleRate: Double, folder: URL,
+    /// to that with the paid action); otherwise it is left in the library and named in `failed`. `sampleRate` nil:
+    /// nothing is decoded (no sources), the files are kept as Suno sent them, for another app.
+    public func make(_ what: What, keep: Int? = nil, spendDownloads: Bool, sampleRate: Double?, folder: URL,
                      progress: @escaping @Sendable (Step) -> Void = { _ in }) async throws -> Made {
         progress(.starting)
         let before = try? await service.usage()
@@ -93,18 +99,28 @@ public struct SunoMaking: Sendable {
         progress(.decoding)
         let now = Date()
         var sources: [SourceRef] = []
+        var marks: [MadeMusic] = []
         for (c, file) in files {
+            let comment = (try? AudioFileReader.info(at: file))?.comment
+            let mark = SunoService.mark(c, kind: what.kind, usage: before, downloaded: now, fileComment: comment)
+            marks.append(mark)
+            guard let sampleRate else { continue }
             let imported = try AudioImporter.importFile(file, sampleRate: sampleRate, mediaFolder: folder)
             var s = imported.source
-            s.name = "Suno: " + (c.title.isEmpty ? String(c.id.prefix(8)) : String(c.title.prefix(60)))
+            s.name = Self.name(c)
             // The file Suno sent stays where it is, as it came: the source names it as where the sound came from.
             if s.path != file.path { s.originalPath = file.path }
-            let comment = (try? AudioFileReader.info(at: file))?.comment
-            s.madeMusic = SunoService.mark(c, kind: what.kind, usage: before, downloaded: now, fileComment: comment)
+            s.madeMusic = mark
             sources.append(s)
         }
         let after = try? await service.usage()
-        return Made(sources: sources, clips: files.map(\.0), failed: failed, notDownloaded: why, before: before, after: after)
+        return Made(sources: sources, clips: files.map(\.0), failed: failed, notDownloaded: why, before: before, after: after,
+                    files: files.map(\.1), marks: marks)
+    }
+
+    /// What a clip from Suno is called in Jämmer: "Suno: " and its title (its id's start without one).
+    public static func name(_ c: SunoClip) -> String {
+        "Suno: " + (c.title.isEmpty ? String(c.id.prefix(8)) : String(c.title.prefix(60)))
     }
 
     /// Puts each made source on a track of its own from `at`, named after it; all but the first muted, so the songs
