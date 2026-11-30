@@ -22,4 +22,17 @@ struct ValueEntryTests {
         #expect(ValueEntry.pan("150") == 1)
         #expect(ValueEntry.pan("x") == nil)
     }
+
+    @Test("A dialog's number field steps with the arrows: one step, ten with shift, within its range, rounded to the step, from what was typed in either language")
+    func stepping() {
+        #expect(ValueEntry.stepped("0.3", steps: 1, step: 0.05, range: 0.02...2) == 0.35)
+        #expect(ValueEntry.stepped("0,3", steps: -10, step: 0.05, range: 0.02...2) == 0.02, "ten down, held at the range's end")
+        #expect(ValueEntry.stepped("1.98", steps: 1, step: 0.05, range: 0.02...2) == 2)
+        #expect(ValueEntry.stepped("40", steps: 1, step: 5, range: 0...95) == 45)
+        #expect(ValueEntry.stepped("93", steps: 1, step: 5, range: 0...95) == 95)
+        #expect(ValueEntry.stepped("−1", steps: -1, step: 0.1, range: -20...0) == -1.1)
+        #expect(ValueEntry.stepped("", steps: 1, step: 5, range: 0...95) == 5, "an empty field starts from zero")
+        #expect(ValueEntry.stepped("abc", steps: -1, step: 0.1, range: -20...0) == -0.1)
+        #expect(ValueEntry.shown(0.35, step: 0.05) == "0.35" && ValueEntry.shown(45, step: 5) == "45" && ValueEntry.shown(-1.1, step: 0.1, decimalMark: ",") == "-1,1")
+    }
 }

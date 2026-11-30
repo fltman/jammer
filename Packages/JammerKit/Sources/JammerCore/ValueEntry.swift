@@ -11,6 +11,22 @@ public enum ValueEntry {
         return Double(digits)
     }
 
+    /// A number field's value one step up or down (↑ and ↓ in a dialog's field, COMFORT 17): what is typed there, read
+    /// as `number` reads it, plus `steps` times `step`, kept within `range` and rounded to the step, so a field never
+    /// shows 0.30000000004. A field with nothing readable in it starts from the range's own end nearest to zero.
+    public static func stepped(_ s: String, steps: Int, step: Double, range: ClosedRange<Double>) -> Double {
+        let start = number(s) ?? min(range.upperBound, max(range.lowerBound, 0))
+        let v = start + Double(steps) * step
+        let rounded = (v / step).rounded() * step
+        return min(range.upperBound, max(range.lowerBound, (rounded * 1e9).rounded() / 1e9))
+    }
+
+    /// A stepped value as a field shows it: no more decimals than the step has, the decimal mark as the user writes it.
+    public static func shown(_ v: Double, step: Double, decimalMark: String = ".") -> String {
+        let decimals = step >= 1 ? 0 : max(0, Int((-log10(step)).rounded(.up)))
+        return String(format: "%.\(decimals)f", v).replacingOccurrences(of: ".", with: decimalMark)
+    }
+
     /// A level in dB ("-3", "−3,5 dB", "+2"), kept within `range`.
     public static func decibels(_ s: String, range: ClosedRange<Double> = -60...12) -> Double? {
         number(s).map { min(range.upperBound, max(range.lowerBound, ($0 * 10).rounded() / 10)) }

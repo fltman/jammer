@@ -316,6 +316,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         let low = NSTextField(string: Remembered.value("attenuate.low", "4000")), high = NSTextField(string: Remembered.value("attenuate.high", "8000")),
             db = NSTextField(string: Remembered.value("attenuate.db", "-20"))
         for f in [low, high, db] { f.widthAnchor.constraint(equalToConstant: 80).isActive = true }
+        // ↑ and ↓ step each field (COMFORT 17): the frequencies by 100 Hz, the change by 1 dB.
+        let stepper = NumberStepper(), nyquist = 0...session.project.sampleRate / 2
+        stepper.attach(low, step: 100, range: nyquist)
+        stepper.attach(high, step: 100, range: nyquist)
+        stepper.attach(db, step: 1, range: -80...0)
         low.setAccessibilityLabel(L10n.text("attenuate.from.ax"))
         high.setAccessibilityLabel(L10n.text("attenuate.to.ax"))
         db.setAccessibilityLabel(L10n.text("attenuate.change.ax"))
@@ -326,6 +331,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         alert.addButton(withTitle: L10n.text("attenuate.button"))
         alert.addButton(withTitle: L10n.text("button.cancel"))
         alert.beginSheetModal(for: window) { [session] response in
+            withExtendedLifetime(stepper) {}
             guard response == .alertFirstButtonReturn else { return }
             Remembered.keep(["attenuate.low": low.stringValue, "attenuate.high": high.stringValue, "attenuate.db": db.stringValue])
             // The agent's own operation, so the window and the API do the same (one undo step, over the selection).
@@ -347,10 +353,13 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         let db = NSTextField(string: Remembered.value("attenuateArea.db", "-20"))
         db.setAccessibilityLabel(L10n.text("attenuate.change.ax"))
         db.frame = NSRect(x: 0, y: 0, width: 80, height: 22)
+        let stepper = NumberStepper()   // ↑ and ↓ step the change by 1 dB (COMFORT 17)
+        stepper.attach(db, step: 1, range: -80...0)
         alert.accessoryView = db
         alert.addButton(withTitle: L10n.text("attenuate.button"))
         alert.addButton(withTitle: L10n.text("button.cancel"))
         alert.beginSheetModal(for: window) { [session] r in
+            withExtendedLifetime(stepper) {}
             guard r == .alertFirstButtonReturn else { return }
             Remembered.keep(["attenuateArea.db": db.stringValue])
             session.editArea(.attenuate, db: max(-80, min(0, db.doubleValue)))
@@ -374,6 +383,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         fields[0].1.stringValue = String(format: "%.3f", session.project.seconds(sel?.lowerBound ?? session.playhead))
         fields[1].1.stringValue = String(format: "%.3f", session.project.seconds(sel?.upperBound ?? session.playhead + Frame(session.project.sampleRate / 10)))
         fields[2].1.stringValue = "2000"; fields[3].1.stringValue = "8000"; fields[4].1.stringValue = "-20"
+        // ↑ and ↓ step each field (COMFORT 17): the times by a tenth of a second, the frequencies by 100 Hz, the change by 1 dB.
+        let stepper = NumberStepper()
+        let seconds = 0...max(0.1, session.project.seconds(session.project.length)), nyquist = 0...session.project.sampleRate / 2
+        for (i, (step, range)) in [(0.1, seconds), (0.1, seconds), (100, nyquist), (100, nyquist), (1, -80.0...0)].enumerated() {
+            stepper.attach(fields[i].1, step: step, range: range)
+        }
         let action = NSPopUpButton(); action.addItems(withTitles: [L10n.text("spectrum.heal"), L10n.text("attenuate.button")]); action.setAccessibilityLabel(L10n.text("spectrum.action"))
         let track = NSPopUpButton(); track.addItems(withTitles: session.project.tracks.map(\.name)); track.setAccessibilityLabel(L10n.text("plugins.strip.track"))
         let grid = NSGridView(views: fields.map { [NSTextField(labelWithString: $0.0 + ":"), $0.1] } + [[NSTextField(labelWithString: L10n.text("spectrum.action") + ":"), action], [NSTextField(labelWithString: L10n.text("plugins.strip.track") + ":"), track]])
@@ -382,6 +397,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         alert.addButton(withTitle: L10n.text("button.apply"))
         alert.addButton(withTitle: L10n.text("button.cancel"))
         alert.beginSheetModal(for: window) { [session] r in
+            withExtendedLifetime(stepper) {}
             guard r == .alertFirstButtonReturn else { return }
             let v = fields.map(\.1.doubleValue)
             session.spectralArea = .init(shape: .box(start: min(v[0], v[1]), end: max(v[0], v[1]), low: min(v[2], v[3]), high: max(v[2], v[3])),
@@ -690,6 +706,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         let field = NSTextField(string: Remembered.value("limit.ceiling", "-1"))
         field.alignment = .right
         field.setAccessibilityLabel(L10n.text("limit.ceiling.ax"))
+        let stepper = NumberStepper()   // ↑ and ↓ step the ceiling by 0.1 dB (COMFORT 17)
+        stepper.attach(field, step: 0.1, range: Limiter.ceilingRange)
         let unit = NSTextField(labelWithString: L10n.text("limit.ceiling.unit"))
         let row = NSStackView(views: [NSTextField(labelWithString: L10n.text("limit.ceiling")), field, unit])
         row.orientation = .horizontal
@@ -702,6 +720,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         alert.window.initialFirstResponder = field
         alert.beginSheetModal(for: window) { [session] answer in
             MainActor.assumeIsolated {
+                withExtendedLifetime(stepper) {}
                 guard answer == .alertFirstButtonReturn else { return }
                 // A comma is a decimal point to half the world, and a typographic minus is a minus.
                 let typed = field.stringValue.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-").trimmingCharacters(in: .whitespaces)
@@ -733,6 +752,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         let delay = field("echo.delay", "0.3", L10n.text("echo.delay.ax"))
         let feedback = field("echo.feedback", "40", L10n.text("echo.feedback.ax"))
         let mix = field("echo.mix", "35", L10n.text("echo.mix.ax"))
+        // ↑ and ↓ step each field (COMFORT 17).
+        let stepper = NumberStepper()
+        stepper.attach(delay, step: 0.05, range: Echo.delayRange)
+        stepper.attach(feedback, step: 5, range: 0...95)
+        stepper.attach(mix, step: 5, range: 0...100)
         let tail = NSButton(checkboxWithTitle: L10n.text("echo.tail"), target: nil, action: nil)
         tail.state = Remembered.value("echo.tail", "1") == "1" ? .on : .off
         let grid = NSGridView(views: [
@@ -750,6 +774,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         alert.window.initialFirstResponder = delay
         alert.beginSheetModal(for: window) { [session] answer in
             MainActor.assumeIsolated {
+                withExtendedLifetime(stepper) {}
                 guard answer == .alertFirstButtonReturn else { return }
                 // A comma is a decimal point to half the world.
                 func number(_ f: NSTextField) -> Double? { Double(f.stringValue.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) }
