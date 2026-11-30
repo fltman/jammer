@@ -1,6 +1,6 @@
 # Diarisation: who speaks when
 
-`diarize` (Audio › Find Speakers, `POST …/diarize`) labels the document with speakers. The turns are anchored in the source files like transcript words, so they survive every edit; the transcript's words take the speaker whose turn overlaps them most.
+`diarize` (Speech › Find Speakers, `POST …/diarize`) labels the document with speakers. The turns are anchored in the source files like transcript words, so they survive every edit; the transcript's words take the speaker whose turn overlaps them most.
 
 ## Two modes
 

@@ -10240,13 +10240,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no speakers yet; run diarize (Audio › Find Speakers) first."
+            "value": "There are no speakers yet; run diarize (Speech › Find Speakers) first."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det finns inga talare än; kör diarize (Audio › Find Speakers) först."
+            "value": "Det finns inga talare än; kör diarize (Tal › Hitta talare) först."
           }
         }
       }
@@ -11295,13 +11295,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is switched off because it failed while it was in use. Switch it on again in Audio › Plugins…."
+            "value": "%@ is switched off because it failed while it was in use. Switch it on again in Track › Plugins…."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ är avstängd eftersom den slutade fungera medan den användes. Slå på den igen under Ljud › Pluginer…."
+            "value": "%@ är avstängd eftersom den slutade fungera medan den användes. Slå på den igen under Spår › Pluginer…."
           }
         }
       }
@@ -14068,13 +14068,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is frozen. Unfreeze it (Audio › Mixer…) before changing what it was frozen from."
+            "value": "%@ is frozen. Unfreeze it (Track › Mixer…) before changing what it was frozen from."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ är fryst. Tina den (Ljud › Mixer…) innan du ändrar det den frystes från."
+            "value": "%@ är fryst. Tina den (Spår › Mixer…) innan du ändrar det den frystes från."
           }
         }
       }
@@ -16841,13 +16841,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Following your head: turn it, and the sound stays where it is. Audio › Center Head makes where you look the front."
+            "value": "Following your head: turn it, and the sound stays where it is. Transport › Center Head makes where you look the front."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Följer ditt huvud: vrid det, så ligger ljudet kvar där det är. Ljud › Centrera huvudet gör det du tittar mot till fronten."
+            "value": "Följer ditt huvud: vrid det, så ligger ljudet kvar där det är. Transport › Centrera huvudet gör det du tittar mot till fronten."
           }
         }
       }
@@ -17140,7 +17140,7 @@
       }
     },
     "menu.layout.ambix1": {
-      "comment": "Menu item in Audio › Layout, and the layout’s name in the status bar: a sound field in AmbiX (4 channels).",
+      "comment": "Menu item in Track › Layout, and the layout’s name in the status bar: a sound field in AmbiX (4 channels).",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17158,7 +17158,7 @@
       }
     },
     "menu.layout.ambix2": {
-      "comment": "Menu item in Audio › Layout: a sound field in AmbiX (9 channels).",
+      "comment": "Menu item in Track › Layout: a sound field in AmbiX (9 channels).",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17176,7 +17176,7 @@
       }
     },
     "menu.layout.ambix3": {
-      "comment": "Menu item in Audio › Layout: a sound field in AmbiX (16 channels).",
+      "comment": "Menu item in Track › Layout: a sound field in AmbiX (16 channels).",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17194,7 +17194,7 @@
       }
     },
     "menu.layout.mono": {
-      "comment": "Menu item in Audio › Layout.",
+      "comment": "Menu item in Track › Layout.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -17246,7 +17246,7 @@
       }
     },
     "menu.layout.stereo": {
-      "comment": "Menu item in Audio › Layout.",
+      "comment": "Menu item in Track › Layout.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -24351,13 +24351,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This document has no cloned voice. Select where the person says the consent sentence and choose Audio › Clone Voice…."
+            "value": "This document has no cloned voice. Select where the person says the consent sentence and choose Speech › Clone Voice…."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dokumentet har ingen klonad röst. Markera där personen säger samtyckesmeningen och välj Ljud › Klona röst…."
+            "value": "Dokumentet har ingen klonad röst. Markera där personen säger samtyckesmeningen och välj Tal › Klona röst…."
           }
         }
       }
@@ -24980,7 +24980,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Topparna går nu över full skala (%@ dBTP): Audio › Limit Peaks… håller dem under."
+            "value": "Topparna går nu över full skala (%@ dBTP): Ljud › Begränsa toppar… håller dem under."
           }
         }
       }
@@ -25649,13 +25649,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ and was switched off. Tracks that use it play without it; the document is untouched. Switch it on again in Audio › Plugins…."
+            "value": "%1$@ %2$@ and was switched off. Tracks that use it play without it; the document is untouched. Switch it on again in Track › Plugins…."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ och stängdes av. Spår som använder den spelar utan den; dokumentet är orört. Slå på den igen under Ljud › Pluginer…."
+            "value": "%1$@ %2$@ och stängdes av. Spår som använder den spelar utan den; dokumentet är orört. Slå på den igen under Spår › Pluginer…."
           }
         }
       }
@@ -30920,13 +30920,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found one speaker. If more people talk, choose Audio › Find Speakers › 2 Speakers (or more)."
+            "value": "Found one speaker. If more people talk, choose Speech › Find Speakers › 2 Speakers (or more)."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hittade en talare. Om fler personer pratar, välj Ljud › Hitta talare › 2 talare (eller fler)."
+            "value": "Hittade en talare. Om fler personer pratar, välj Tal › Hitta talare › 2 talare (eller fler)."
           }
         }
       }
@@ -31474,13 +31474,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ has no speakers yet: find the speakers first (Audio › Find Speakers)."
+            "value": "%@ has no speakers yet: find the speakers first (Speech › Find Speakers)."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ har inga talare än: hitta talarna först (Ljud › Hitta talare)."
+            "value": "%@ har inga talare än: hitta talarna först (Tal › Hitta talare)."
           }
         }
       }
@@ -32103,13 +32103,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ has no channel mask: its channels are heard in ITU-R BS.2051’s order, the sides before the rears. Audio › Layout changes it."
+            "value": "%@ has no channel mask: its channels are heard in ITU-R BS.2051’s order, the sides before the rears. Track › Layout changes it."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ har ingen kanalmask: kanalerna hörs i ITU-R BS.2051:s ordning, sidorna före de bakre. Ljud › Högtalaruppställning ändrar det."
+            "value": "%@ har ingen kanalmask: kanalerna hörs i ITU-R BS.2051:s ordning, sidorna före de bakre. Spår › Högtalaruppställning ändrar det."
           }
         }
       }
@@ -32120,13 +32120,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ has no channel mask: its channels are heard in the WAV order, the rears before the sides. Audio › Layout changes it."
+            "value": "%@ has no channel mask: its channels are heard in the WAV order, the rears before the sides. Track › Layout changes it."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ har ingen kanalmask: kanalerna hörs i WAV-ordningen, de bakre före sidorna. Ljud › Högtalaruppställning ändrar det."
+            "value": "%@ har ingen kanalmask: kanalerna hörs i WAV-ordningen, de bakre före sidorna. Spår › Högtalaruppställning ändrar det."
           }
         }
       }
@@ -39630,7 +39630,7 @@
       }
     },
     "voiceProfiles.menu.save": {
-      "comment": "Audio › Find Speakers menu item.",
+      "comment": "Speech › Find Speakers menu item.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -39762,13 +39762,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No voice profiles saved. Find the speakers in a recording, then choose Audio › Find Speakers › Save Speaker as Voice Profile…."
+            "value": "No voice profiles saved. Find the speakers in a recording, then choose Speech › Find Speakers › Save Speaker as Voice Profile…."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inga röstprofiler sparade. Hitta talarna i en inspelning och välj sedan Ljud › Hitta talare › Spara talare som röstprofil…."
+            "value": "Inga röstprofiler sparade. Hitta talarna i en inspelning och välj sedan Tal › Hitta talare › Spara talare som röstprofil…."
           }
         }
       }

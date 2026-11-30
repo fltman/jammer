@@ -85,7 +85,7 @@ extension EditorWindowController {
         return l
     }
 
-    /// Audio › Clone Voice…: the selection is where the person says the consent sentence.
+    /// Speech › Clone Voice…: the selection is where the person says the consent sentence.
     @objc func cloneVoice(_ sender: Any?) {
         Task { await askToClone() }
     }
@@ -153,7 +153,7 @@ extension EditorWindowController {
         }
     }
 
-    /// Audio › Overdub…: the selected words said again, in a cloned voice.
+    /// Speech › Overdub…: the selected words said again, in a cloned voice.
     @objc func overdubSelection(_ sender: Any?) {
         Task { await askToOverdub() }
     }
@@ -227,7 +227,7 @@ extension EditorWindowController {
         }
     }
 
-    /// Audio › Delete Cloned Voice…: at the provider; the record of consent stays.
+    /// Speech › Delete Cloned Voice…: at the provider; the record of consent stays.
     @objc func deleteClonedVoice(_ sender: Any?) {
         Task {
             let voices = session.project.voices.filter { $0.deleted == nil }

@@ -112,7 +112,7 @@ public enum ChannelLayout: String, Sendable, CaseIterable, Codable {
     /// The layout of a file: by its mask when it has one that names a known layout (5.1 with the back pair
     /// counts as 5.1), else by its channel count. nil: a layout this app doesn't know. Never Ambisonics: nothing
     /// in a WAV file says that its 4, 9 or 16 channels are a sound field, so such a file is opened as stereo
-    /// and the document is set to Ambisonics by hand (Audio › Layout).
+    /// and the document is set to Ambisonics by hand (Track › Layout).
     public static func of(channels: Int, mask: UInt32?) -> ChannelLayout? {
         if let mask, mask != 0 {
             if mask == 0x3F { return channels == 6 ? .surround51 : nil }

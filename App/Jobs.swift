@@ -249,7 +249,7 @@ final class JobRegistry {
         return job
     }
 
-    /// Looks for VST 3 and CLAP plugins again (Audio › Plugins…, POST /api/v1/plugins/scan).
+    /// Looks for VST 3 and CLAP plugins again (Track › Plugins…, POST /api/v1/plugins/scan).
     func startPluginScan(force: Bool) -> Job {
         var job = Job(kind: "plugin_scan")
         jobs[job.id] = job

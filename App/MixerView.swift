@@ -3,7 +3,7 @@ import JammerAgent
 import JammerCore
 import SwiftUI
 
-/// Audio › Mixer…: every track and bus as a strip with its level, pan, mute and where it goes.
+/// Track › Mixer…: every track and bus as a strip with its level, pan, mute and where it goes.
 /// Everything here goes through the same steps an agent uses (set_track, add_bus, set_bus, remove_bus),
 /// one undo step per change.
 struct MixerSheet: View {

@@ -78,7 +78,7 @@ enum HostedPluginsController {
         if first { NSSound.beep() }
     }
 
-    /// Only the user does this, in Audio › Plugins….
+    /// Only the user does this, in Track › Plugins….
     static func unblock(_ key: String) {
         var c = HostedPlugins.current()
         c.blocked.remove(key)

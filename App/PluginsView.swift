@@ -6,7 +6,7 @@ import JammerCore
 import JammerPlugins
 import SwiftUI
 
-/// Audio › Plugins…: the inserts on each track, safe mode, and the warning that plugins
+/// Track › Plugins…: the inserts on each track, safe mode, and the warning that plugins
 /// are someone else's code.
 struct PluginsSheet: View {
     let session: EditorSession

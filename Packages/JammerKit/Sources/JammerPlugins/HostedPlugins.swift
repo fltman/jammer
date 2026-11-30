@@ -118,7 +118,7 @@ public enum HostedPlugins {
             let c = current()
             guard let p = c.entries.flatMap(\.plugins).first(where: { PluginCatalogue.key($0) == wanted || $0.name.caseInsensitiveCompare(wanted) == .orderedSame }),
                   c.blocked.contains(PluginCatalogue.key(p)) else { return nil }
-            return "\(p.name) is switched off because it failed while it was in use. The user can switch it on again in Jämmer under Audio › Plugins…."
+            return "\(p.name) is switched off because it failed while it was in use. The user can switch it on again in Jämmer under Track › Plugins…."
         }
         InsertUnits.external = { plugin, channels, sampleRate, state in try start(plugin, channels: channels, sampleRate: sampleRate, state: state) }
     }
@@ -127,7 +127,7 @@ public enum HostedPlugins {
         let (c, helper) = lock.withLock { (catalogue, self.helper) }
         let key = plugin.description
         if c.blocked.contains(key) {
-            throw PluginError.failed(Said("error.plugin.switched_off_because_failed", "%@ is switched off because it failed while it was in use. Switch it on again in Audio › Plugins….", "\(key)"))
+            throw PluginError.failed(Said("error.plugin.switched_off_because_failed", "%@ is switched off because it failed while it was in use. Switch it on again in Track › Plugins….", "\(key)"))
         }
         guard let found = c.plugin(key), let helper else {
             throw PluginError.notFound(Said("error.plugin.plugin_installed_last_scan", "No plugin %@ is installed (or the last scan didn't find it).", "\(key)"))

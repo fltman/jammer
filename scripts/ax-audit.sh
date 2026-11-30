@@ -110,7 +110,7 @@ if [[ "${JAMMER_LANG:-en}" == en ]]; then
   # Built by scripts/build-gui-tools.sh under the build lock, never here under the GUI lock.
   if [[ ! -x "$root/build/menus" || "$root/scripts/menus/main.swift" -nt "$root/build/menus" ]]; then : > "$out/menus-live.txt"; echo "MANUAL   build the menus reader first, under the build lock: scripts/build-gui-tools.sh"
   else perl -e 'alarm 60; exec @ARGV' "$root/build/menus" $P 2>/dev/null \
-    | grep -v "^Window › [^MZPB]\|^Window › Move\|^Window › Pa\|^Window › Ba\|^Jämmer › Services\|^File › Open Recent › \|^Edit › Undo\|^Edit › Redo\|^Edit › Writing Tools\|^Edit › AutoFill\|^Edit › Start Dictation\|^Edit › Emoji \|^View › Enter Full Screen\|^Audio › Layout › Unmarked File: " > "$out/menus-live.txt"
+    | grep -v "^Window › [^MZPB]\|^Window › Move\|^Window › Pa\|^Window › Ba\|^Jämmer › Services\|^File › Open Recent › \|^Edit › Undo\|^Edit › Redo\|^Edit › Writing Tools\|^Edit › AutoFill\|^Edit › Start Dictation\|^Edit › Emoji \|^View › Enter Full Screen\|^Track › Layout › Unmarked File: " > "$out/menus-live.txt"
   fi
   if [[ ! -s "$out/menus-live.txt" ]]; then echo "MANUAL   the menus couldn't be read"; manual=1
   else

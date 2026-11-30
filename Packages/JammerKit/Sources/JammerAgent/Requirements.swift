@@ -133,7 +133,7 @@ public enum Requirements {
                     sizeBytes: nil, license: nil,
                     source: .init(publisher: "The plugin's maker", url: "The maker's own site", version: nil),
                     install: .byUser(steps: ["Install the plugin with its maker's installer (it puts the .component in /Library/Audio/Plug-Ins/Components or ~/Library/Audio/Plug-Ins/Components).",
-                                             "In Jämmer, Audio › Plugins… lists it. Plugin settings from elsewhere run in a process of their own."]),
+                                             "In Jämmer, Track › Plugins… lists it. Plugin settings from elsewhere run in a process of their own."]),
                     location: "/Library/Audio/Plug-Ins/Components or ~/Library/Audio/Plug-Ins/Components", remove: "With the maker's uninstaller, or by moving the .component to the Trash",
                     verify: .init(teamID: nil, command: "codesign -dv --verbose=2 <path to the .component>"),
                     check: "auval -a lists it, and GET /api/v1/plugins finds it"),

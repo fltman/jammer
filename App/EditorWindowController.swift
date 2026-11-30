@@ -491,9 +491,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         }()
     }
 
-    /// Audio › Find Speakers: each track as its speaker for a double-ender, the model
+    /// Speech › Find Speakers: each track as its speaker for a double-ender, the model
     /// otherwise; with a count ("2 Speakers") always the model, told how many.
-    /// Audio › Find Speakers › Save Speaker as Voice Profile…: the consent sheet (VoiceProfiles.swift). Also what
+    /// Speech › Find Speakers › Save Speaker as Voice Profile…: the consent sheet (VoiceProfiles.swift). Also what
     /// an agent's request opens (POST …/voice-profile/request); the user decides.
     @objc func saveVoiceProfile(_ sender: Any?) { showVoiceProfileSheet(speaker: (sender as? NSMenuItem)?.representedObject as? Int) }
 
@@ -512,7 +512,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         return true
     }
 
-    /// Audio › Split Speakers onto Tracks: the first track with two or more speakers (the selected one first).
+    /// Speech › Split Speakers onto Tracks: the first track with two or more speakers (the selected one first).
     @objc func splitSpeakers(_ sender: Any?) {
         guard let t = splittableTrack else { return }
         session.perform("split_speakers", ["track": .string(t.uuidString)])
@@ -569,7 +569,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         session.status = model == "dialog" ? L10n.text("stems.working.soundtrack") : L10n.text("stems.working")
     }
 
-    /// Audio › Plugins…, and a mixer strip's Plugins button: a window of its own beside the document's, as the mixer
+    /// Track › Plugins…, and a mixer strip's Plugins button: a window of its own beside the document's, as the mixer
     /// is (it was a sheet over the document, so the Space bar didn't play and the mixer couldn't be reached while it
     /// was open; the comfort sweep of 2026-11-25). One per document; it opens on the strip it was asked for.
     private var pluginsWindow: MixerWindow?
@@ -590,7 +590,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         w.makeKeyAndOrderFront(nil)
     }
 
-    /// Audio › Mixer…: a window of its own beside the document's, so that a level can be set, and ridden,
+    /// Track › Mixer…: a window of its own beside the document's, so that a level can be set, and ridden,
     /// while the timeline is in reach and the sound plays (a sheet lay over the timeline). It is the
     /// document's: its undo is the document's undo, the menus work in it as in the document's window, the
     /// Space bar plays and stops, and it closes when the document's window does.
@@ -632,14 +632,14 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         session.say(EditorSession.binaural ? L10n.text("listen.binaural.on") : L10n.text("listen.binaural.off"), .info)
     }
 
-    /// Audio › Follow Head Movements: binaural listening turns with headphones that have motion sensors.
+    /// Transport › Follow Head Movements: binaural listening turns with headphones that have motion sensors.
     @objc func toggleFollowHead(_ sender: Any?) {
         EditorSession.followHead.toggle()
         if EditorSession.followHead { session.say(L10n.text("listen.head.on"), .info) }
         else { session.say(L10n.text("listen.head.off"), .info) }
     }
 
-    /// Audio › Center Head: where the head points now becomes the front.
+    /// Transport › Center Head: where the head points now becomes the front.
     @objc func recenterHead(_ sender: Any?) {
         HeadTracker.shared.recenter()
         session.say(L10n.text("listen.head.centred"), .info)
@@ -749,7 +749,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             f.widthAnchor.constraint(equalToConstant: 60).isActive = true
             return f
         }
-        let delay = field("echo.delay", "0.3", L10n.text("echo.delay.ax"))
+        // The default as the user writes numbers ("0,3" in Swedish); either mark is read back.
+        let delay = field("echo.delay", "0.3".replacingOccurrences(of: ".", with: Locale.current.decimalSeparator == "," ? "," : "."), L10n.text("echo.delay.ax"))
         let feedback = field("echo.feedback", "40", L10n.text("echo.feedback.ax"))
         let mix = field("echo.mix", "35", L10n.text("echo.mix.ax"))
         // ↑ and ↓ step each field (COMFORT 17).

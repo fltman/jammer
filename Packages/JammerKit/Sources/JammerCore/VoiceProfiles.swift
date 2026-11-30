@@ -93,7 +93,7 @@ public enum SplitSpeakersError: Error, LocalizedError, Equatable, KeyedFailure {
     var said: Said {
         switch self {
         case .noTrack(let t): Said("split.noTrack", "There is no track %@.", t)
-        case .noSpeakers(let t): Said("split.noSpeakers", "%@ has no speakers yet: find the speakers first (Audio › Find Speakers).", t)
+        case .noSpeakers(let t): Said("split.noSpeakers", "%@ has no speakers yet: find the speakers first (Speech › Find Speakers).", t)
         case .oneSpeaker(let t): Said("split.oneSpeaker", "Only one speaker was found on %@, so there is nothing to split.", t)
         }
     }

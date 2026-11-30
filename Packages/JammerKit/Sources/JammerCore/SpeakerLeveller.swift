@@ -13,7 +13,7 @@ public enum LevelError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .noSpeakers: "There are no speakers yet; run diarize (Audio › Find Speakers) first."
+        case .noSpeakers: "There are no speakers yet; run diarize (Speech › Find Speakers) first."
         case .silent: "The speakers' turns are too quiet or short to measure."
         }
     }

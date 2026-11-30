@@ -4,7 +4,7 @@ import JammerAudio
 
 /// Follows the listener's head with headphones that have motion sensors (AirPods Pro, Max, 3rd generation and
 /// later, some Beats), and turns the binaural listening with it. Listening only: nothing of it reaches the
-/// document, an export or a meter. Off until switched on (Audio › Follow Head Movements); macOS asks the first
+/// document, an export or a meter. Off until switched on (Transport › Follow Head Movements); macOS asks the first
 /// time whether Jämmer may read the headphones' motion (NSMotionUsageDescription). Read by Core Motion's
 /// CMHeadphoneMotionManager, which needs no entitlement; the spatial mixer's own head tracking would need
 /// `com.apple.developer.coremotion.head-pose`, which only a provisioning profile can give.

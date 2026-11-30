@@ -712,7 +712,7 @@ struct HostedPluginTests {
         c.blocked.insert(id)
         HostedPlugins.update(c)
         #expect(PluginCatalog.find(id) == nil)
-        expectPluginError("clap:com.brattoo.test.fx is switched off because it failed while it was in use. Switch it on again in Audio › Plugins….") {
+        expectPluginError("clap:com.brattoo.test.fx is switched off because it failed while it was in use. Switch it on again in Track › Plugins….") {
             _ = try InsertUnits.makeBlocking(plugin, channels: 2, sampleRate: 48_000)
         }
         c.blocked.removeAll()

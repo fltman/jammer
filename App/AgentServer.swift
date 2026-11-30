@@ -396,9 +396,9 @@ enum AgentRouter {
                                          "safeMode": EditorSession.pluginSafeMode]
             if HostedPluginsController.available {
                 answer["scan"] = scanJSON(HostedPlugins.current())
-                answer["note"] = "Plugins are third-party code. CLAP plugins each run in a helper process of their own, never inside Jämmer; if one crashes or stops answering, its track plays without it and the plugin is switched off until the user switches it on again. Audio Units run inside Jämmer unless Safe Mode is on (Audio › Plugins), which runs every Audio Unit in macOS's separate plugin host process."
+                answer["note"] = "Plugins are third-party code. CLAP plugins each run in a helper process of their own, never inside Jämmer; if one crashes or stops answering, its track plays without it and the plugin is switched off until the user switches it on again. Audio Units run inside Jämmer unless Safe Mode is on (Track › Plugins), which runs every Audio Unit in macOS's separate plugin host process."
             } else {
-                answer["note"] = "Plugins are third-party code that runs inside Jämmer. If one crashes or misbehaves, turn on Safe Mode in Jämmer (Audio › Plugins) so every Audio Unit runs in macOS's separate plugin host process instead."
+                answer["note"] = "Plugins are third-party code that runs inside Jämmer. If one crashes or misbehaves, turn on Safe Mode in Jämmer (Track › Plugins) so every Audio Unit runs in macOS's separate plugin host process instead."
             }
             return .json(answer)
         case ["api", "v1", "plugins", "scan"]:
