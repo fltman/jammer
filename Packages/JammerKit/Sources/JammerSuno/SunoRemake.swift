@@ -112,3 +112,63 @@ public struct SunoSourceClip: Sendable, Equatable {
         return all.count == 1 ? all[0].1 : nil
     }
 }
+
+/// What `audio-midi` answered (its schema read 2026-11-30): a song transcribed into a multi-track MIDI file, at
+/// suno.com's Studio price (10 credits, none for a stem from Suno's Get Stems; a song already transcribed is served
+/// again for free), on Premier only.
+public struct SunoMIDI: Sendable, Equatable {
+    public var url: URL
+    /// Each track's name and how many notes it has.
+    public var instruments: [(name: String, notes: Int)]
+
+    public static func == (a: SunoMIDI, b: SunoMIDI) -> Bool {
+        a.url == b.url && a.instruments.map(\.name) == b.instruments.map(\.name) && a.instruments.map(\.notes) == b.instruments.map(\.notes)
+    }
+}
+
+extension SunoService {
+    /// Transcribes a song to MIDI: the first call starts it and answers `processing`; called again with the same id until
+    /// `ok`, up to `patience`. `failed` (nothing charged) throws with Suno's words.
+    public func midi(_ id: String) async throws -> SunoMIDI {
+        let started = ContinuousClock.now
+        while true {
+            try Task.checkCancellation()
+            let j = try await json("audio-midi", ["id": .string(id)])
+            switch j["status"]?.string {
+            case "ok":
+                guard let s = j["url"]?.string, let url = URL(string: s), url.scheme == "https" else { throw SunoError.badAnswer("audio-midi gave no https address") }
+                let tracks: [(name: String, notes: Int)] = (j["instruments"]?.array ?? []).compactMap { i in
+                    guard let name = i["name"]?.string ?? i["instrument"]?.string else { return nil }
+                    return (name, i["notes"]?.int ?? i["note_count"]?.int ?? 0)
+                }
+                return SunoMIDI(url: url, instruments: tracks)
+            case "processing":
+                if ContinuousClock.now - started > patience { throw SunoError.badAnswer("Suno hadn't finished the MIDI after \(patience)") }
+                try await pause(.seconds(3))
+            case "failed":
+                throw SunoError.tool(j["error"]?.string ?? j["message"]?.string ?? "Suno couldn't transcribe the song to MIDI; nothing was charged.", reason: "failed")
+            default:
+                throw SunoError.badAnswer("audio-midi answered \(j["status"]?.string ?? "nothing")")
+            }
+        }
+    }
+
+    /// The MIDI file at the signed address, into `folder`, named after the song: "Old-Song-songa.mid".
+    public func fetchMIDI(_ midi: SunoMIDI, clip: SunoClip, into folder: URL) async throws -> URL {
+        guard midi.url.scheme == "https" else { throw SunoError.badAnswer("not an https address") }
+        var r = URLRequest(url: midi.url)
+        r.timeoutInterval = 120
+        let (temp, response) = try await files.download(for: r)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw SunoError.http((response as? HTTPURLResponse)?.statusCode ?? 0, "the MIDI file couldn't be fetched")
+        }
+        // A MIDI file starts with "MThd": anything else is not what was asked for.
+        guard (try? FileHandle(forReadingFrom: temp).read(upToCount: 4)) == Data("MThd".utf8) else { throw SunoError.badAnswer("the file Suno sent isn't MIDI") }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appending(path: "suno-\(Self.fileName(clip)).mid")
+        if FileManager.default.fileExists(atPath: dest.path) { try FileManager.default.removeItem(at: dest) }
+        try FileManager.default.moveItem(at: temp, to: dest)
+        return dest
+    }
+}

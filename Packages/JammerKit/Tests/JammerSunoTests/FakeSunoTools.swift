@@ -65,6 +65,14 @@ extension FakeSuno {
             if extending { guard let at = a["continue_at"]?.double, at >= 0.4 else { return refusal("continue_at must be at least 0.4", code: "invalid_request", reason: "invalid_request") } }
             s.remade.append(a)
             return made(&s, prefix: extending ? "ext" : "cover", title: a["title"]?.string ?? src["title"]?.string ?? "", style: a["style"]?.string ?? "", cost: 10)
+        case "audio-midi":
+            // Studio is Premier's; the first call starts it, the next finds it done (charged once, 10 credits).
+            guard s.plan.lowercased().contains("premier") else { return refusal("MIDI needs Premier", code: "feature_not_on_plan", reason: "plan_required") }
+            guard let id = a["id"]?.string, s.clips[id] != nil else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            guard s.midi.contains(id) else { s.midi.insert(id); return text(["status": "processing"]) }
+            if !s.midiCharged.contains(id) { s.midiCharged.insert(id); s.credits -= 10 }
+            return text(["status": "ok", "url": .string("https://files.suno.test/midi/\(id).mid?Signature=signed"),
+                         "instruments": [["name": "Piano", "notes": 412], ["name": "Bass", "notes": 96]]])
         case "audio-wait":
             let ids = a["ids"]?.array?.compactMap(\.string) ?? a["id"]?.string.map { [$0] } ?? []
             var out: [SunoJSON] = []
@@ -114,6 +122,11 @@ extension FakeSuno {
     /// The signed address's file: a WAV as Suno's was (48 kHz, 16-bit, stereo, LIST/INFO with ICMT before data).
     static func file(_ s: inout State, url: URL, headers: [String: String]) -> (Int, Data, [String: String]) {
         let name = url.lastPathComponent
+        if name.hasSuffix(".mid") {
+            let id = String(name.dropLast(4))
+            guard s.midiCharged.contains(id) else { return (404, Data(), [:]) }
+            return (200, Data("MThd".utf8) + Data([0, 0, 0, 6, 0, 1, 0, 2, 1, 224]), ["Content-Type": "audio/midi"])
+        }
         guard name.hasSuffix("_paid_wm.wav"), URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains(where: { $0.name == "Signature" }) == true else {
             return (403, Data("AccessDenied".utf8), ["Content-Type": "application/xml"])
         }

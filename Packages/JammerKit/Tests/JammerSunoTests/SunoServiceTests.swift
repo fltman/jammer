@@ -162,6 +162,29 @@ struct SunoServiceTests {
         #expect(SunoSourceClip.pick(in: p, playhead: 48_000 * 61, currentTrack: nil) == nil)
     }
 
+    @Test("A song transcribed to MIDI: started, asked again until done, charged once, the file fetched as MIDI; below Premier, Suno's refusal")
+    func midi() async throws {
+        var s = try await service()
+        s.pause = { _ in }
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try await s.create(SunoSongRequest(description: "an intro", title: "Old Song"))
+        let before = try await s.usage().credits
+        let m = try await s.midi("song-a")
+        #expect(m.instruments.map(\.name) == ["Piano", "Bass"] && m.instruments.map(\.notes) == [412, 96])
+        let charged = try await s.usage().credits
+        #expect(calls("audio-midi").count == 2 && charged == before.map { $0 - 10 })
+        let file = try await s.fetchMIDI(m, clip: try await s.clip("song-a"), into: dir)
+        let head = try Data(contentsOf: file).prefix(4)
+        #expect(file.lastPathComponent == "suno-Old-Song-songa.mid" && head == Data("MThd".utf8))
+        // Asked again: served again, not charged again.
+        _ = try await s.midi("song-a")
+        let again = try await s.usage().credits
+        #expect(again == before.map { $0 - 10 })
+        let basic = try await service { $0.plan = "Pro Plan" }
+        do { _ = try await basic.midi("song-a"); Issue.record("transcribed") } catch let SunoError.tool(_, reason) { #expect(reason == "plan_required") }
+    }
+
     @Test("Without leave to spend download credits nothing is downloaded and both are named; keep 1 downloads one; a failed clip is named")
     func downloadsAsked() async throws {
         let dir = folder()

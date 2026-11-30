@@ -117,6 +117,7 @@ final class JobRegistry {
             jobs[id] = nil
             finishedAt[id] = nil
             sunoFiles[id] = nil
+            sunoMIDIFiles[id] = nil
         }
     }
 
@@ -470,6 +471,59 @@ final class JobRegistry {
                 guard self?.jobs[id]?.status != .cancelled else { return }
                 job.status = .failed
                 job.fail(SunoConnection.reason(error), error)
+            }
+            self?.finish(job)
+        }
+        return job
+    }
+
+    /// The MIDI file a `suno_to_midi` job fetched, by job: served at `GET /api/v1/jobs/{id}/midi` while the job is
+    /// readable, and saved where the user chooses in the window.
+    @ObservationIgnored private var sunoMIDIFiles: [String: URL] = [:]
+
+    func sunoMIDIFile(_ id: String) -> URL? { job(id)?.status == .done ? sunoMIDIFiles[id] : nil }
+
+    /// A Suno song transcribed to MIDI at Suno (SUNO.md, "Paid operations": `suno_to_midi`), for a document's window or
+    /// another app (`session` nil). `done` is told the file when it is there.
+    func startSunoMIDI(_ session: EditorSession?, song: String, done: @escaping @MainActor (URL, SunoMIDI) -> Void = { _, _ in }) throws -> Job {
+        let service = try SunoConnection.service()
+        var job = Job(kind: "suno_to_midi", documentID: session?.agentID)
+        jobs[job.id] = job
+        let id = job.id, folder = MediaStore.folder.appending(path: "Suno")
+        paidSent[id] = "Suno"
+        tasks[id] = Task { [weak self] in
+            job.status = .running
+            job.progress = 0.05
+            self?.update(job)
+            do {
+                let before = try? await service.usage()
+                let clip = try await service.clip(song)
+                let midi = try await service.midi(song)
+                let file = try await service.fetchMIDI(midi, clip: clip, into: folder)
+                let after = try? await service.usage()
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                self?.sunoMIDIFiles[id] = file
+                job.status = .done
+                job.progress = 1
+                var r: [String: JSONValue] = [
+                    "midi": .string("/api/v1/jobs/\(id)/midi"), "contentType": .string("audio/midi"),
+                    "song": .string(song), "title": .string(clip.title),
+                    "instruments": .array(midi.instruments.map { .string($0.name) }),
+                    "notes": .array(midi.instruments.map { .number(Double($0.notes)) }),
+                ]
+                for (k, u) in [("before", before), ("after", after)] {
+                    guard let u else { continue }
+                    r["credits_" + k] = u.credits.map { .number(Double($0)) } ?? .null
+                }
+                job.result = r
+                self?.finish(job)
+                done(file, midi)
+                return
+            } catch {
+                guard self?.jobs[id]?.status != .cancelled else { return }
+                job.status = .failed
+                job.fail(SunoConnection.reason(error), error)
+                session?.say(SunoConnection.problem(error), .error)
             }
             self?.finish(job)
         }

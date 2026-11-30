@@ -17113,6 +17113,24 @@
         }
       }
     },
+    "menu.suno.midi": {
+      "comment": "Track menu: the song a clip from Suno came from, written out as a MIDI file at Suno.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe to MIDI with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör MIDI med Suno…"
+          }
+        }
+      }
+    },
     "menu.suno.song": {
       "extractionState": "manual",
       "localizations": {
@@ -22705,6 +22723,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör ett ljud med Suno"
+          }
+        }
+      }
+    },
+    "op.suno_to_midi.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe to MIDI with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör MIDI med Suno"
           }
         }
       }
@@ -34948,6 +34983,24 @@
         }
       }
     },
+    "suno.ask.cost.midi": {
+      "comment": "The sheet before a MIDI transcription: the price line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno charges 10 of your plan’s credits when it is done (nothing for a song it has already transcribed), and it needs the Premier plan. Suno publishes no price for a credit."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno drar 10 av planens krediter när det är klart (inget för en låt som redan är transkriberad), och det kräver Premier. Suno anger inget pris för en kredit."
+          }
+        }
+      }
+    },
     "suno.ask.cost.song": {
       "extractionState": "manual",
       "localizations": {
@@ -35156,6 +35209,42 @@
         }
       }
     },
+    "suno.ask.midi.text": {
+      "comment": "The sheet before a MIDI transcription.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno writes the song out as a MIDI file, a track for each instrument. Nothing changes in the document; when the file is there, Jämmer asks where to save it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno transkriberar låten till en MIDI-fil, ett spår för varje instrument. Inget ändras i dokumentet; när filen finns frågar Jämmer var den ska sparas."
+          }
+        }
+      }
+    },
+    "suno.ask.midi.title": {
+      "comment": "The sheet before a MIDI transcription. %@ is the song's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe “%@” to MIDI with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göra MIDI av ”%@” med Suno?"
+          }
+        }
+      }
+    },
     "suno.ask.noClip": {
       "comment": "Status bar: Extend or Cover with Suno chosen with no clip from Suno to work on.",
       "extractionState": "manual",
@@ -35163,13 +35252,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put the playhead on a clip from Suno first: extending and covering work on a song Suno made."
+            "value": "Put the playhead on a clip from Suno first: this works on a song Suno made."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sätt först spelhuvudet på ett klipp från Suno: att förlänga och göra en cover fungerar på en låt som Suno har gjort."
+            "value": "Sätt först spelhuvudet på ett klipp från Suno: det här fungerar på en låt som Suno har gjort."
           }
         }
       }
@@ -35327,6 +35416,78 @@
         }
       }
     },
+    "suno.midi.done": {
+      "comment": "Status bar: the MIDI file from Suno is here. %@ lists its instruments.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI from Suno: %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI från Suno: %@."
+          }
+        }
+      }
+    },
+    "suno.midi.save": {
+      "comment": "The save panel's title for the MIDI file from Suno.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the MIDI File"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara MIDI-filen"
+          }
+        }
+      }
+    },
+    "suno.midi.saved": {
+      "comment": "Status bar: the MIDI file was saved. %@ is its name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparade %@."
+          }
+        }
+      }
+    },
+    "suno.midi.track": {
+      "comment": "One instrument of the MIDI file: %1$@ its name, %2$@ how many notes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@ notes)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@ toner)"
+          }
+        }
+      }
+    },
     "suno.noCredits": {
       "extractionState": "manual",
       "localizations": {
@@ -35384,13 +35545,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Suno plan doesn’t include this. Sounds need Pro or higher."
+            "value": "Your Suno plan doesn’t include this: sounds need Pro or higher, and MIDI needs Premier."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din Suno-plan har inte det här. Ljud kräver Pro eller högre."
+            "value": "Din Suno-plan har inte det här: ljud kräver Pro eller högre, och MIDI kräver Premier."
           }
         }
       }

@@ -116,6 +116,7 @@ Not read yet: suno.com/legal/terms (the pricing page links there and it may diff
 - **Paid operations** (in `JammerAgent/Operations.swift`, so the guide and `/api/v1/operations` follow):
   - The operations are `suno_generate` (a description or lyrics, style, instrumental, length), `suno_extend` and `suno_cover` (from a selection, uploaded), `suno_sounds`, `suno_stems` and `suno_to_midi`.
   - Built (2026-11-30, part 2a): `suno_extend` and `suno_cover` from a song that is already Suno's (a clip's mark, or a library id), from the schemas `audio-extensions-create` and `audio-covers-create` gave that day. Uploading a selection of one's own for them is 2b.
+  - Built (2026-11-30, part 2d): `suno_to_midi` from `audio-midi` (Premier, 10 credits when done, free again for a song already transcribed). Jämmer has no MIDI tracks, so the file is saved where the user chooses, or fetched by an agent; nothing goes into the document.
   - All are jobs, like `separate`. Every one has `"price": null, "priceKnown": false`, so a call needs both `allowPaid` and `allowUnknownPrice`.
   - Nothing is written until the result has been downloaded.
 - **Free operations:**

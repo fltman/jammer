@@ -448,6 +448,8 @@ public enum AgentAPI {
         | POST | `/api/v1/suno/import` | `suno_import` the same way: `{"clips": […]}`, without `at`. |
         | POST | `/api/v1/suno/extend` | `suno_extend` the same way, with `song` (and `from`), without `clip` and `at`. |
         | POST | `/api/v1/suno/cover` | `suno_cover` the same way, with `song`, without `clip` and `at`. |
+        | POST | `/api/v1/suno/midi` | `suno_to_midi` with `song`, for an app with no document here. |
+        | GET | `/api/v1/jobs/{id}/midi` | The MIDI file a `suno_to_midi` job fetched (`audio/midi`), while the job is readable. 409 `not_done` before then. |
         | GET | `/api/v1/jobs/{id}/audio/{n}` | The `n`th file a Suno job for another app made, as Suno sent it (`audio/wav`), while the job is readable (an hour after it ended). 409 `not_done` before then. The file stays in Jämmer's media folder; the song stays in the user's Suno library. |
         | DELETE | `/api/v1/jobs/{id}` | Cancels a job. |
         | POST | `/api/v1/transcribe?language=sv-SE&engine=auto\\|whisper\\|pianissimo` | One short turn of speech, for an app's live captions: no document, no window, answered at once. The body is the WAV itself, 16 kHz mono 16-bit PCM, at most 15 s (413 for more). → `{"text", "words": [{"text", "start", "end", "confidence"}], "engine", "model", "ms"}` (times in seconds from the turn's start). `auto`: local Pianissimo once its model is loaded (the first `auto` turn starts loading it, some seconds), meanwhile KB-Whisper for Swedish, else Whisper small. One turn at a time: 409 `busy`, and 409 `stopped` when the user stops it in Jämmer's window. A closed connection cancels the turn. 422 `model_missing` with `requirement` (the API never installs a model), 503 `model_unavailable`, 403 `sibling_transcription_off` when the user has turned this off in Settings › Agents. The audio is never written to disk or kept, and neither the audio nor the text is logged; Jämmer's windows say while it works. Send `X-Sibling` with your app's name so they can say for whom. Free. |
@@ -552,6 +554,7 @@ public enum AgentAPI {
 
         ## Changes
 
+        - 2026-11-30: `suno_to_midi`: a song from Suno written out as a MIDI file at Suno, fetched at `GET /api/v1/jobs/{id}/midi`.
         - 2026-11-30: `suno_extend` and `suno_cover`: a song from Suno continued from a point in it, or covered in a new style, from a clip in the document (its mark names the song) or a library song.
         - 2026-11-30: Suno for another app: `POST /api/v1/suno/songs`, `/suno/sounds` and `/suno/import` make or bring songs with no document, and `GET /api/v1/jobs/{id}/audio/{n}` hands each file over as Suno sent it.
         - 2026-11-30: `normalize` says `truePeakAfter` and `wouldClip` (1 when the gain took the true peak over 0 dBTP), and takes `limit`: the limit step's limiter at −1 dBTP after the gain, said with `reductionMaxDB`, `limitedSeconds` and, for loudness, `integratedAfter`. Without `limit` it is one gain, as before.

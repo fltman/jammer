@@ -114,7 +114,8 @@ struct SunoClientTests {
 
     @Test("MCP: a session from initialize, the version on every request, every page of tools, and a call answered as an SSE stream")
     func mcp() async throws {
-        FakeSuno.reset()
+        // Pro: sounds yes, MIDI no (its refusal is the one read below).
+        FakeSuno.reset { $0.plan = "Pro Plan" }
         let account = SunoAccount(oauth: oauth, credential: try await oauth.signIn(page: "ok", open: browser()), saved: { _ in })
         let client = await account.client(endpoint: FakeSuno.mcp, session: FakeSuno.session, clientVersion: "0.5.1")
         let tools = try await client.tools()

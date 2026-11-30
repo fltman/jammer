@@ -125,6 +125,7 @@ enum CommandCenter {
         case "track.sunoImport": return (#selector(W.importFromSuno(_:)), nil)
         case "track.sunoExtend": return (#selector(W.extendWithSuno(_:)), nil)
         case "track.sunoCover": return (#selector(W.coverWithSuno(_:)), nil)
+        case "track.sunoMIDI": return (#selector(W.midiWithSuno(_:)), nil)
         case "speech.cloneVoice": return (#selector(W.cloneVoice(_:)), nil)
         case "speech.overdub": return (#selector(W.overdubSelection(_:)), nil)
         case "speech.deleteVoice": return (#selector(W.deleteClonedVoice(_:)), nil)

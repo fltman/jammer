@@ -293,6 +293,16 @@ enum AgentRouter {
             // For another app (SUNO.md, "Flimmer and Drömmer"): no document; Suno's files back as they came.
             try only("POST")
             return try sunoMakeForSibling(r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][s[3]]!)
+        case ["api", "v1", "suno", "midi"]:
+            try only("POST")
+            return try sunoMIDI(nil, r)
+        case let p where p.count == 5 && Array(p.prefix(3)) == ["api", "v1", "jobs"] && p[4] == "midi":
+            try only("GET")
+            guard let job = JobRegistry.shared.job(p[3]), job.kind == "suno_to_midi" else { throw APIError.notFound("No Suno MIDI job with id \(p[3]).") }
+            guard job.status == .done, let url = JobRegistry.shared.sunoMIDIFile(p[3]) else { throw APIError(409, "not_done", "Job \(p[3]) is \(job.status.rawValue); its MIDI file is there once it is done.") }
+            let data: Data
+            do { data = try Data(contentsOf: url) } catch { throw APIError.internalError("The MIDI file couldn't be read: \(error.localizedDescription)") }
+            return Response(status: 200, contentType: "audio/midi", body: data, extraHeaders: [:])
         case let p where p.count == 6 && Array(p.prefix(3)) == ["api", "v1", "jobs"] && p[4] == "audio":
             try only("GET")
             return try sunoSiblingAudio(job: p[3], index: p[5])
@@ -718,6 +728,9 @@ enum AgentRouter {
                 // by paying again. The agent lists the voices and can suggest one.
                 try only("DELETE")
                 throw APIError(404, "route_gone", AgentAPI.deleteVoiceGone)
+            case ["suno", "midi"]:
+                try only("POST")
+                return try sunoMIDI(session, r)
             case ["suno", "songs"], ["suno", "sounds"], ["suno", "import"], ["suno", "extend"], ["suno", "cover"]:
                 try only("POST")
                 return try sunoMake(session, r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][p[5]]!)
@@ -1845,6 +1858,37 @@ extension AgentRouter {
             // actor after this returns, so the line is there before it can end.
             let job = try JobRegistry.shared.startSunoForSibling(what: what, keep: keep) { AgentServer.shared.sunoSibling = nil }
             AgentServer.shared.sunoSibling = EditorSession.Wait(label: label) { _ = JobRegistry.shared.cancel(job.id); AgentServer.shared.sunoSibling = nil }
+            return .json(["job": job.json], status: 202)
+        } catch { throw sunoFailure(error) }
+    }
+
+    /// suno_to_midi: a song from Suno (a clip's mark, or a library id) transcribed to a MIDI file at Suno; the request,
+    /// then signed in, then the price (CallChecks).
+    private static func sunoMIDI(_ session: EditorSession?, _ r: AgentAPI.Request) throws -> Response {
+        let body = try json(r)
+        var song = ""
+        try CallChecks.run("suno_to_midi", [
+            (.schema, {
+                if let c = body["clip"] {
+                    guard body["song"] == nil else { throw APIError.badRequest("Give clip or song, not both.") }
+                    guard let session, let cs = c as? String, let id = UUID(uuidString: cs),
+                          session.project.tracks.contains(where: { $0.clips.contains { $0.id == id } }) else { throw APIError.notFound("There is no clip \(c) in this document.") }
+                    guard let found = SunoSourceClip.find(id, in: session.project) else {
+                        throw APIError.unprocessable("not_from_suno", "Clip \(cs) didn't come from Suno, so there is no Suno song to transcribe.")
+                    }
+                    song = found.song
+                } else {
+                    guard let s = body["song"] as? String, !s.isEmpty, s.count <= 128 else {
+                        throw APIError.badRequest(session == nil ? "song is a Suno song id (suno_library)." : "Give clip (a clip from Suno in the document) or song (a Suno song id).")
+                    }
+                    song = s
+                }
+            }),
+            (.requirements, { try sunoSignedIn() }),
+            (.price, { try paidGates(body, suno: true) }),
+        ])
+        do {
+            let job = try JobRegistry.shared.startSunoMIDI(session, song: song)
             return .json(["job": job.json], status: 202)
         } catch { throw sunoFailure(error) }
     }

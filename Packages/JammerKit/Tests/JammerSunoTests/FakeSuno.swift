@@ -43,6 +43,8 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
         var rateLimited = 0                                // this many audio-download calls are refused rate_limited
         var processed: Set<String> = []
         var remade: [SunoJSON] = []                        // what extensions and covers were asked
+        var midi: Set<String> = []                         // MIDI started
+        var midiCharged: Set<String> = []                  // MIDI done and charged
         var toolPages: [[SunoJSON]] = [
             [["name": "account-usage", "description": "Get account usage", "inputSchema": ["type": "object", "properties": [:]]]],
             [["name": "sounds-create", "description": "Generate a sound", "inputSchema": ["type": "object", "required": ["description"]],
@@ -213,15 +215,8 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
             return json(["jsonrpc": "2.0", "id": id, "result": .object(result)])
         case "tools/call":
             let name = j["params"]?["name"]?.string ?? ""
-            let result: SunoJSON
-            switch name {
-            case "audio-midi":
-                result = ["content": [["type": "text", "text": #"{"error":"MIDI needs Studio","code":"feature_not_on_plan","reason":"plan_required"}"#]], "isError": true]
-            default:
-                guard let r = tool(&s, name, j["params"]?["arguments"] ?? [:]) else {
-                    return json(["jsonrpc": "2.0", "id": id, "error": ["code": -32602, "message": .string("Unknown tool: \(name)")]])
-                }
-                result = r
+            guard let result = tool(&s, name, j["params"]?["arguments"] ?? [:]) else {
+                return json(["jsonrpc": "2.0", "id": id, "error": ["code": -32602, "message": .string("Unknown tool: \(name)")]])
             }
             let answer: SunoJSON = ["jsonrpc": "2.0", "id": id, "result": result]
             guard s.sseCalls else { return json(answer) }

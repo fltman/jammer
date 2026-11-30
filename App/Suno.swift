@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import JammerCore
 import JammerSuno
+import UniformTypeIdentifiers
 
 /// The user's Suno account, signed in through Suno's own page in the default browser (docs/plans/SUNO.md, "Connection").
 /// The sign-in is kept in the Keychain under the slug "suno" (the refresh token with it); nothing of it reaches the
@@ -137,6 +138,63 @@ extension EditorWindowController {
         let title = session.project.tracks.lazy.flatMap(\.clips).first { $0.id == c.clip }
             .flatMap { session.project.source($0.sourceID)?.madeMusic?.title }.flatMap { $0.isEmpty ? nil : $0 } ?? c.song
         Task { await askSuno(cover ? .cover(c, title: title) : .extend(c, title: title)) }
+    }
+
+    /// Track › Transcribe to MIDI with Suno…: the song a clip from Suno came from, written out as MIDI at Suno; nothing
+    /// changes in the document, and the file is saved where the user chooses.
+    @objc func midiWithSuno(_ sender: Any?) {
+        guard sunoSignedInOrSay() else { return }
+        guard let c = SunoSourceClip.pick(in: session.project, playhead: session.playhead, currentTrack: session.currentTrack) else {
+            session.say(L10n.text("suno.ask.noClip"), .error); return
+        }
+        let title = session.project.tracks.lazy.flatMap(\.clips).first { $0.id == c.clip }
+            .flatMap { session.project.source($0.sourceID)?.madeMusic?.title }.flatMap { $0.isEmpty ? nil : $0 } ?? c.song
+        Task {
+            let balance = await sunoBalance()
+            var views: [NSView] = []
+            if let balance { views.append(sunoLabel(balance.line)) }
+            views.append(sunoLabel(L10n.text("suno.ask.cost.midi")))
+            let unknown = UnknownPriceBox(service: "suno", name: "Suno")
+            views.append(unknown.view)
+            let alert = NSAlert()
+            alert.messageText = L10n.text("suno.ask.midi.title", title)
+            alert.informativeText = L10n.text("suno.ask.midi.text")
+            alert.addButton(withTitle: L10n.text("button.send"))
+            alert.addButton(withTitle: L10n.text("button.cancel"))
+            alert.returnNeverPays()
+            UnknownPriceBox.place(views, in: alert)
+            unknown.gate(alert.buttons[0])
+            let answer: NSApplication.ModalResponse
+            if let w = window { answer = await alert.beginSheetModal(for: w) } else { answer = alert.runModal() }
+            guard answer == .alertFirstButtonReturn else { return }
+            unknown.sent()
+            do {
+                _ = try JobRegistry.shared.startSunoMIDI(session, song: c.song) { [weak self] file, midi in self?.offerMIDI(file, midi, title: title) }
+                session.say(L10n.text("suno.working"), .progress)
+            } catch {
+                session.say(SunoConnection.problem(error), .error)
+            }
+        }
+    }
+
+    /// The MIDI file is here: said with its instruments, and saved where the user chooses (a copy; Jämmer keeps its own).
+    private func offerMIDI(_ file: URL, _ midi: SunoMIDI, title: String) {
+        let list = midi.instruments.map { L10n.text("suno.midi.track", $0.name, L10n.number(Double($0.notes), 0)) }.joined(separator: ", ")
+        session.say(L10n.text("suno.midi.done", list.isEmpty ? title : list), .success)
+        let panel = NSSavePanel()
+        panel.title = L10n.text("suno.midi.save")
+        panel.nameFieldStringValue = (title.isEmpty ? "Suno" : title) + ".mid"
+        panel.allowedContentTypes = [.midi]
+        let save: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            guard r == .OK, let url = panel.url else { return }
+            do {
+                // The save panel asked before replacing a file of that name.
+                if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+                try FileManager.default.copyItem(at: file, to: url)
+                self?.session.say(L10n.text("suno.midi.saved", url.lastPathComponent), .success)
+            } catch { self?.session.say(L10n.error(error), .error) }
+        }
+        if let w = window { panel.beginSheetModal(for: w, completionHandler: save) } else { save(panel.runModal()) }
     }
 
     /// The sheet before a making: what to make, the balance, the unknown price every time (SIBLINGS, "Okänt pris"),

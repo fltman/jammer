@@ -233,6 +233,7 @@ public enum Commands {
         add("track.sunoImport", .track, 5, key("menu.suno.import"), agent: op("suno_import"))
         add("track.sunoExtend", .track, 5, key("menu.suno.extend"), agent: op("suno_extend"))
         add("track.sunoCover", .track, 5, key("menu.suno.cover"), agent: op("suno_cover"))
+        add("track.sunoMIDI", .track, 5, key("menu.suno.midi"), agent: op("suno_to_midi"))
 
         // Audio (editing the sound and its loudness)
         add("audio.fadeIn", .audio, 0, key("audio.fadeIn"), key: "i", [.option], agent: op("fade_in"), contexts: [.timeline, .clip], payload: ["op": .string("fade_in")])

@@ -27,6 +27,10 @@ When the files are there, each comes in on a track of its own from the playhead,
 
 Put the playhead on a clip from Suno. **Track › Extend with Suno…** continues the song from where the clip ends: write words for the continuation, or leave the field empty and Suno goes on with the song's own; tick **Instrumental (no vocals)** for none. **Track › Cover with Suno…** sings the song again in a style you write; its words are not carried over, so the cover is instrumental. Both ask like a new song, with the balance and the unknown price, and Suno makes two. An extension comes in right after the clip, a cover where the clip starts, each on a track of its own with the second muted, marked as an extension or a cover of the song. Nothing is uploaded: the song is already in your Suno library. Covering or extending audio that didn't come from Suno is not there yet.
 
+## A song as MIDI
+
+With the playhead on a clip from Suno, **Track › Transcribe to MIDI with Suno…** has Suno write the song out as a MIDI file, a track for each instrument. It needs Suno's Premier plan and costs 10 credits when it is done (nothing for a song Suno has transcribed before); it asks first, like the others. Nothing changes in the document: when the file is there, the status bar names its instruments and their notes, and Jämmer asks where to save it.
+
 ## Importing from your Suno library
 
 **Track › Import from Suno…** lists the newest 50 finished songs in your library. Choose one and click **Send**: it is downloaded as WAV and comes in on a track of its own from the playhead. It costs no credits, but the download can use one of your download credits, so it asks like the others.
