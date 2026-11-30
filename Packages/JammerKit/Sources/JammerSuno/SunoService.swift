@@ -80,6 +80,8 @@ public struct SunoSongRequest: Sendable, Equatable {
 
     public enum Problem: Error, Equatable, Sendable {
         case nothing, mixed, tooLong(String, Int), duration
+        /// An extension's point in the song: 0.4 s or more.
+        case continueAt
     }
 
     static func clean(_ s: String?) -> String? {

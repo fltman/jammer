@@ -117,13 +117,34 @@ extension EditorWindowController {
         return true
     }
 
-    @objc func makeSunoSong(_ sender: Any?) { Task { await askSuno(sound: false) } }
-    @objc func makeSunoSound(_ sender: Any?) { Task { await askSuno(sound: true) } }
+    /// What a sheet asks Suno for.
+    private enum SunoAsk {
+        case song, sound
+        /// A song Suno made, in the document: continued from the clip's end, or covered in a new style.
+        case extend(SunoSourceClip, title: String), cover(SunoSourceClip, title: String)
+    }
+
+    @objc func makeSunoSong(_ sender: Any?) { Task { await askSuno(.song) } }
+    @objc func makeSunoSound(_ sender: Any?) { Task { await askSuno(.sound) } }
+    @objc func extendWithSuno(_ sender: Any?) { remakeWithSuno(cover: false) }
+    @objc func coverWithSuno(_ sender: Any?) { remakeWithSuno(cover: true) }
+
+    /// Track › Extend with Suno… and Cover with Suno…: on the clip from Suno under the playhead (SunoSourceClip.pick).
+    private func remakeWithSuno(cover: Bool) {
+        guard let c = SunoSourceClip.pick(in: session.project, playhead: session.playhead, currentTrack: session.currentTrack) else {
+            session.say(L10n.text("suno.ask.noClip"), .error); return
+        }
+        let title = session.project.tracks.lazy.flatMap(\.clips).first { $0.id == c.clip }
+            .flatMap { session.project.source($0.sourceID)?.madeMusic?.title }.flatMap { $0.isEmpty ? nil : $0 } ?? c.song
+        Task { await askSuno(cover ? .cover(c, title: title) : .extend(c, title: title)) }
+    }
 
     /// The sheet before a making: what to make, the balance, the unknown price every time (SIBLINGS, "Okänt pris"),
     /// and Send, which Return never presses.
-    private func askSuno(sound: Bool) async {
+    private func askSuno(_ ask: SunoAsk) async {
         guard sunoSignedInOrSay() else { return }
+        var sound = false
+        if case .sound = ask { sound = true }
         let balance = await sunoBalance()
         let box = NSScrollView(frame: NSRect(x: 0, y: 0, width: 380, height: 72))
         box.hasVerticalScroller = true
@@ -140,22 +161,33 @@ extension EditorWindowController {
         text.textContainer?.widthTracksTextView = true
         text.allowsUndo = true
         box.documentView = text
-        let draftKey = sound ? "suno.sound" : "suno.song"
+        let draftKey: String
+        switch ask { case .song: draftKey = "suno.song"; case .sound: draftKey = "suno.sound"; case .extend: draftKey = "suno.extend"; case .cover: draftKey = "suno.cover" }
         text.string = session.drafts[draftKey] ?? ""
         text.setAccessibilityLabel(L10n.text("suno.ask.description.ax"))
         text.setAccessibilityIdentifier("suno.description")
         let option = NSButton(checkboxWithTitle: sound ? L10n.text("suno.ask.loop") : L10n.text("suno.ask.instrumental"), target: nil, action: nil)
         option.setAccessibilityIdentifier(sound ? "suno.loop" : "suno.instrumental")
         option.sizeToFit()
-        var views: [NSView] = [box, option]
+        var views: [NSView] = [box]
+        // A cover has no option here: its words are not carried over, so it is instrumental (an agent can give lyrics).
+        if case .cover = ask {} else { views.append(option) }
         if let balance { views.append(sunoLabel(balance.line)) }
         views.append(sunoLabel(sound ? L10n.text("suno.ask.cost.sound") : L10n.text("suno.ask.cost.song")))
         views.append(sunoLabel(L10n.text("suno.ask.terms")))
         let unknown = UnknownPriceBox(service: "suno", name: "Suno")
         views.append(unknown.view)
         let alert = NSAlert()
-        alert.messageText = sound ? L10n.text("suno.ask.sound.title") : L10n.text("suno.ask.song.title")
-        alert.informativeText = sound ? L10n.text("suno.ask.sound.text") : L10n.text("suno.ask.song.text")
+        switch ask {
+        case .song: alert.messageText = L10n.text("suno.ask.song.title"); alert.informativeText = L10n.text("suno.ask.song.text")
+        case .sound: alert.messageText = L10n.text("suno.ask.sound.title"); alert.informativeText = L10n.text("suno.ask.sound.text")
+        case .extend(let c, let title):
+            alert.messageText = L10n.text("suno.ask.extend.title", title)
+            alert.informativeText = L10n.text("suno.ask.extend.text", formatTime(c.inSong.upperBound, millis: false))
+        case .cover(_, let title):
+            alert.messageText = L10n.text("suno.ask.cover.title", title)
+            alert.informativeText = L10n.text("suno.ask.cover.text")
+        }
         alert.addButton(withTitle: L10n.text("button.send"))
         alert.addButton(withTitle: L10n.text("button.cancel"))
         alert.returnNeverPays()
@@ -172,17 +204,28 @@ extension EditorWindowController {
         let words = text.string.trimmingCharacters(in: .whitespacesAndNewlines)
         let on = option.state == .on
         let what: SunoMaking.What
-        if sound {
+        var at = session.playhead
+        switch ask {
+        case .sound:
             guard !words.isEmpty else { session.say(L10n.text("suno.ask.empty"), .error); session.drafts[draftKey] = text.string; return }
             what = .sounds(SunoSoundRequest(description: String(words.prefix(500)), loop: on))
-        } else {
+        case .song:
             guard !words.isEmpty || on else { session.say(L10n.text("suno.ask.empty"), .error); session.drafts[draftKey] = text.string; return }
             // Simple mode: Suno writes the lyrics and the style from the description.
             what = .song(SunoSongRequest(description: words.isEmpty ? nil : String(words.prefix(3000)), instrumental: on))
+        case .extend(let c, _):
+            // Words for the continuation, or none: Suno goes on with the song's own. The continuation follows the clip.
+            what = .extend(SunoExtendRequest(source: c.song, continueAt: max(0.4, c.inSong.upperBound), lyrics: words.isEmpty ? nil : String(words.prefix(5000)),
+                                             instrumental: on ? true : nil))
+            at = c.end
+        case .cover(let c, _):
+            guard !words.isEmpty else { session.say(L10n.text("suno.ask.empty"), .error); session.drafts[draftKey] = text.string; return }
+            what = .cover(SunoCoverRequest(source: c.song, style: String(words.prefix(1000))))
+            at = c.start
         }
         session.drafts[draftKey] = nil
         unknown.sent()
-        start(what)
+        start(what, at: at)
     }
 
     @objc func importFromSuno(_ sender: Any?) {
@@ -217,14 +260,14 @@ extension EditorWindowController {
             if let w = window { answer = await alert.beginSheetModal(for: w) } else { answer = alert.runModal() }
             guard answer == .alertFirstButtonReturn, songs.indices.contains(pick.indexOfSelectedItem) else { return }
             unknown.sent()
-            start(.library([songs[pick.indexOfSelectedItem].id]))
+            start(.library([songs[pick.indexOfSelectedItem].id]), at: session.playhead)
         }
     }
 
-    /// The making as a job of the document's (the status bar shows it and ⌘. stops it), from the playhead.
-    private func start(_ what: SunoMaking.What) {
+    /// The making as a job of the document's (the status bar shows it and ⌘. stops it), its tracks from `at`.
+    private func start(_ what: SunoMaking.What, at: Frame) {
         do {
-            _ = try JobRegistry.shared.startSuno(session, what: what, keep: nil, at: session.playhead, spendDownloads: true)
+            _ = try JobRegistry.shared.startSuno(session, what: what, keep: nil, at: at, spendDownloads: true)
             session.say(L10n.text("suno.working"), .progress)
         } catch {
             session.say(SunoConnection.problem(error), .error)

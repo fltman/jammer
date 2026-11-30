@@ -57,6 +57,14 @@ extension FakeSuno {
         case "audio-create":
             if a["description"] != nil && a["style"] != nil { return refusal("description takes no style", code: "invalid_request", reason: "invalid_request") }
             return made(&s, prefix: "song", title: a["title"]?.string ?? "Untitled", style: a["style"]?.string ?? a["description"]?.string ?? "", cost: 10)
+        case "audio-extensions-create", "audio-covers-create":
+            // The source must be a finished song of the user's (400 otherwise; 404 for one Suno doesn't know).
+            guard let id = a["id"]?.string, let src = s.clips[id] else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            guard src["status"]?.string == "complete" else { return refusal("The source isn't complete", code: "invalid_request", reason: "invalid_request") }
+            let extending = name == "audio-extensions-create"
+            if extending { guard let at = a["continue_at"]?.double, at >= 0.4 else { return refusal("continue_at must be at least 0.4", code: "invalid_request", reason: "invalid_request") } }
+            s.remade.append(a)
+            return made(&s, prefix: extending ? "ext" : "cover", title: a["title"]?.string ?? src["title"]?.string ?? "", style: a["style"]?.string ?? "", cost: 10)
         case "audio-wait":
             let ids = a["ids"]?.array?.compactMap(\.string) ?? a["id"]?.string.map { [$0] } ?? []
             var out: [SunoJSON] = []

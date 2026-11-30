@@ -42,6 +42,7 @@ final class FakeSuno: URLProtocol, @unchecked Sendable {
         var processingFirst = false                        // audio-download answers processing once per clip
         var rateLimited = 0                                // this many audio-download calls are refused rate_limited
         var processed: Set<String> = []
+        var remade: [SunoJSON] = []                        // what extensions and covers were asked
         var toolPages: [[SunoJSON]] = [
             [["name": "account-usage", "description": "Get account usage", "inputSchema": ["type": "object", "properties": [:]]]],
             [["name": "sounds-create", "description": "Generate a sound", "inputSchema": ["type": "object", "required": ["description"]],

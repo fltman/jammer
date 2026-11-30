@@ -108,6 +108,60 @@ struct SunoServiceTests {
         #expect(SunoMaking.name(made.clips[0]) == "Suno: For Flimmer")
     }
 
+    @Test("A song continued from a point in it, and covered in a new style: Suno's own song again, marked as an extension or a cover of it, and asked for as the schemas say")
+    func extendAndCover() async throws {
+        let s = try await service()
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try await SunoMaking(service: s).make(.song(SunoSongRequest(description: "an intro", title: "Old Song")), keep: 1, spendDownloads: true, sampleRate: 48_000, folder: dir)
+        let ext = try await SunoMaking(service: s).make(.extend(SunoExtendRequest(source: "song-a", continueAt: 1.234, lyrics: "and on it goes")), keep: 1,
+                                                        spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(ext.sources.count == 1 && ext.sources[0].madeMusic?.kind == "extension" && ext.sources[0].madeMusic?.remix == false)
+        #expect(ext.sources[0].madeMusic?.title == "Old Song", "an extension takes its source's title")
+        let cover = try await SunoMaking(service: s).make(.cover(SunoCoverRequest(source: "song-a", style: "solo piano")), keep: 1,
+                                                          spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(cover.sources.first?.madeMusic?.kind == "cover")
+        let asked = FakeSuno.with { $0.remade }
+        #expect(asked.count == 2 && asked[0]["id"] == "song-a" && asked[0]["continue_at"]?.double == 1.23 && asked[0]["lyrics"] == "and on it goes")
+        #expect(asked[1]["style"] == "solo piano" && asked[1]["continue_at"] == nil && asked[1]["idempotency_key"]?.string?.isEmpty == false)
+        // What Suno would refuse is refused before anything is sent.
+        #expect(throws: SunoSongRequest.Problem.continueAt) { try SunoExtendRequest(source: "song-a", continueAt: 0.2).arguments(idempotencyKey: "k") }
+        #expect(throws: SunoSongRequest.Problem.nothing) { try SunoCoverRequest(source: "song-a").arguments(idempotencyKey: "k") }
+        #expect(throws: SunoSongRequest.Problem.duration) { try SunoCoverRequest(source: "song-a", style: "x", duration: 400).arguments(idempotencyKey: "k") }
+        #expect(try SunoExtendRequest(source: "song-a", continueAt: 2, instrumental: false).arguments(idempotencyKey: "k")["instrumental"] == .bool(false))
+        // A source Suno doesn't know: its refusal, with its reason.
+        do {
+            _ = try await SunoMaking(service: s).make(.cover(SunoCoverRequest(source: "nope", style: "x")), spendDownloads: true, sampleRate: 48_000, folder: dir)
+            Issue.record("covered")
+        } catch let SunoError.tool(_, reason) { #expect(reason == "invalid_asset") }
+    }
+
+    @Test("A clip from Suno in the document names its song and where it lies in it; a clip of other sound names none")
+    func sourceClip() throws {
+        let info = AudioFileInfo(container: .wav, sampleFormat: .float32, bigEndian: false, channels: 2, sampleRate: 48_000,
+                                 channelMask: nil, dataOffset: 0, frames: 48_000 * 60, chunks: [], bext: nil, ixml: nil, markers: [])
+        var suno = SourceRef(name: "Suno: Old Song", path: "/dev/null", info: info)
+        suno.madeMusic = MadeMusic(provider: "Suno", clipID: "song-a", title: "Old Song", kind: "song")
+        var p = Project(source: SourceRef(name: "Voice", path: "/dev/null", info: info))
+        let t = p.addTrack(source: suno, name: suno.name, start: 96_000)
+        let ti = try #require(p.tracks.firstIndex { $0.id == t.id })
+        // Trimmed: the clip plays the song from 10 s to 40 s, from 2 s on the timeline.
+        p.tracks[ti].clips[0].sourceStart = 480_000
+        p.tracks[ti].clips[0].length = 1_440_000
+        let found = try #require(SunoSourceClip.find(p.tracks[ti].clips[0].id, in: p))
+        #expect(found.song == "song-a" && found.inSong == 10...40 && found.start == 96_000 && found.end == 96_000 + 1_440_000)
+        #expect(SunoSourceClip.find(p.tracks[0].clips[0].id, in: p) == nil && SunoSourceClip.find(UUID(), in: p) == nil)
+        // The window's choice: the only clip from Suno wherever the playhead is; with two, the one under the playhead,
+        // the current track's first; none under it, no way to tell.
+        #expect(SunoSourceClip.pick(in: p, playhead: 0, currentTrack: nil)?.clip == p.tracks[ti].clips[0].id)
+        let t2 = p.addTrack(source: suno, name: "Suno: Old Song 2", start: 0)
+        let t2i = try #require(p.tracks.firstIndex { $0.id == t2.id })
+        #expect(SunoSourceClip.pick(in: p, playhead: 48_000, currentTrack: nil)?.clip == p.tracks[t2i].clips[0].id)
+        #expect(SunoSourceClip.pick(in: p, playhead: 200_000, currentTrack: t.id)?.clip == p.tracks[ti].clips[0].id)
+        #expect(SunoSourceClip.pick(in: p, playhead: 200_000, currentTrack: t2.id)?.clip == p.tracks[t2i].clips[0].id)
+        #expect(SunoSourceClip.pick(in: p, playhead: 48_000 * 61, currentTrack: nil) == nil)
+    }
+
     @Test("Without leave to spend download credits nothing is downloaded and both are named; keep 1 downloads one; a failed clip is named")
     func downloadsAsked() async throws {
         let dir = folder()

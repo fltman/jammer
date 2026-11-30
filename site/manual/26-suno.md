@@ -23,6 +23,10 @@ Before anything is sent, the sheet shows:
 
 When the files are there, each comes in on a track of its own from the playhead, named "Suno:" and the song's title, the second one muted so that you hear them one at a time. It is one undo step. If Suno made a song that couldn't be downloaded (Suno sometimes says "too many downloads at once"; Jämmer waits and tries again, longer each time), Jämmer names it, and it is in your Suno library.
 
+## Extending a song, or covering it
+
+Put the playhead on a clip from Suno. **Track › Extend with Suno…** continues the song from where the clip ends: write words for the continuation, or leave the field empty and Suno goes on with the song's own; tick **Instrumental (no vocals)** for none. **Track › Cover with Suno…** sings the song again in a style you write; its words are not carried over, so the cover is instrumental. Both ask like a new song, with the balance and the unknown price, and Suno makes two. An extension comes in right after the clip, a cover where the clip starts, each on a track of its own with the second muted, marked as an extension or a cover of the song. Nothing is uploaded: the song is already in your Suno library. Covering or extending audio that didn't come from Suno is not there yet.
+
 ## Importing from your Suno library
 
 **Track › Import from Suno…** lists the newest 50 finished songs in your library. Choose one and click **Send**: it is downloaded as WAV and comes in on a track of its own from the playhead. It costs no credits, but the download can use one of your download credits, so it asks like the others.

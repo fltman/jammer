@@ -356,7 +356,7 @@ final class JobRegistry {
     func startSuno(_ session: EditorSession, what: SunoMaking.What, keep: Int?, at: Frame, spendDownloads: Bool) throws -> Job {
         let service = try SunoConnection.service()
         let kind: String
-        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import" }
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover" }
         var job = Job(kind: kind, documentID: session.agentID)
         jobs[job.id] = job
         let id = job.id, rate = session.project.sampleRate, media = MediaStore.folder.appending(path: "Suno")
@@ -439,7 +439,7 @@ final class JobRegistry {
     func startSunoForSibling(what: SunoMaking.What, keep: Int?, ended: @escaping @MainActor () -> Void) throws -> Job {
         let service = try SunoConnection.service()
         let kind: String
-        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import" }
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover" }
         var job = Job(kind: kind)
         jobs[job.id] = job
         let id = job.id, media = MediaStore.folder.appending(path: "Suno")

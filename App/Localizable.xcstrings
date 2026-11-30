@@ -17060,6 +17060,42 @@
         }
       }
     },
+    "menu.suno.cover": {
+      "comment": "Track menu: a cover, in a new style, of a song Suno made (the clip under the playhead).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en cover med Suno…"
+          }
+        }
+      }
+    },
+    "menu.suno.extend": {
+      "comment": "Track menu: continue a song Suno made, from where its clip under the playhead ends.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förläng med Suno…"
+          }
+        }
+      }
+    },
     "menu.suno.import": {
       "extractionState": "manual",
       "localizations": {
@@ -22567,6 +22603,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suno-konto"
+          }
+        }
+      }
+    },
+    "op.suno_cover.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en cover med Suno"
+          }
+        }
+      }
+    },
+    "op.suno_extend.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förläng med Suno"
           }
         }
       }
@@ -34912,6 +34982,42 @@
         }
       }
     },
+    "suno.ask.cover.text": {
+      "comment": "The sheet before a cover.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say the new style. The song’s words are not carried over, so the cover is instrumental. Suno makes two; each comes in on a track of its own where the clip starts."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv den nya stilen. Låtens ord följer inte med, så covern blir instrumental. Suno gör två, och var och en kommer på ett eget spår där klippet börjar."
+          }
+        }
+      }
+    },
+    "suno.ask.cover.title": {
+      "comment": "The sheet before a cover. %@ is the song's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cover “%@” with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göra en cover av ”%@” med Suno?"
+          }
+        }
+      }
+    },
     "suno.ask.description.ax": {
       "extractionState": "manual",
       "localizations": {
@@ -34942,6 +35048,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Säg först vad Suno ska göra."
+          }
+        }
+      }
+    },
+    "suno.ask.extend.text": {
+      "comment": "The sheet before an extension. %@ is where the clip ends in the song, as a time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno continues the song from where the clip ends (%@ into it). Write words for the continuation, or leave the field empty and Suno goes on with the song’s own. Suno makes two; each comes in on a track of its own right after the clip."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno fortsätter låten där klippet slutar (%@ in i den). Skriv ord till fortsättningen, eller lämna fältet tomt så fortsätter Suno med låtens egna. Suno gör två, och var och en kommer på ett eget spår direkt efter klippet."
+          }
+        }
+      }
+    },
+    "suno.ask.extend.title": {
+      "comment": "The sheet before an extension. %@ is the song's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend “%@” with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förlänga ”%@” med Suno?"
           }
         }
       }
@@ -35010,6 +35152,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "En sömlös loop"
+          }
+        }
+      }
+    },
+    "suno.ask.noClip": {
+      "comment": "Status bar: Extend or Cover with Suno chosen with no clip from Suno to work on.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the playhead on a clip from Suno first: extending and covering work on a song Suno made."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätt först spelhuvudet på ett klipp från Suno: att förlänga och göra en cover fungerar på en låt som Suno har gjort."
           }
         }
       }
@@ -35252,6 +35412,42 @@
         }
       }
     },
+    "suno.sibling.cover": {
+      "comment": "Status bar and splash while Jämmer makes a cover with Suno for another app. %@ is the app, e.g. \"Flimmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a cover with Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en cover med Suno åt %@…"
+          }
+        }
+      }
+    },
+    "suno.sibling.extend": {
+      "comment": "Status bar and splash while Jämmer extends a song with Suno for another app. %@ is the app, e.g. \"Flimmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extending a song with Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förlänger en låt med Suno åt %@…"
+          }
+        }
+      }
+    },
     "suno.sibling.import": {
       "comment": "Status bar and splash while Jämmer brings songs from the Suno library for another app. %@ is the app, e.g. \"Flimmer\".",
       "extractionState": "manual",
@@ -35265,7 +35461,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hämtar sånger från Suno åt %@…"
+            "value": "Hämtar låtar från Suno åt %@…"
           }
         }
       }
@@ -35283,7 +35479,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gör en sång med Suno åt %@…"
+            "value": "Gör en låt med Suno åt %@…"
           }
         }
       }

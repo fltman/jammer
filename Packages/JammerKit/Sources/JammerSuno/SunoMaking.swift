@@ -11,9 +11,12 @@ public struct SunoMaking: Sendable {
         case sounds(SunoSoundRequest)
         /// Songs already in the user's library: no credits, but a download may use a download credit.
         case library([String])
+        /// A song continued from a point in it, or covered in a new style: the user's own song again, in credits.
+        case extend(SunoExtendRequest)
+        case cover(SunoCoverRequest)
 
         var kind: String {
-            switch self { case .song: "song"; case .sounds: "sound"; case .library: "library" }
+            switch self { case .song: "song"; case .sounds: "sound"; case .library: "library"; case .extend: "extension"; case .cover: "cover" }
         }
     }
 
@@ -55,6 +58,8 @@ public struct SunoMaking: Sendable {
         switch what {
         case .song(let r): ids = try await service.create(r)
         case .sounds(let r): ids = try await service.sounds(r)
+        case .extend(let r): ids = try await service.extend(r)
+        case .cover(let r): ids = try await service.cover(r)
         case .library(let list):
             guard !list.isEmpty, list.count <= 12 else { throw SunoError.badAnswer("1 to 12 library songs at a time") }
             ids = list
