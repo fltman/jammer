@@ -86,6 +86,17 @@ public enum WaveformRemap {
     /// Whether the draw has to make the columns itself (nothing to show, or a picture of another size).
     public static func computesInDraw(hasPicture: Bool, sameShape: Bool) -> Bool { !(hasPicture && sameShape) }
 
+    /// How long a picture is kept while a clip in view waits for its new file's peak index (2026-11-30: after an echo,
+    /// a limiter or a repair the lane was drawn empty for 350–380 ms, a flash on film).
+    public static let keepForPeaks: Double = 1.5
+
+    /// Whether the picture there stays, rather than columns being made now: a clip in view plays a file whose peak index
+    /// is still being built, the picture is of this size, and it hasn't been kept longer than `keepForPeaks`. The columns
+    /// come when the index does (or when the time is up, with the lane empty until then, as before).
+    public static func keepsPicture(waitingForPeaks: Bool, hasPicture: Bool, sameShape: Bool, waitedSeconds: Double) -> Bool {
+        waitingForPeaks && hasPicture && sameShape && waitedSeconds < keepForPeaks
+    }
+
     /// The new view's pixel column x shows the picture's column `offset + x · scale`: worked out in double precision
     /// (an hour's frame numbers lose frames in a Float) and handed to the shader as two numbers.
     public static func mapping(viewStart: Double, viewFramesPerColumn: Double, shownStart: Double, shownFramesPerColumn: Double) -> (offset: Float, scale: Float) {

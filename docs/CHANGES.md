@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **No empty lane after an echo, a limiter or a repair.** A step that writes a new file left its lane empty for about a third of a second (350–380 ms measured) while the new file's waveform was made, a flash on film. The waveform there now stays until the new one is ready, at most 1.5 s.
 - **The status bar says what a job is doing.** A song being made with Suno said "Repairing… 70 %": every job without words of its own borrowed the repair's. Now each says its own ("Making a song with Suno…", "Separating stems with Suno…"…), Suno's with a spinner and no percent since Suno doesn't say how far along it is, and a job of any other kind says only "Working…".
 - **Echo in the window**: **Audio › Echo…** adds the feedback echo agents and Flimmer could already ask for, with the delay, feedback, mix and a tail that rings out, remembered between uses; one undo step, the original audio untouched.
 - **Suno's own stems** (not in a release yet): **Track › Separate Stems with Suno…** has Suno split the song a clip came from into vocals and instrumental (10 credits) or 12 parts (50 credits), and puts the first take's stems on tracks of their own, all playing, with the clip's track muted; each download can use a download credit. It asks first like every Suno action, and says that Separate Stems does it on this Mac for free. For an agent, `suno_stems`. Tried against a stand-in for Suno.

@@ -192,4 +192,14 @@ struct LitWordTests {
         #expect(LitWord.index(at: ends[14] + rate / 2, starts: starts, ends: ends, lit: 14, bridge: bridge) == nil, "out in the pause")
         #expect(LitWord.index(at: starts[3], starts: starts, ends: ends, lit: 2, bridge: bridge) == 3)
     }
+
+    @Test("While a clip in view waits for its new file's peaks the picture stays, at most 1.5 s, and only a picture of this size; otherwise the columns are made as before")
+    func keepsPictureForPeaks() {
+        #expect(WaveformRemap.keepsPicture(waitingForPeaks: true, hasPicture: true, sameShape: true, waitedSeconds: 0))
+        #expect(WaveformRemap.keepsPicture(waitingForPeaks: true, hasPicture: true, sameShape: true, waitedSeconds: 1.4))
+        #expect(!WaveformRemap.keepsPicture(waitingForPeaks: true, hasPicture: true, sameShape: true, waitedSeconds: 1.5), "the time is up")
+        #expect(!WaveformRemap.keepsPicture(waitingForPeaks: false, hasPicture: true, sameShape: true, waitedSeconds: 0), "nothing to wait for")
+        #expect(!WaveformRemap.keepsPicture(waitingForPeaks: true, hasPicture: false, sameShape: true, waitedSeconds: 0), "a new document has no picture to keep")
+        #expect(!WaveformRemap.keepsPicture(waitingForPeaks: true, hasPicture: true, sameShape: false, waitedSeconds: 0), "a picture of another size")
+    }
 }

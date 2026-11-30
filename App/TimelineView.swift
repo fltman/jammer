@@ -606,6 +606,9 @@ final class WaveformMetalView: MTKView, MTKViewDelegate {
         }
     }
 
+    /// Since when the picture has been kept for a clip waiting for its peaks (WaveformRemap.keepsPicture).
+    private var peakWaitSince: Date?
+
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { needsDisplay = true }
 
     func draw(in view: MTKView) {
@@ -636,7 +639,21 @@ final class WaveformMetalView: MTKView, MTKViewDelegate {
                 shownStart = start; shownFpc = fpc; shownShape = shape
                 shownKey = needsFiles ? [] : key
             }
-            if key != shownKey, key != wantedKey {
+            // A clip in view whose new file's peaks are still being built (an echo, a limiter, a repair just bounced it):
+            // the picture there stays until they come, instead of the lane going empty for a third of a second.
+            let waiting = !needsFiles && project.tracks.contains { t in
+                t.clips.contains { c in
+                    Double(c.end) > start && Double(c.start) < start + fpc * Double(columns)
+                        && peaks[c.sourceID] == nil && session.peakProgress[c.sourceID] != nil
+                }
+            }
+            if waiting { peakWaitSince = peakWaitSince ?? Date() } else { peakWaitSince = nil }
+            let keep = WaveformRemap.keepsPicture(waitingForPeaks: waiting, hasPicture: columnBuffer != nil, sameShape: shape == shownShape,
+                                                  waitedSeconds: peakWaitSince.map { -$0.timeIntervalSinceNow } ?? 0)
+            if keep {
+                // Looked at again soon: the peaks arriving change the key, or the time runs out.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.needsDisplay = true }
+            } else if key != shownKey, key != wantedKey {
                 wantedKey = key
                 // Exact samples where the peaks are too coarse (zoomed in past a peak block), the peaks elsewhere. With
                 // more in view than that, a source without peaks waits for them rather than being read whole from disk.
