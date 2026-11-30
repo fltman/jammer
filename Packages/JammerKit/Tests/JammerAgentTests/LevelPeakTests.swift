@@ -58,6 +58,22 @@ struct LevelPeakTests {
         #expect(state.project.sources.count == 2, "nothing rendered: gains only")
     }
 
+    @Test("Riding: the ride is held where it would take Bo's click over −1 dBTP, said with how long and by how much; with limit it rides all the way and the limiter holds the mix")
+    func ride() throws {
+        let media = FileManager.default.temporaryDirectory.appending(path: "jammer-levelride-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: media) }
+        let (r, state, pool) = run(["mode": .string("dynamic"), "target": .number(-20)], media: media)
+        #expect(r.status == .done, "\(r.error ?? "")")
+        #expect((r.info["heldSeconds"] ?? 0) > 0 && (r.info["heldMaxDB"] ?? 0) > 3 && (r.info["truePeakAfter"] ?? 0) <= -0.95, "\(r.info)")
+        let measured = LoudnessMeter.measure(PlanCompiler.compile(state.project, pool: pool), 0..<state.project.length).truePeak
+        #expect(measured <= -0.9, "the mix as rendered: \(measured)")
+        let (free, freeState, freePool) = run(["mode": .string("dynamic"), "target": .number(-20), "limit": .bool(true)], media: media)
+        #expect(free.status == .done && free.info["heldSeconds"] == 0 && (free.info["reductionMaxDB"] ?? 0) > 0, "\(free.info)")
+        let limited = LoudnessMeter.measure(PlanCompiler.compile(freeState.project, pool: freePool), 0..<freeState.project.length).truePeak
+        #expect(limited <= -0.9, "limited: \(limited)")
+    }
+
     @Test("With limit: every speaker gets the gain the target asks and the limiter holds the mix at −1 dBTP, said with what it took; it needs the app")
     func limits() throws {
         let media = FileManager.default.temporaryDirectory.appending(path: "jammer-levellimit-\(UUID().uuidString)")

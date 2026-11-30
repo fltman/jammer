@@ -750,6 +750,11 @@ final class EditorSession {
                     : L10n.text("acx.match.done", L10n.number(info["rmsAfter"] ?? 0, 1), L10n.number(info["truePeakAfter"] ?? 0, 1))
                 let floor = info["noiseFloorTooHigh"] == 1 ? " " + L10n.text("acx.match.noise", L10n.number(info["noiseFloorAfter"] ?? 0, 1)) : ""
                 say(done + floor, info["noiseFloorTooHigh"] == 1 ? .warning : .success)
+            } else if op == "level_speakers", let info = r.first?.info, let n = info["speakers"], let heldSecs = info["heldSeconds"] {
+                // The ride, and whether it was held under what it wanted to keep the peaks under −1 dBTP.
+                say(heldSecs > 0 ? L10n.text("level.ride.held", String(Int(n)), L10n.number(heldSecs, 1), L10n.number(info["heldMaxDB"] ?? 0, 1))
+                                 : L10n.text("level.ride.done", String(Int(n)), L10n.number(info["spreadBeforeLU"] ?? 0, 1), L10n.number(info["spreadAfterLU"] ?? 0, 1)),
+                    heldSecs > 0 ? .warning : .success)
             } else if op == "level_speakers", let info = r.first?.info, let n = info["speakers"], info["shortMaxDB"] != nil {
                 // What the levelling did, and whether a speaker was held back to keep the peaks under −1 dBTP (clip JA-2).
                 let held = Int(info["heldByPeak"] ?? 0)

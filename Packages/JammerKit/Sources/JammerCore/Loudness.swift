@@ -253,6 +253,9 @@ struct TruePeak {
         history = Array(repeating: [Float](repeating: 0, count: taps - 1), count: channels)
     }
 
+    /// The peak since the last call, and a fresh start for the next block (the filter's history goes on).
+    mutating func takePeak() -> Float { defer { peak = 0 }; return peak }
+
     mutating func process(_ interleaved: UnsafeBufferPointer<Float>) {
         let n = interleaved.count / channels
         guard n > 0, let base = interleaved.baseAddress else { return }

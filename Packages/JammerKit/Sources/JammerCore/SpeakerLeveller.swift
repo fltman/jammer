@@ -182,6 +182,12 @@ public struct DynamicLevelReport: Sendable, Equatable {
     /// Spread of short-term loudness under speech (95th minus 10th percentile), LU.
     public var spreadBefore: Double
     public var spreadAfter: Double
+    /// How long the ride was held under what it wanted, to keep the true peak at or under the ceiling, and by at most how
+    /// many dB (the coordinator, 2026-11-30, after film clip JA-2).
+    public var heldSeconds: Double = 0
+    public var heldMaxDB: Double = 0
+    /// The highest true peak of the levelled tracks, track gain included (dBTP).
+    public var truePeakAfter: Double?
 }
 
 extension Project {
@@ -191,7 +197,9 @@ extension Project {
     /// at a speech start), segments break at pauses over 5 s, and in a pause the gain is
     /// the lower of the gains either side, so silence is never lifted. Each track with
     /// speakers is bounced into a new file over its extent; others stay as they are.
-    public func levellingSpeakersDynamically(target: Double = -18, maxGain: Double = 12, only: Set<Int>? = nil,
+    /// `ceiling` (dBTP): the ride never takes a track's true peak, its track gain included, over it; it is held under
+    /// what it wants there instead, and the report says how long and by how much. nil: the ride as it wants.
+    public func levellingSpeakersDynamically(target: Double = -18, maxGain: Double = 12, only: Set<Int>? = nil, ceiling: Double? = -1,
                                              pool: SourcePool, media: URL) throws -> (Project, DynamicLevelReport) {
         let turns = placedTurns().filter { only?.contains($0.speaker) ?? true }
         guard !turns.isEmpty else { throw LevelError.noSpeakers }
@@ -200,6 +208,8 @@ extension Project {
         let words = placedWords()
         var maxChange = 0.0
         var stBefore: [Double] = [], stAfter: [Double] = []
+        var heldBlocks = 0, heldMax = 0.0
+        var peakAfter: Double?
         try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
         for t in tracks.indices where !tracks[t].isMuted {
             let mine = turns.filter { $0.track == t }
@@ -263,6 +273,32 @@ extension Project {
                 if let v = g[b] { next = v; gain[b] = v; continue }
                 gain[b] = [before[b], next].compactMap { $0 }.min() ?? 0
             }
+            // The true peak in each block, and the gain held where it would take it over the ceiling: a block's gain
+            // reaches the samples on either side of its centre (interpolated), so each block is held to the lowest room of
+            // itself and its neighbours.
+            if let ceiling {
+                var tp = TruePeak(channels: channels, sampleRate: sampleRate)
+                var room = [Double](repeating: .infinity, count: nb)
+                raw.withUnsafeBufferPointer { all in
+                    for b in 0..<nb {
+                        let a = b * blockLen * channels, z = min(all.count, (b + 1) * blockLen * channels)
+                        guard a < z else { break }
+                        tp.process(UnsafeBufferPointer(rebasing: all[a..<z]))
+                        let pk = Double(tp.takePeak())
+                        if pk > 0 { room[b] = ceiling - tracks[t].gainDB - 20 * log10(pk) }
+                    }
+                }
+                for b in 0..<nb {
+                    let r = [room[max(0, b - 1)], room[b], room[min(nb - 1, b + 1)]].min()!
+                    if gain[b] > r {
+                        // Rounded down to the hundredth, so the rounding never takes the peak over.
+                        let held = (r * 100).rounded(.down) / 100
+                        heldMax = max(heldMax, gain[b] - held)
+                        gain[b] = held
+                        if !talkers[b].isEmpty { heldBlocks += 1 }
+                    }
+                }
+            }
             for (b, v) in gain.enumerated() where !talkers[b].isEmpty { maxChange = max(maxChange, abs(v)) }
             // Short-term after, for the report (same centred windows).
             for s in Set(mine.map(\.speaker)) {
@@ -285,6 +321,10 @@ extension Project {
                 let lin = Float(pow(10, db / 20))
                 for c in 0..<ch { out[i * ch + c] = raw[i * ch + c] * lin }
             }
+            // The levelled track's own true peak, as it will play (its track gain included).
+            var after = TruePeak(channels: channels, sampleRate: sampleRate)
+            out.withUnsafeBufferPointer { after.process($0) }
+            if after.peak > 0 { peakAfter = max(peakAfter ?? -.infinity, 20 * log10(Double(after.peak)) + tracks[t].gainDB) }
             let url = media.appending(path: "\(UUID().uuidString.prefix(8)) levelled.wav")
             // Noted as made by Jämmer: only such a file can ever be offered for removal (MediaStorage).
             MediaRegister.made(url, kind: "levelled", in: media)
@@ -305,7 +345,9 @@ extension Project {
             return ((s[Int(Double(s.count - 1) * 0.95)] - s[Int(Double(s.count - 1) * 0.10)]) * 10).rounded() / 10
         }
         return (p, DynamicLevelReport(speakers: Set(turns.map(\.speaker)).count, maxChangeDB: (maxChange * 100).rounded() / 100,
-                                      spreadBefore: spread(stBefore), spreadAfter: spread(stAfter)))
+                                      spreadBefore: spread(stBefore), spreadAfter: spread(stAfter),
+                                      heldSeconds: (Double(heldBlocks * blockLen) / sampleRate * 10).rounded() / 10,
+                                      heldMaxDB: (heldMax * 100).rounded() / 100, truePeakAfter: peakAfter.map { ($0 * 100).rounded() / 100 }))
     }
 }
 

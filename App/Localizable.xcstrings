@@ -15314,6 +15314,42 @@
         }
       }
     },
+    "level.ride.done": {
+      "comment": "Status bar after Level Speakers › Ride Each Speaker's Level. %1$@ how many speakers, %2$@ and %3$@ the spread of their short-term loudness before and after, in LU.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakers ridden (%1$@): the spread under speech from %2$@ to %3$@ LU."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talarna nivåjusterade över tid (%1$@): spridningen under tal från %2$@ till %3$@ LU."
+          }
+        }
+      }
+    },
+    "level.ride.held": {
+      "comment": "Status bar after Ride Each Speaker's Level when the ride was held back. %1$@ how many speakers, %2$@ seconds held, %3$@ the most it was held, in dB.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakers ridden (%1$@), but held back for %2$@ s (up to %3$@ dB) to keep the peaks under −1 dBTP."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talarna nivåjusterade över tid (%1$@), men hållna tillbaka i %2$@ s (upp till %3$@ dB) för att hålla topparna under −1 dBTP."
+          }
+        }
+      }
+    },
     "limit.badCeiling": {
       "comment": "Status line.",
       "extractionState": "manual",
