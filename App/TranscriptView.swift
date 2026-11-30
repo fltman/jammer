@@ -5,11 +5,6 @@ import JammerSpeech
 import Observation
 import SwiftUI
 
-extension NSAttributedString.Key {
-    /// Index into the panel's placed words.
-    static let jammerWord = NSAttributedString.Key("JammerWord")
-}
-
 /// The transcript under the timeline. It reads what plays now (a view of the edit
 /// list): selecting words selects their audio, Delete removes them, a click moves the
 /// playhead, and the word being played is lit.
@@ -137,6 +132,8 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
         textView.autoresizingMask = [.width]
         textView.isVerticallyResizable = true
         textView.textContainer?.widthTracksTextView = true
+        // A long transcript is laid out where it is looked at, not all of it after every edit.
+        textView.layoutManager?.allowsNonContiguousLayout = true
 
         empty.textColor = .secondaryLabelColor
         empty.font = .systemFont(ofSize: 12)
@@ -259,55 +256,96 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
             language.selectItem(at: i)
         }
         placed = session.project.placedWords()
-        let text = NSMutableAttributedString()
-        ranges = []
-        let normal: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: textSize), .foregroundColor: NSColor(white: 1, alpha: 0.88)]
-        let names = session.project.speakers
-        let label: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: textSize - 2, weight: .semibold), .foregroundColor: Theme.neon]
-        let italic = NSFontManager.shared.convert(NSFont.systemFont(ofSize: textSize), toHaveTrait: .italicFontMask)
+        Perf.measure("transcript.rebuild", "\(placed.count) words") { setText(p) }
+    }
+
+    /// The words as one text. The words and the spaces between them share one set of attributes, and only the
+    /// words that look different (fillers, unsure, partial) and the speakers' names have their own, so a long
+    /// transcript is a few runs and not one per word: with a run and a tooltip of its own for every word, 16 000
+    /// words took about 0.9 s of the main thread at every edit, half of it CoreText finding its way through the
+    /// runs (the performance pass, 2026-11-30). Each word's tooltip is written when it is shown
+    /// (`willDisplayToolTip`); the text carries only a mark that there is one.
+    private func setText(_ p: Project) {
+        let names = p.speakers
         let untimed = Set(p.transcripts.filter { $0.textOnly == true }.flatMap { $0.words.map(\.id) })
+        var string = "", length = 0
+        ranges = []
+        ranges.reserveCapacity(placed.count)
+        var labels: [NSRange] = [], fillers: [NSRange] = [], partial: [NSRange] = [], unsure: [NSRange] = [], tips: [NSRange] = []
         var speaker: Int?
+        var tipFrom: Int?   // where the current stretch of words with tooltips began
+        func add(_ s: String) { string += s; length += s.utf16.count }
         for (i, w) in placed.enumerated() {
             // A new speaker starts a paragraph with their name.
             if let s = w.word.speaker, s != speaker, names.indices.contains(s) {
                 speaker = s
-                text.append(NSAttributedString(string: (i > 0 ? "\n\n" : "") + names[s] + "\n", attributes: label))
+                if let from = tipFrom { tips.append(NSRange(location: from, length: length - from)); tipFrom = nil }
+                let head = (i > 0 ? "\n\n" : "") + names[s] + "\n"
+                let at = length + (i > 0 ? 2 : 0)
+                add(head)
+                labels.append(NSRange(location: at, length: names[s].utf16.count))
             } else if i > 0 {
-                text.append(NSAttributedString(string: " ", attributes: normal))
+                add(" ")
             }
-            var attrs = normal
-            attrs[.jammerWord] = i
-            if w.isPartial { attrs[.foregroundColor] = NSColor(white: 1, alpha: 0.45) }
-            let filler = Project.fillerWords.contains(w.word.text.lowercased().trimmingCharacters(in: .punctuationCharacters))
-            if filler {
-                // Filler words dimmed: Edit › Remove Filler Words takes these out.
-                attrs[.foregroundColor] = NSColor(white: 1, alpha: 0.5)
-                attrs[.font] = italic
-            }
-            let unsure = (w.word.confidence ?? 1) < 0.6
-            if unsure {
-                // Unsure words: dotted underline, so they're easy to check.
-                attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue
-                attrs[.underlineColor] = Theme.marker
-            }
-            // On hover: when the word is heard, and how sure the recogniser was (never a time it doesn't know).
-            if w.word.untimed != true, !untimed.contains(w.word.id) {
-                let at = formatTime(p.seconds(w.start))
-                var tip = w.word.confidence.map { c -> String in
-                    let percent = String(Int((c * 100).rounded()))
-                    return unsure ? L10n.text("transcript.word.unsure", at, percent) : L10n.text("transcript.word.sure", at, percent)
-                } ?? L10n.text("transcript.word.at", at)
-                if filler { tip += "\n" + L10n.text("transcript.word.filler") }
-                attrs[.toolTip] = tip
-            }
-            let start = text.length
-            text.append(NSAttributedString(string: w.word.text, attributes: attrs))
-            ranges.append(NSRange(location: start, length: text.length - start))
+            let start = length
+            add(w.word.text)
+            let r = NSRange(location: start, length: length - start)
+            ranges.append(r)
+            if w.isPartial { partial.append(r) }
+            if Project.fillerWords.contains(w.word.text.lowercased().trimmingCharacters(in: .punctuationCharacters)) { fillers.append(r) }
+            if (w.word.confidence ?? 1) < 0.6 { unsure.append(r) }
+            // On hover: when the word is heard (never a time it doesn't know), so only timed words have a tooltip.
+            let timed = w.word.untimed != true && !untimed.contains(w.word.id)
+            if timed, tipFrom == nil { tipFrom = start } else if !timed, let from = tipFrom { tips.append(NSRange(location: from, length: start - from)); tipFrom = nil }
         }
+        if let from = tipFrom { tips.append(NSRange(location: from, length: length - from)) }
+        let text = NSMutableAttributedString(string: string, attributes: [.font: NSFont.systemFont(ofSize: textSize), .foregroundColor: NSColor(white: 1, alpha: 0.88)])
+        text.beginEditing()
+        // The tooltip's text is the delegate's (`textView(_:willDisplayToolTip:forCharacterAt:)`); this marks where.
+        for r in tips { text.addAttribute(.toolTip, value: Self.tipMark, range: r) }
+        let label: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: textSize - 2, weight: .semibold), .foregroundColor: Theme.neon]
+        for r in labels { text.addAttributes(label, range: r); text.removeAttribute(.toolTip, range: r) }
+        for r in partial { text.addAttribute(.foregroundColor, value: NSColor(white: 1, alpha: 0.45), range: r) }
+        // Filler words dimmed: Edit › Remove Filler Words takes these out.
+        let italic = NSFontManager.shared.convert(NSFont.systemFont(ofSize: textSize), toHaveTrait: .italicFontMask)
+        for r in fillers { text.addAttributes([.foregroundColor: NSColor(white: 1, alpha: 0.5), .font: italic], range: r) }
+        // Unsure words: dotted underline, so they're easy to check.
+        for r in unsure {
+            text.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue | NSUnderlineStyle.patternDot.rawValue, .underlineColor: Theme.marker], range: r)
+        }
+        text.endEditing()
         updatingSelection = true
         textView.textStorage?.setAttributedString(text)
         updatingSelection = false
         litWord = nil
+    }
+
+    /// What the text carries where a word has a tooltip; the tooltip itself is written when it is shown.
+    static let tipMark = "word"
+
+    /// A word's tooltip, written when it is about to be shown: when the word is heard, and how sure the recogniser
+    /// was. Over the space after a word, that word's.
+    func textView(_ textView: NSTextView, willDisplayToolTip tooltip: String, forCharacterAt characterIndex: Int) -> String? {
+        var lo = 0, hi = ranges.count
+        while lo < hi {   // the last word that starts at or before the character
+            let mid = (lo + hi) / 2
+            if ranges[mid].location <= characterIndex { lo = mid + 1 } else { hi = mid }
+        }
+        guard lo > 0, lo - 1 < placed.count else { return nil }
+        return wordTip(placed[lo - 1])
+    }
+
+    private func wordTip(_ w: PlacedWord) -> String {
+        let at = formatTime(session.project.seconds(w.start))
+        let unsure = (w.word.confidence ?? 1) < 0.6
+        var tip = w.word.confidence.map { c -> String in
+            let percent = String(Int((c * 100).rounded()))
+            return unsure ? L10n.text("transcript.word.unsure", at, percent) : L10n.text("transcript.word.sure", at, percent)
+        } ?? L10n.text("transcript.word.at", at)
+        if Project.fillerWords.contains(w.word.text.lowercased().trimmingCharacters(in: .punctuationCharacters)) {
+            tip += "\n" + L10n.text("transcript.word.filler")
+        }
+        return tip
     }
 
     /// The word under the playhead gets a soft neon background while playing. In the short gaps between words it

@@ -68,7 +68,10 @@ elif [[ -n "$tests" ]]; then
   scripts/test.sh "${filters[@]}" > "$out/suite.out" 2>&1 || fail "the tests for the change: $(grep -c '✘ Test' "$out/suite.out") failing"
 fi
 if [[ -f "$out/suite.out" ]]; then [[ "$(grep -c '✘' "$out/suite.out")" == 0 ]] || fail "the test suite printed a failure"; fi
-(cd "$tools/../site" && node build.mjs --strict) > "$out/site.out" 2>&1 || fail "the strict site build"
+# Into a folder of its own, removed after: two apps' gates building into the same site/dist made each other fail.
+site_out="$(mktemp -d)"
+(cd "$tools/../site" && node build.mjs --strict --out "$site_out/site") > "$out/site.out" 2>&1 || { rm -rf "$site_out"; fail "the strict site build"; }
+rm -rf "$site_out"
 count=0; [[ -f "$out/suite.out" ]] && count=$(grep -E 'Test run with' "$out/suite.out" | awk '{t+=$5} END {print t+0}')
 what="$count tests"; [[ "$scope" == targeted ]] && { what="targeted: $count tests"; (( app )) && what="$what, the app built"; }
 echo "precommit: green ($what)"

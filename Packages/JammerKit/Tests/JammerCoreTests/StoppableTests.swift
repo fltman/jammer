@@ -10,7 +10,7 @@ final class Begun: @unchecked Sendable {
     var yes: Bool { lock.lock(); defer { lock.unlock() }; return flag }
 }
 
-@Suite("Stopping work that runs detached")
+@Suite("Stopping work that runs detached", .timeLimit(.minutes(1)))
 struct StoppableTests {
     /// Steps of 10 ms until `stopped` says so, or `limit` steps.
     static func steps(limit: Int, _ stopped: () -> Bool) -> Int {
@@ -42,7 +42,7 @@ struct StoppableTests {
     }
 }
 
-@Suite("Edit › Stop Job: what it stops")
+@Suite("Edit › Stop Job: what it stops", .timeLimit(.minutes(1)))
 struct StopChoiceTests {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -65,7 +65,7 @@ struct StopChoiceTests {
     }
 }
 
-@Suite("Peaks built in turn, stoppable, and a cache never trusted further than it holds together")
+@Suite("Peaks built in turn, stoppable, and a cache never trusted further than it holds together", .timeLimit(.minutes(1)))
 struct PeakWorkTests {
     func folder() throws -> URL {
         let d = FileManager.default.temporaryDirectory.appending(path: "jammer-peaks-\(UUID().uuidString)")

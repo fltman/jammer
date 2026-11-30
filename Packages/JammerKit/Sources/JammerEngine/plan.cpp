@@ -26,6 +26,46 @@ inline float fade_gain(const Clip &c, int64_t p) {
 
 } // namespace
 
+size_t Plan::firstLive(int64_t at) const {
+    // The first clip whose running end is past `at`; those before it have all ended.
+    return size_t(std::upper_bound(clipEndsSoFar.begin(), clipEndsSoFar.end(), at) - clipEndsSoFar.begin());
+}
+
+const float *Renderer::samples(const Plan &plan, int32_t index, int64_t frame, int64_t n, int64_t &got) {
+    const std::shared_ptr<Source> &src = plan.sources[size_t(index)];
+    const int64_t sc = src->channels;
+    got = 0;
+    if (n <= 0 || frame < 0 || frame >= src->frames) return scratch_.data();
+    if (!src->memory.empty()) {   // already floats in memory: read in place
+        got = std::min(n, src->frames - frame);
+        return src->memory.data() + frame * sc;
+    }
+    if (n > kReadAhead) {   // more than the read-ahead holds: straight from the file
+        scratch_.resize(size_t(n * sc));
+        got = src->read(frame, n, scratch_.data());
+        return scratch_.data();
+    }
+    size_t k = 0;
+    while (k < readAhead_.size() && readAhead_[k].source.get() != src.get()) ++k;
+    if (k == readAhead_.size()) {
+        // A renderer that lives long (the playing one) meets new plans' sources; it keeps a few dozen at most.
+        if (readAhead_.size() >= 64) readAhead_.clear(), k = 0;
+        readAhead_.push_back(ReadAhead{src, 0, 0, {}});
+    }
+    ReadAhead &r = readAhead_[k];
+    const int64_t have = r.start + r.frames;
+    if (frame < r.start || frame + n > have) {
+        // Not all of it read yet (or a jump): read on from `frame`, unless what is there already reaches the end.
+        if (!(frame >= r.start && frame < have && have >= src->frames)) {
+            r.data.resize(size_t(kReadAhead * sc));
+            r.start = frame;
+            r.frames = src->read(frame, kReadAhead, r.data.data());
+        }
+    }
+    got = std::max<int64_t>(0, std::min(n, r.start + r.frames - frame));
+    return r.data.data() + (frame - r.start) * sc;
+}
+
 void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t start, int64_t frames, float *out) {
     const int64_t end = start + frames;
     const Source &src = *plan.sources[size_t(c.source)];
@@ -33,8 +73,8 @@ void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t
     const int64_t b = std::min(end, c.end());
     const int64_t n = b - a;
     const int32_t sc = src.channels;
-    scratch_.resize(size_t(n * sc));
-    const int64_t got = src.read(c.sourceStart + (a - c.start), n, scratch_.data());
+    int64_t got = 0;
+    const float *read = samples(plan, c.source, c.sourceStart + (a - c.start), n, got);
     const float base = c.gain * trackGain;
     const bool fades = c.fadeIn > 0 || c.fadeOut > 0;
     if (const Placement *pl = plan.sourcePlacement[size_t(c.source)].get(); pl && sc <= 2) {
@@ -62,7 +102,7 @@ void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t
                 const float gn = fades ? base * fade_gain(c, a - c.start + i) : base;
                 const float u = float(t + j - g) / float(Chain::kQuantum);
                 float *o = out + (a - start + i) * channels_;
-                const float *s = scratch_.data() + i * sc;
+                const float *s = read + i * sc;
                 for (int32_t k = 0; k < sc; ++k) {
                     const float sk = s[k] * gn;
                     for (int32_t ch = 0; ch < dc; ++ch) {
@@ -108,7 +148,7 @@ void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t
                 else if (kink) { const float v = (u - uk) / (1 - uk); l0 = 0; l1 = v; l2 = 1 - v; }
                 else { l0 = 1 - u; l1 = u; l2 = 0; }
                 float *o = out + (a - start + i) * channels_;
-                const float *s = scratch_.data() + i * sc;
+                const float *s = read + i * sc;
                 for (int32_t k = 0; k < sc; ++k) {
                     const float sk = s[k] * gn;
                     if (sk == 0.0f) continue;
@@ -126,7 +166,7 @@ void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t
         for (int64_t i = 0; i < got; ++i) {
             const float g = fades ? base * fade_gain(c, a - c.start + i) : base;
             float *o = out + (a - start + i) * channels_;
-            const float *s = scratch_.data() + i * sc;
+            const float *s = read + i * sc;
             for (int32_t k = 0; k < sc; ++k) {
                 const float sk = s[k] * g;
                 const float *row = m.data() + size_t(k) * size_t(channels_);
@@ -135,10 +175,22 @@ void Renderer::mixClip(const Plan &plan, const Clip &c, float trackGain, int64_t
         }
         return;
     }
+    if (!fades && sc == 1 && channels_ == 2) {
+        // The most common case (a mono voice in a stereo document, no fade here), as the loop below does it.
+        float *o = out + (a - start) * 2;
+        for (int64_t i = 0; i < got; ++i) { o[2 * i] += read[i] * base; o[2 * i + 1] += read[i] * base; }
+        return;
+    }
+    if (!fades && sc == channels_) {
+        // Channel for channel, no fade here: one run of samples.
+        float *o = out + (a - start) * channels_;
+        for (int64_t i = 0; i < got * sc; ++i) o[i] += read[i] * base;
+        return;
+    }
     for (int64_t i = 0; i < got; ++i) {
         const float g = fades ? base * fade_gain(c, a - c.start + i) : base;
         float *o = out + (a - start + i) * channels_;
-        const float *s = scratch_.data() + i * sc;
+        const float *s = read + i * sc;
         for (int32_t ch = 0; ch < channels_; ++ch) {
             if (sc == 1) o[ch] += s[0] * g;
             else if (ch < sc) o[ch] += s[ch] * g;
@@ -158,7 +210,8 @@ void Renderer::render(const Plan &plan, int64_t start, int64_t frames, float *ou
 void Renderer::renderTrack(const Plan &plan, int32_t track, int64_t start, int64_t frames, float *out) {
     std::memset(out, 0, size_t(frames * channels_) * sizeof(float));
     const int64_t end = start + frames;
-    for (const Clip &c : plan.clips) {
+    for (size_t i = plan.firstLive(start); i < plan.clips.size(); ++i) {
+        const Clip &c = plan.clips[i];
         if (c.start >= end) break;
         if (c.track != track || c.end() <= start) continue;
         mixClip(plan, c, 1.0f, start, frames, out);
@@ -601,7 +654,12 @@ void jm_plan_finalize(jm_plan *plan) {
     if (p.finalized) return;
     std::stable_sort(p.clips.begin(), p.clips.end(), [](const Clip &a, const Clip &b) { return a.start < b.start; });
     p.length = 0;
-    for (const Clip &c : p.clips) p.length = std::max(p.length, c.end());
+    p.clipEndsSoFar.clear();
+    p.clipEndsSoFar.reserve(p.clips.size());
+    for (const Clip &c : p.clips) {
+        p.length = std::max(p.length, c.end());
+        p.clipEndsSoFar.push_back(p.length);
+    }
     // The buses, each before every bus it feeds, through its output or a send. A bus caught in a loop
     // (the document model refuses those; this is the engine not trusting it) loses the route that closes it.
     const size_t nb = p.buses.size();

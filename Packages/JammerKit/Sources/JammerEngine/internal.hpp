@@ -377,6 +377,12 @@ struct Plan {
     /// Automation of the master's level: after its plugins, with its gain, before the limiter.
     Curve masterCurve;
     std::vector<Clip> clips; // sorted by start once finalized
+    /// clipEndsSoFar[i]: the latest end among clips[0...i] (made when finalized). A render goes through the clips
+    /// block by block; the clips before `firstLive(at)` have all ended by `at`, so it starts there instead of at the
+    /// first clip (after Remove Fillers a two-hour document has thousands, and every 512-frame block walked them).
+    std::vector<int64_t> clipEndsSoFar;
+    /// The first clip that may still sound at `at`: every clip before it ends at or before `at`.
+    size_t firstLive(int64_t at) const;
     int64_t length = 0;
     bool finalized = false;
     /// Which plan this is among all that have been made: what a live trim is tied to.
@@ -475,6 +481,19 @@ public:
 private:
     int32_t channels_;
     std::vector<float> scratch_;
+    /// What was read of each source ahead of where a render is (kReadAhead frames at a time), so that rendering
+    /// 512 frames at a time doesn't read and decode each source in 512-frame pieces (the performance pass,
+    /// 2026-11-30: a two-hour document made millions of 1–2 KB reads). Held by the source itself, so a source
+    /// that a new plan no longer has can't be mistaken for another; the same samples as reading them directly.
+    struct ReadAhead {
+        std::shared_ptr<const Source> source;
+        int64_t start = 0, frames = 0;
+        std::vector<float> data;
+    };
+    std::vector<ReadAhead> readAhead_;
+    static constexpr int64_t kReadAhead = 16384;
+    /// `n` frames of the plan's source `index` from `frame`, interleaved; `got` says how many there are.
+    const float *samples(const Plan &plan, int32_t index, int64_t frame, int64_t n, int64_t &got);
 
 public:
     /// The engine's live trims, for the renderer that plays; null for every other render (an export, a

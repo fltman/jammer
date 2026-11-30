@@ -422,7 +422,8 @@ void Graph::produce(const Plan &plan, Renderer &renderer) {
         const int64_t end = cursor_ + q;
         LiveMeters *meters = renderer.meters;
         if (meters) std::fill(plainPeak_.begin(), plainPeak_.end(), 0.0f);
-        for (const Clip &c : plan.clips) {
+        for (size_t ci = plan.firstLive(cursor_); ci < plan.clips.size(); ++ci) {
+            const Clip &c = plan.clips[ci];
             if (c.start >= end) break;
             if (c.end() <= cursor_) continue;
             const Track &track = plan.tracks[size_t(c.track)];

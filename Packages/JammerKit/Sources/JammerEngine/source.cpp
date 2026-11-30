@@ -93,7 +93,26 @@ int64_t Source::read(int64_t frame, int64_t count, float *out) const {
         const int64_t gotFrames = got / frameBytes;
         float *dst = out + done * channels;
         const uint8_t *src = raw.data();
-        for (int64_t i = 0; i < gotFrames * channels; ++i, src += bps) dst[i] = decode(src, format, bigEndian);
+        const int64_t count = gotFrames * channels;
+        if (format == JM_PCM_I16 && !bigEndian) {
+            // The common case, in a loop of its own (the switch in `decode` for every sample was a fifth of
+            // reading): the same arithmetic as `decode`, so the same floats.
+            for (int64_t i = 0; i < count; ++i) {
+                const int16_t v = int16_t(src[2 * i] | (src[2 * i + 1] << 8));
+                dst[i] = float(v) * (1.0f / 32768.0f);
+            }
+        } else if (format == JM_PCM_I24 && !bigEndian) {
+            for (int64_t i = 0; i < count; ++i) {
+                const uint8_t *p = src + 3 * i;
+                const int32_t v = (int32_t(p[2]) << 24) | (int32_t(p[1]) << 16) | (int32_t(p[0]) << 8);
+                dst[i] = float(v >> 8) * (1.0f / 8388608.0f);
+            }
+        } else if (format == JM_PCM_F32 && !bigEndian) {
+            static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "a little-endian float is copied as it is");
+            std::memcpy(dst, src, size_t(count) * sizeof(float));   // little-endian floats, as this Mac keeps them
+        } else {
+            for (int64_t i = 0; i < count; ++i, src += bps) dst[i] = decode(src, format, bigEndian);
+        }
         done += gotFrames;
         if (gotFrames < n) break;
     }

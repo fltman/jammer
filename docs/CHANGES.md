@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **Long documents are faster** (docs/PERFORMANCE.md, a two-hour podcast on four tracks): Measure Loudness and Normalize take 3.3 s instead of 7–8 s, Remove Fillers 0.16 s instead of 0.53 s and its undo 0.08 s instead of 0.93 s, and the window no longer stops for most of a second after each edit while the transcript is built again. The renderer reads ahead instead of 512 frames at a time, skips the clips that have ended, and renders the next block while the last one is measured or written; no sample changes.
 - **Set Tempo's fields step with the arrow keys too** (1 BPM, one beat per bar; ⇧ ten), and the Echo sheet keeps each unit right after its field, with the fields by their labels.
 - **The texts that point to a menu name the menu it is in**: after the Audio menu was split, a dozen messages still sent you to Audio for Find Speakers, Plugins, Mixer, Clone Voice, Layout and Center Head; and the Swedish peaks warning named the menu in English. A test now reads every "Menu › Item" in both languages against the menus.
 - The Echo sheet shows its default delay with your decimal mark (0,3 in Swedish).

@@ -182,15 +182,101 @@ public final class RenderPlan: @unchecked Sendable {
     /// The delay added to a track's (or a bus's) own way out so that it lines up with the longest path it meets.
     public func compensation(bus: Bool, index: Int) -> Int64 { jm_plan_compensation(pointer, bus, Int32(index)) }
 
+    ///
+    /// More than one block: the next block is rendered on another thread while `body` has this one (the performance
+    /// pass, 2026-11-30: measuring a two-hour document's loudness rendered and measured by turns on one core). The
+    /// blocks are rendered one after the other, in order, by one thread, so the samples are the same; when `body`
+    /// throws, the block being rendered is finished and dropped before this returns.
     public func render(_ range: Range<Frame>, blockFrames: Int = 65_536, _ body: (UnsafeBufferPointer<Float>) throws -> Void) rethrows {
-        var buffer = [Float](repeating: 0, count: blockFrames * channels)
-        var at = range.lowerBound
-        while at < range.upperBound {
-            let n = Int(min(Frame(blockFrames), range.upperBound - at))
-            buffer.withUnsafeMutableBufferPointer { b in _ = jm_render(pointer, at, Int64(n), b.baseAddress!) }
+        let size = blockFrames * channels
+        guard range.count > blockFrames else {
+            var buffer = [Float](repeating: 0, count: size)
+            let n = Int(range.count)
+            guard n > 0 else { return }
+            buffer.withUnsafeMutableBufferPointer { b in _ = jm_render(pointer, range.lowerBound, Int64(n), b.baseAddress!) }
             try buffer.withUnsafeBufferPointer { try body(UnsafeBufferPointer(rebasing: $0[0..<(n * channels)])) }
-            at += Frame(n)
+            return
         }
+        let ahead = RenderAhead(plan: self, range: range, blockFrames: blockFrames, size: size)
+        ahead.start()
+        defer { ahead.finish() }
+        var k = 0
+        while let n = ahead.next(k) {
+            try body(UnsafeBufferPointer(start: ahead.buffers[k], count: n * channels))
+            ahead.done(k)
+            k ^= 1
+        }
+    }
+}
+
+/// Two buffers between the thread that renders and the one that uses the blocks: the renderer fills one while the
+/// other is used. Each buffer is handed over by its own pair of semaphores, so a block is read only after it was
+/// written, and written again only after it was used.
+private final class RenderAhead: @unchecked Sendable {
+    let plan: RenderPlan, range: Range<Frame>, blockFrames: Int
+    let buffers: [UnsafeMutablePointer<Float>]
+    /// Each buffer's frame count: written by the renderer before `filled`, read after it (not a Swift array, which two
+    /// threads may not touch at once even at different places).
+    private let frames = UnsafeMutablePointer<Int>.allocate(capacity: 2)
+    // Made at 0 and signalled, so that none is let go of below the value it was made with (libdispatch's rule).
+    private let filled = [DispatchSemaphore(value: 0), DispatchSemaphore(value: 0)]
+    private let free = [DispatchSemaphore(value: 0), DispatchSemaphore(value: 0)]
+    private let stopped = NSLock()
+    private var stop = false
+    /// Signalled once when the rendering thread has ended.
+    private let ended = DispatchSemaphore(value: 0)
+
+    init(plan: RenderPlan, range: Range<Frame>, blockFrames: Int, size: Int) {
+        self.plan = plan
+        self.range = range
+        self.blockFrames = blockFrames
+        buffers = [.allocate(capacity: size), .allocate(capacity: size)]
+        frames.initialize(repeating: 0, count: 2)
+        free.forEach { $0.signal() }
+    }
+    deinit { buffers.forEach { $0.deallocate() }; frames.deallocate() }
+
+    private var isStopped: Bool { stopped.withLock { stop } }
+
+    /// A thread of its own, not a dispatch queue: the caller waits for each block, and a queue's work can wait for a
+    /// thread that never comes while every thread is busy waiting (the whole test suite hung that way, 2026-11-30:
+    /// ten renders waited on blocks that were never rendered).
+    func start() {
+        let thread = Thread { [self] in
+            defer { ended.signal() }
+            var at = range.lowerBound, k = 0
+            while at < range.upperBound {
+                free[k].wait()
+                if isStopped { return }
+                let n = Int(min(Frame(blockFrames), range.upperBound - at))
+                _ = jm_render(plan.pointer, at, Int64(n), buffers[k])
+                frames[k] = n
+                filled[k].signal()
+                at += Frame(n)
+                k ^= 1
+            }
+        }
+        thread.qualityOfService = Thread.current.qualityOfService
+        thread.name = "Jammer render ahead"
+        thread.start()
+    }
+
+    /// The next block's frame count, once it is rendered; nil after the last.
+    private var handed: Frame = 0
+    func next(_ k: Int) -> Int? {
+        guard range.lowerBound + handed < range.upperBound else { return nil }
+        filled[k].wait()
+        handed += Frame(frames[k])
+        return frames[k]
+    }
+
+    func done(_ k: Int) { free[k].signal() }
+
+    /// Stops the renderer (if `body` stopped early) and waits for it, so that nothing renders after `render` returns.
+    func finish() {
+        stopped.withLock { stop = true }
+        free.forEach { $0.signal() }
+        ended.wait()
     }
 }
 

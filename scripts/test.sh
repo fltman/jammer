@@ -17,7 +17,40 @@ JAMMER_NETGUARD_LOG="${TMPDIR:-/tmp}/jammer-netguard.$$.log"
 export JAMMER_NETGUARD_LOG
 rm -f "$JAMMER_NETGUARD_LOG"
 status=0
-swift test "$@" || status=$?
+# A watchdog (2026-11-30: the whole suite hung for two hours on renders that waited on each other, holding the
+# build lock for every app in the series; a suite's .timeLimit can't end a test blocked on a semaphore). After
+# JAMMER_TEST_LIMIT seconds (20 minutes) the run and everything it started are stopped, and the tests that started
+# and never ended are named. The tests run behind a pseudo-terminal (script) so that their lines reach the log as
+# they are printed (into a file they were buffered, and the end was lost when the run was stopped); the log is
+# printed when the run is over.
+limit="${JAMMER_TEST_LIMIT:-1200}"
+log="${TMPDIR:-/tmp}/jammer-test.$$.log"
+: > "$log"
+NO_COLOR=1 TERM=dumb script -q "$log" swift test "$@" > /dev/null 2>&1 &
+test_pid=$!
+tree() { for c in $(pgrep -P "$1"); do tree "$c"; done; echo "$1"; }
+( sleep "$limit"
+  if kill -0 "$test_pid" 2>/dev/null; then
+    : > "$log.stopped"
+    pids=$(tree "$test_pid")
+    kill -TERM $pids; sleep 5; kill -KILL $pids
+  fi ) 2>/dev/null &
+dog=$!
+wait "$test_pid" || status=$?
+# The watchdog put away without the shell's "Terminated" line.
+exec 3>&2 2>/dev/null
+pkill -P "$dog" || true; kill "$dog" || true; wait "$dog" || true
+exec 2>&3 3>&-
+tr -d '\r' < "$log"
+if [ -f "$log.stopped" ]; then
+  echo "✘ test.sh: the tests ran over ${limit} s and were stopped. Started and never ended:" >&2
+  tr -d '\r' < "$log" | awk '
+    /◇ Test "/ { s = $0; sub(/^.*◇ Test "/, "", s); sub(/" started\.$/, "", s); open[s] = 1 }
+    /[✔✘] Test "/ { s = $0; sub(/^.*[✔✘] Test "/, "", s); sub(/" (passed|failed).*$/, "", s); delete open[s] }
+    END { for (s in open) print "  " s }' >&2
+  status=1
+fi
+rm -f "$log" "$log.stopped"
 if [ -s "$JAMMER_NETGUARD_LOG" ]; then
   echo "test.sh: tests asked for addresses that are not this Mac (refused by the guard):" >&2
   sort "$JAMMER_NETGUARD_LOG" | uniq -c >&2
