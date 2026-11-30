@@ -280,7 +280,7 @@ struct HostTests {
 }
 
 /// The same effect, in a helper process of its own.
-@Suite("A plugin in its own process")
+@Suite("A plugin in its own process", .timeLimit(.minutes(2)))
 struct HostProcessTests {
     static var helper: URL { Bundle(for: Anchor.self).bundleURL.deletingLastPathComponent().appending(path: "jammer-plugin-host") }
     final class Anchor {}
@@ -376,7 +376,7 @@ struct HostProcessTests {
     }
 
     @Test("A plugin that hangs in the middle is given up on at the time limit and killed; the sound goes on")
-    func hangs() throws {
+    func hangs() async throws {
         let dir = try folder()
         defer { try? FileManager.default.removeItem(at: dir) }
         let p = try start(try TestEffect.build("Stuck", defines: ["HANG_AT_BLOCK=3"], in: dir), timeout: 1)
@@ -386,7 +386,8 @@ struct HostProcessTests {
         let took = Date().timeIntervalSince(t0)
         #expect(processed == [true, true] + [Bool](repeating: false, count: 14) && p.died == .hung && took >= 1 && took < 10, "\(took) s")
         #expect(Array(out[0][1_024...]) == Array(ramp[1_024...]))
-        usleep(300_000)
+        // Gone once it has died: waited for, not slept on (the test's limit ends a wait for a helper that never dies).
+        while kill(pid, 0) == 0 { try await Task.sleep(for: .milliseconds(20)) }
         #expect(kill(pid, 0) != 0, "the helper is still running")
     }
 
@@ -449,12 +450,12 @@ struct HostProcessTests {
 }
 
 /// A helper must never be left behind.
-@Suite("Helpers don't outlive what started them")
+@Suite("Helpers don't outlive what started them", .timeLimit(.minutes(2)))
 struct OrphanTests {
     func alive(_ pid: Int32) -> Bool { kill(pid, 0) == 0 }
 
     @Test("When the process that started a helper is killed, the helper ends by itself, also with its input still open")
-    func parentKilled() throws {
+    func parentKilled() async throws {
         // A stand-in for the app: a shell that starts the helper and then just sits there. The test
         // holds the helper's input open, so the only thing that can end the helper is the watcher.
         let app = Process(), input = Pipe(), output = Pipe()
@@ -470,14 +471,14 @@ struct OrphanTests {
         #expect(alive(helper) && alive(app.processIdentifier))
         kill(app.processIdentifier, SIGKILL)
         app.waitUntilExit()
-        var waited = 0.0
-        while alive(helper), waited < 5 { usleep(100_000); waited += 0.1 }
-        #expect(!alive(helper), "the helper is still running \(waited) s after its parent was killed")
+        let t0 = Date()
+        while alive(helper) { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(!alive(helper), "the helper is still running \(Date().timeIntervalSince(t0)) s after its parent was killed")
         _ = input   // kept open until here on purpose
     }
 
     @Test("Letting go of the plugin object ends its helper")
-    func released() throws {
+    func released() async throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "jammer-hostp-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -490,7 +491,7 @@ struct OrphanTests {
             // Also when it is held by an engine unit: the unit's release lets it go.
             _ = PluginHostUnit(hosts[0])
         }
-        usleep(500_000)
+        while pids.contains(where: alive) { try await Task.sleep(for: .milliseconds(20)) }
         #expect(pids.allSatisfy { !alive($0) })
     }
 }
@@ -576,7 +577,7 @@ struct ChainTests {
 }
 
 /// The whole way: scanned, listed, put on a track by a step, changed, rendered, saved.
-@Suite("VST 3 and CLAP plugins on tracks", .serialized)
+@Suite("VST 3 and CLAP plugins on tracks", .serialized, .timeLimit(.minutes(2)))
 struct HostedPluginTests {
     static let probe = Bundle(for: HostProcessTests.Anchor.self).bundleURL.deletingLastPathComponent().appending(path: "jammer-plugin-probe")
     let id = "clap:com.brattoo.test.fx"
@@ -621,7 +622,7 @@ struct HostedPluginTests {
     }
 
     @Test("Scanned, listed, put on a track by a step, changed, rendered, and the settings survive saving")
-    func onATrack() throws {
+    func onATrack() async throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "jammer-hostp-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         _ = try install(dir)
@@ -652,8 +653,8 @@ struct HostedPluginTests {
         #expect(PlanCompiler.mixBlocking(s.project, pool: s.pool!).render(from: 0, frames: 1_000) == Array(x[0..<2_000]))
         #expect(run(&s, "remove_insert", ["track": .string(track), "insert": .string("Delay Gain")]).status == .done && s.project.tracks[0].inserts.isEmpty)
         #expect(run(&s, "add_insert", ["track": .string(track), "plugin": .string("clap:not.installed")]).reason == "plugin_not_found")
-        // Nothing is left running when the plans are gone.
-        usleep(400_000)
+        // Nothing is left running when the plans are gone (waited for; the suite's limit ends a wait that never does).
+        while HostedPlugins.runningCount != 0 { try await Task.sleep(for: .milliseconds(20)) }
         #expect(HostedPlugins.runningCount == 0)
     }
 

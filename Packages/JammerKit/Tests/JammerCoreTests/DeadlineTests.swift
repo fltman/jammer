@@ -4,7 +4,7 @@ import Testing
 
 /// The first of a piece of work and a time limit (the-apps COMFORT.md 7b3c2e1): answered at the limit even when the
 /// work goes on and doesn't stop when cancelled, and once only.
-@Suite("Deadline: the first of the work and the limit, answered once")
+@Suite("Deadline: the first of the work and the limit, answered once", .timeLimit(.minutes(1)))
 struct DeadlineTests {
     /// Work that ignores cancellation and finishes only when released.
     final class Held: @unchecked Sendable {
@@ -31,7 +31,8 @@ struct DeadlineTests {
         #expect(answer == nil)
         #expect(!held.finished, "the answer came while the work was still held")
         held.release()
-        try await Task.sleep(for: .milliseconds(100))
+        // Waited for, not slept on: the work ends once it is released (the suite's limit ends a wait that never does).
+        while !held.finished { try await Task.sleep(for: .milliseconds(2)) }
         #expect(held.finished, "and ends later without a second answer (a second resume would trap)")
     }
 

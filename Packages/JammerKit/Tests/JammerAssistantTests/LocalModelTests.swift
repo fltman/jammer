@@ -179,14 +179,16 @@ final class HoldingServer: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 }
 
-@Suite("A local model stopped from the panel")
+@Suite("A local model stopped from the panel", .timeLimit(.minutes(1)))
 struct LocalModelStopTests {
     @Test("Stopped while the local server is still thinking: the planner ends with a stop, not \"didn't answer (cancelled)\"")
-    func stoppedIsAStop() async {
+    func stoppedIsAStop() async throws {
         let planner = LocalServerPlanner(endpoint: URL(string: "http://127.0.0.1:8080/v1")!, model: "x", session: HoldingServer.session)
         let (c, _) = ModelServices.LocalModelTests().context()
         let task = Task { try await planner.plan(goal: "make it louder", context: c, history: [], actions: []) }
-        for _ in 0..<200 where !HoldingServer.arrived { try? await Task.sleep(for: .milliseconds(10)) }
+        // The request has reached the server (it is "thinking"): then stop. A wait for that, not for a time; the suite's
+        // limit ends it if the request never comes.
+        while !HoldingServer.arrived { try await Task.sleep(for: .milliseconds(2)) }
         task.cancel()
         switch await task.result {
         case .failure(let e): #expect(e is CancellationError, "\(e)")

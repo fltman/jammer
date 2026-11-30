@@ -88,8 +88,8 @@ struct CaptureTests {
         #expect(jm_capture_create(2, 0, [], [], rate, 1) == nil)
     }
 
-    @Test("At the disk's reserve the recording stops by itself, and the file holds what was written, readable")
-    func diskFull() throws {
+    @Test("At the disk's reserve the recording stops by itself, and the file holds what was written, readable", .timeLimit(.minutes(1)))
+    func diskFull() async throws {
         let dir = try folder(); defer { try? FileManager.default.removeItem(at: dir) }
         let c = jm_capture_create(2, 1, [0], [1], rate, 4)!
         defer { jm_capture_release(c) }
@@ -101,7 +101,8 @@ struct CaptureTests {
         w.endedByItself = { if $0 == .diskFull { _ = ended.next() } }
         _ = feed(c, blocks: 20)
         w.start()
-        Thread.sleep(forTimeInterval: 0.5)
+        // Until it has ended by itself (an event, not a time; the test's limit ends a wait for one that never comes).
+        while ended.value == 0 { try await Task.sleep(for: .milliseconds(5)) }
         let r = w.stop()
         #expect(r.ending == .diskFull && ended.value == 1)
         #expect(try AudioFileReader.info(at: dir.appending(path: "a.wav")).frames == r.frames[0] && r.frames[0] == 10_240)
@@ -135,10 +136,10 @@ final class Counter: @unchecked Sendable {
 }
 
 /// The recorder with the test input (`-testInput`, Debug only): a whole arm, record and stop with no device at all.
-@Suite("Recording with the test input", .serialized)
+@Suite("Recording with the test input", .serialized, .timeLimit(.minutes(1)))
 struct RecorderTests {
     @Test("Armed with the sine test input the meters move, a take is written, and the device is never asked for (no microphone question)")
-    func sineNeverAsksTheDevice() throws {
+    func sineNeverAsksTheDevice() async throws {
         let before = Recorder.deviceRequests
         let dir = FileManager.default.temporaryDirectory.appending(path: "jammer-rec-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -146,10 +147,14 @@ struct RecorderTests {
         let a = UUID(), b = UUID()
         let r = Recorder(source: .sine, deviceChannels: 2, sampleRate: 48_000)
         try r.arm([.init(track: a, first: 0, channels: 1), .init(track: b, first: 0, channels: 2)])
-        Thread.sleep(forTimeInterval: 0.2)
-        #expect(abs(r.peak(a) - 0.25) < 0.01, "the input meter sees the sine before recording")
+        // What the test input has made, waited for rather than slept on (the coordinator, 2026-11-30: a loaded Mac makes
+        // less of it in a given time). The suite's limit ends a wait for what never comes.
+        // The meter is read once per look (a read takes the peak since the last one).
+        var seen = r.peak(a)
+        while abs(seen - 0.25) >= 0.01 { try await Task.sleep(for: .milliseconds(5)); seen = r.peak(a) }
+        #expect(abs(seen - 0.25) < 0.01, "the input meter sees the sine before recording")
         try r.record(into: dir, name: { $0 == a ? "a.wav" : "b.wav" }, freeSpace: { .max }) { _ in }
-        Thread.sleep(forTimeInterval: 0.5)
+        while r.recordedFrames < 12_500 { try await Task.sleep(for: .milliseconds(5)) }
         let (takes, ending) = try #require(r.stopRecording())
         r.disarm()
         #expect(ending == .stopped && takes.count == 2 && takes.allSatisfy { $0.dropped == 0 && $0.frames > 12_000 })
@@ -159,7 +164,7 @@ struct RecorderTests {
     }
 
     @Test("Two recordings without disarming: each counts its frames from its own start (a punch's end is found in each)")
-    func secondRecordingCountsFromItsStart() throws {
+    func secondRecordingCountsFromItsStart() async throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "jammer-rec-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -168,17 +173,17 @@ struct RecorderTests {
         try r.arm([.init(track: t, first: 0, channels: 1)])
         defer { r.disarm() }
         try r.record(into: dir, name: { _ in "one.wav" }, freeSpace: { .max }) { _ in }
-        Thread.sleep(forTimeInterval: 0.4)
+        while r.recordedFrames < 14_500 { try await Task.sleep(for: .milliseconds(5)) }
         let first = try #require(r.stopRecording()).takes[0].frames
         try r.record(into: dir, name: { _ in "two.wav" }, freeSpace: { .max }) { _ in }
         #expect(r.recordedFrames < 4_800, "the second starts from nothing, not from where the first ended")
-        Thread.sleep(forTimeInterval: 0.2)
+        while r.recordedFrames <= 4_800 { try await Task.sleep(for: .milliseconds(5)) }
         let second = try #require(r.stopRecording()).takes[0].frames
         #expect(first > 14_000 && second > 4_800 && second < first)
     }
 
     @Test("The silence test input: a take of digital silence, and still no device")
-    func silence() throws {
+    func silence() async throws {
         let before = Recorder.deviceRequests
         let dir = FileManager.default.temporaryDirectory.appending(path: "jammer-rec-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -187,7 +192,7 @@ struct RecorderTests {
         let r = Recorder(source: .silence, deviceChannels: 1, sampleRate: 48_000)
         try r.arm([.init(track: t, first: 0, channels: 1)])
         try r.record(into: dir, name: { _ in "s.wav" }, freeSpace: { .max }) { _ in }
-        Thread.sleep(forTimeInterval: 0.2)
+        while r.recordedFrames < 4_800 { try await Task.sleep(for: .milliseconds(5)) }
         let (takes, _) = try #require(r.stopRecording())
         r.disarm()
         let url = dir.appending(path: "s.wav")

@@ -14,7 +14,7 @@ private func render(_ plan: OpaquePointer, start: Int64 = 0, frames: Int64) -> [
     return out
 }
 
-@Suite("Engine")
+@Suite("Engine", .timeLimit(.minutes(2)))
 struct EngineTests {
     @Test("An untouched clip renders bit-exactly (null test)")
     func nullTest() {
@@ -119,7 +119,7 @@ struct EngineTests {
     }
 
     @Test("Playback through the ring delivers the plan, seeks cleanly and stops at the end")
-    func playback() throws {
+    func playback() async throws {
         let frames = 48_000
         let signal = ramp(frames: frames, seed: 3)
         let src = jm_source_create_memory(signal, Int64(frames), 2)
@@ -147,17 +147,19 @@ struct EngineTests {
             return (left, right)
         }
 
-        /// Like a device: keep calling until the seek is acknowledged and audio is ready.
-        func prime() -> Bool {
-            for _ in 0..<2_000 where !jm_engine_seek_settled(engine) {
+        /// Like a device: keep calling until the seek is acknowledged and audio is ready (waits for those, not for a
+        /// time: the test's limit ends a wait for what never comes).
+        func prime() async throws -> Bool {
+            while !jm_engine_seek_settled(engine) {
                 _ = pull() // silence until the worker has parked
-                usleep(500)
+                try await Task.sleep(for: .microseconds(500))
             }
-            return jm_engine_wait_primed(engine, 2_000)
+            return try await primed(engine)
         }
 
         jm_engine_play(engine, 1_000)
-        #expect(prime())
+        let primedOK = try await prime()
+        #expect(primedOK)
         let (l, r) = pull()
         let expectedL = (0..<512).map { signal[(1_000 + $0) * 2] }
         let expectedR = (0..<512).map { signal[(1_000 + $0) * 2 + 1] }
@@ -167,7 +169,8 @@ struct EngineTests {
 
         // Seek: nothing from before the seek may leak out.
         jm_engine_play(engine, 40_000)
-        #expect(prime())
+        let primedAgain = try await prime()
+        #expect(primedAgain)
         let (l2, _) = pull()
         #expect(l2 == (0..<512).map { signal[(40_000 + $0) * 2] })
 
@@ -184,7 +187,7 @@ struct EngineTests {
     }
 
     /// A 48 kHz project played to a device at another rate, pulled like an IOProc would.
-    private func playThrough(deviceRate: Double, frames: Int, frequency: Double) -> (out: [Float], playheads: [Int64]) {
+    private func playThrough(deviceRate: Double, frames: Int, frequency: Double) async throws -> (out: [Float], playheads: [Int64]) {
         let mono = (0..<frames).map { Float(0.5 * sin(2 * .pi * frequency * Double($0) / 48_000)) }
         let src = jm_source_create_memory(mono, Int64(frames), 1)
         defer { jm_source_release(src) }
@@ -210,8 +213,9 @@ struct EngineTests {
             }
         }
         jm_engine_play(engine, 0)
-        for _ in 0..<2_000 where !jm_engine_seek_settled(engine) { pull(); usleep(500) }
-        #expect(jm_engine_wait_primed(engine, 2_000))
+        while !jm_engine_seek_settled(engine) { pull(); try await Task.sleep(for: .microseconds(500)) }
+        let primedOK = try await primed(engine)
+        #expect(primedOK)
         var guardCount = 0
         while jm_engine_is_playing(engine), guardCount < 10_000 {
             pull()
@@ -226,9 +230,9 @@ struct EngineTests {
     }
 
     @Test("A device at another rate gets resampled audio; the playhead stays in project frames", arguments: [44_100.0, 96_000.0])
-    func resampledPlayback(deviceRate: Double) {
+    func resampledPlayback(deviceRate: Double) async throws {
         let frames = 48_000
-        let (out, playheads) = playThrough(deviceRate: deviceRate, frames: frames, frequency: 1_000)
+        let (out, playheads) = try await playThrough(deviceRate: deviceRate, frames: frames, frequency: 1_000)
         // One second of project audio is one second at the device rate.
         #expect(abs(out.count - Int(deviceRate)) < 64)
         #expect(playheads.last == Int64(frames))
@@ -242,7 +246,7 @@ struct EngineTests {
     }
 
     @Test("The IOProc routes into interleaved device buffers: mono to both stereo channels, the rest silent")
-    func ioprocRouting() {
+    func ioprocRouting() async throws {
         let frames = 4_096
         let mono = (0..<frames).map { Float($0 % 512 - 256) / 512 }
         let src = jm_source_create_memory(mono, Int64(frames), 1)
@@ -271,8 +275,9 @@ struct EngineTests {
             }
         }
         jm_engine_play(engine, 100)
-        for _ in 0..<2_000 where !jm_engine_seek_settled(engine) { callIOProc(); usleep(500) }
-        #expect(jm_engine_wait_primed(engine, 2_000))
+        while !jm_engine_seek_settled(engine) { callIOProc(); try await Task.sleep(for: .microseconds(500)) }
+        let primedOK = try await primed(engine)
+        #expect(primedOK)
         callIOProc()
         for i in 0..<n {
             #expect(data[i * 4] == 0 && data[i * 4 + 1] == 0)
@@ -288,10 +293,10 @@ struct EngineTests {
     }
 }
 
-@Suite("The engine's ring, long and short")
+@Suite("The engine's ring, long and short", .timeLimit(.minutes(2)))
 struct RingLengthTests {
     @Test("The ring made short and long and short again while it plays: every frame comes out once, in order, the same samples as an unbroken render; and while short it is never far ahead")
-    func shortAndLong() throws {
+    func shortAndLong() async throws {
         let frames = 160_000
         var signal = [Float](repeating: 0, count: frames * 2)
         for i in 0..<frames { signal[i * 2] = Float(0.2 * sin(2 * .pi * 220 * Double(i) / 48_000)); signal[i * 2 + 1] = Float(i % 997) / 2_000 }
@@ -315,8 +320,9 @@ struct RingLengthTests {
             }
         }
         jm_engine_play(engine, 0)
-        for _ in 0..<2_000 where !jm_engine_seek_settled(engine) { pull(); usleep(500) }
-        #expect(jm_engine_wait_primed(engine, 2_000))
+        while !jm_engine_seek_settled(engine) { pull(); try await Task.sleep(for: .microseconds(500)) }
+        let primedOK = try await primed(engine)
+        #expect(primedOK)
         var got: [Float] = []
         var mostWhileShort: Int64 = 0
         let short: Int32 = 960                                 // 20 ms
@@ -325,7 +331,7 @@ struct RingLengthTests {
             let brief = (round / 80) % 2 == 1
             jm_engine_set_ahead(engine, brief ? short : 0)
             // Like a device that never runs dry: wait for the worker rather than take silence.
-            for _ in 0..<4_000 where jm_engine_buffered(engine) < 256 { usleep(200) }
+            while jm_engine_buffered(engine) < 256 { try await Task.sleep(for: .microseconds(200)) }
             try #require(jm_engine_buffered(engine) >= 256, "the worker stopped feeding the ring (round \(round))")
             // Some pulls into a short stretch the ring has drained to its short length.
             if brief, round % 80 > 72 { mostWhileShort = max(mostWhileShort, jm_engine_buffered(engine)) }
@@ -338,7 +344,7 @@ struct RingLengthTests {
     }
 
     @Test("A level under a hand: with none the output is the source bit for bit, also on a track marked for it; a trim for another plan does nothing; a trim of −6 dB is −6 dB once its first block has ramped to it, and what was put on comes back frame by frame")
-    func liveTrim() throws {
+    func liveTrim() async throws {
         let frames = 60_000
         var signal = [Float](repeating: 0, count: frames * 2)
         for i in 0..<frames { signal[i * 2] = Float(0.2 * sin(2 * .pi * 220 * Double(i) / 48_000)); signal[i * 2 + 1] = Float(i % 997) / 2_000 }
@@ -353,7 +359,7 @@ struct RingLengthTests {
             return plan
         }
         /// Plays `count` frames of `plan` from the start through an engine with the ring short, the trim set before it starts.
-        func played(_ plan: OpaquePointer, count: Int, trim: (db: Float, serial: UInt64)?) throws -> (out: [Float], applied: [(Int64, Float)]) {
+        func played(_ plan: OpaquePointer, count: Int, trim: (db: Float, serial: UInt64)?) async throws -> (out: [Float], applied: [(Int64, Float)]) {
             let engine = jm_engine_create(2, 48_000, 4_096)
             defer { jm_engine_destroy(engine) }
             jm_engine_set_plan(engine, plan)
@@ -371,12 +377,12 @@ struct RingLengthTests {
             jm_engine_play(engine, 0)
             // The reading below assumes one continuous play from frame 0. Under a heavy load (21) the engine had not
             // settled after the 1 s this loop used to give it, and what was put on was read across a restart (frame 0
-            // twice: STRESS.md, "Known cases"). It waits up to 10 s now, and says so if it never settles.
-            for _ in 0..<20_000 where !jm_engine_seek_settled(engine) { pull(); usleep(500) }
+            // twice: STRESS.md, "Known cases"). It waits for the settling itself now (the suite's limit is the backstop).
+            while !jm_engine_seek_settled(engine) { pull(); try await Task.sleep(for: .microseconds(500)) }
             try #require(jm_engine_seek_settled(engine), "the engine never settled after play")
             var got: [Float] = []
             while got.count < count * 2 {
-                for _ in 0..<20_000 where jm_engine_buffered(engine) < 256 { usleep(100) }
+                while jm_engine_buffered(engine) < 256 { try await Task.sleep(for: .microseconds(100)) }
                 try #require(jm_engine_buffered(engine) >= 256)
                 pull()
                 for i in 0..<256 { got.append(left[i]); got.append(right[i]) }
@@ -390,17 +396,17 @@ struct RingLengthTests {
         // None: the source. (The track is marked as one that may be ridden, and goes by its own strip.)
         let a = plan()
         defer { jm_plan_release(a) }
-        let plain = try played(a, count: count, trim: nil)
+        let plain = try await played(a, count: count, trim: nil)
         #expect(plain.out == Array(signal[0..<(count * 2)]) && plain.applied.isEmpty)
         // A trim that is for another plan: nothing.
         let b = plan()
         defer { jm_plan_release(b) }
-        let other = try played(b, count: count, trim: (-6, jm_plan_serial(a)))
+        let other = try await played(b, count: count, trim: (-6, jm_plan_serial(a)))
         #expect(jm_plan_serial(b) != jm_plan_serial(a) && other.out == plain.out && other.applied.isEmpty)
         // −6 dB for this plan: after the block that ramps to it, every sample is the source at −6 dB.
         let c = plan()
         defer { jm_plan_release(c) }
-        let trimmed = try played(c, count: count, trim: (-6, jm_plan_serial(c)))
+        let trimmed = try await played(c, count: count, trim: (-6, jm_plan_serial(c)))
         let g = Float(pow(10.0, -6.0 / 20.0))
         let settled = 2_048
         #expect((settled..<count).allSatisfy { abs(trimmed.out[$0 * 2] - signal[$0 * 2] * g) < 1e-6 && abs(trimmed.out[$0 * 2 + 1] - signal[$0 * 2 + 1] * g) < 1e-6 })
@@ -413,10 +419,10 @@ struct RingLengthTests {
     }
 }
 
-@Suite("Engine: a document wider than the device, folded down at the output")
+@Suite("Engine: a document wider than the device, folded down at the output", .timeLimit(.minutes(2)))
 struct FoldDownOutputTests {
     @Test("L, R and C on a stereo device: the centre is added to both sides by its gain, the sides go through exactly")
-    func centreIntoStereo() {
+    func centreIntoStereo() async throws {
         let n = 4_096
         var lrc = [Float](repeating: 0, count: n * 3)
         for i in 0..<n { lrc[i * 3] = Float(i % 11) * 0.01; lrc[i * 3 + 1] = -Float(i % 13) * 0.01; lrc[i * 3 + 2] = Float(sin(Double(i) * 0.03)) * 0.3 }
@@ -445,8 +451,9 @@ struct FoldDownOutputTests {
             }
         }
         jm_engine_play(engine, 200)
-        for _ in 0..<2_000 where !jm_engine_seek_settled(engine) { callIOProc(); usleep(500) }
-        #expect(jm_engine_wait_primed(engine, 2_000))
+        while !jm_engine_seek_settled(engine) { callIOProc(); try await Task.sleep(for: .microseconds(500)) }
+        let primedOK = try await primed(engine)
+        #expect(primedOK)
         callIOProc()
         var worst: Float = 0
         for i in 0..<frames {
@@ -456,4 +463,11 @@ struct FoldDownOutputTests {
         }
         #expect(worst < 1e-6, "largest difference \(worst)")
     }
+}
+
+/// True once the engine is primed: asked in short waits until it is, so a loaded machine gets the time it needs and the
+/// test's limit (it cancels) ends a wait for a priming that never comes.
+func primed(_ engine: OpaquePointer) async throws -> Bool {
+    while !jm_engine_wait_primed(engine, 50) { try await Task.sleep(for: .milliseconds(1)) }
+    return true
 }

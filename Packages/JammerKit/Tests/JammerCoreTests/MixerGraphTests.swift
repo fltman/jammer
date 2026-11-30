@@ -228,7 +228,7 @@ final class TailPlugin {
     }
 }
 
-@Suite("Mixer: a new plan goes on from the one that was playing")
+@Suite("Mixer: a new plan goes on from the one that was playing", .timeLimit(.minutes(2)))
 struct PlanContinuationTests {
     static let n = MixerGraphTests.n
     /// A track into a bus with an echo on it. `mute`: the track's mute. `until`: the track's clip ends there (nil: the whole source).
@@ -317,7 +317,7 @@ struct PlanContinuationTests {
     }
 
     @Test("Through an echo on a bus, the engine's ring made short and long while it plays: the output is the unbroken render, bit for bit, and a mute given as a new plan in the middle leaves the echo ringing")
-    func ringAndMuteInTheEngine() throws {
+    func ringAndMuteInTheEngine() async throws {
         let source = MixerGraphTests.source(220)
         defer { jm_source_release(source) }
         let total = 16_384, muteAt = 8_192
@@ -343,14 +343,16 @@ struct PlanContinuationTests {
             }
         }
         jm_engine_play(engine, 0)
-        for _ in 0..<2_000 where !jm_engine_seek_settled(engine) { pull(); usleep(500) }
+        // Waits for what happened, not a number of tries (a loaded Mac once took 46 s over 50 ms): the test's time limit
+        // ends a wait for something that never comes (the sleeps are cancellable).
+        while !jm_engine_seek_settled(engine) { pull(); try await Task.sleep(for: .microseconds(500)) }
         var got: [Float] = []
         var changed = false
         while got.count < total * 2 {
             if !changed {
                 // Until the mute, the ring is short and full before every pull: the worker then has nothing it
                 // may make, so a plan given now is the one the very next block is made with.
-                for _ in 0..<20_000 where jm_engine_buffered(engine) < 512 { usleep(100) }
+                while jm_engine_buffered(engine) < 512 { try await Task.sleep(for: .microseconds(100)) }
                 try #require(jm_engine_buffered(engine) == 512)
                 if got.count / 2 + 512 == muteAt {
                     jm_engine_set_plan(engine, muted)
@@ -359,7 +361,7 @@ struct PlanContinuationTests {
             } else {
                 // After it, the ring long and short by turns.
                 jm_engine_set_ahead(engine, (got.count / 512) % 8 < 4 ? 512 : 0)
-                for _ in 0..<20_000 where jm_engine_buffered(engine) < 256 { usleep(100) }
+                while jm_engine_buffered(engine) < 256 { try await Task.sleep(for: .microseconds(100)) }
                 try #require(jm_engine_buffered(engine) >= 256)
             }
             pull()

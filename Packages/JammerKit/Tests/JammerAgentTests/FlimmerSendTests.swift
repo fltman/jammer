@@ -23,6 +23,9 @@ final class PretendFlimmer: @unchecked Sendable {
     var failPut: Int?
     /// Seconds each chunk takes to arrive, for the test that backs out in the middle of an upload.
     var putDelay = 0.0
+    /// From this PUT on, each is held until the sender is cancelled (the test that backs out in the middle of an upload
+    /// cancels there, however busy the machine is).
+    var holdPutsFrom: Int?
     var signedIn = true, viewer = false, hasEndpoint = true
     var undoSteps: [String] = []
     var seenHeaders: [[String: String]] = []
@@ -47,8 +50,8 @@ final class PretendFlimmer: @unchecked Sendable {
     /// A job that the first poll finds running and that is done right after it (to cancel while it finishes).
     var finishesAfterFirstPoll = false
     var pendingResults: [String: [String: Any]] = [:]
-    /// Seconds before the answer to the plan's POST or to a job poll arrives, after Flimmer has acted on it.
-    /// The wait ends early on a cancel, as URLSession's does: the request was made, its answer is lost.
+    /// Seconds before the answer to the plan's POST or to a job poll arrives, after Flimmer has acted on it. The send waits
+    /// for these answers even when cancelled: it needs the job's id to cancel the job at Flimmer.
     var planAnswerDelay = 0.0
     /// Dry runs asked for.
     var dryRuns = 0
@@ -58,7 +61,8 @@ final class PretendFlimmer: @unchecked Sendable {
         { [self] r in
             let answer = lock.withLock { self.handle(r) }
             let path = r.url?.path ?? ""
-            let delay = r.httpMethod == "POST" && path == "/api/v1/audio/sibling-plan" ? planAnswerDelay
+            let held = r.httpMethod == "PUT" && lock.withLock { holdPutsFrom.map { puts >= $0 } ?? false }
+            let delay = held ? 60 : r.httpMethod == "POST" && path == "/api/v1/audio/sibling-plan" ? planAnswerDelay
                 : r.httpMethod == "GET" && path.hasPrefix("/api/v1/jobs/") ? pollAnswerDelay : 0
             if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
             return answer
@@ -281,7 +285,7 @@ final class PretendFlimmer: @unchecked Sendable {
     }
 }
 
-@Suite("Send to Flimmer")
+@Suite("Send to Flimmer", .timeLimit(.minutes(3)))
 struct FlimmerSendTests {
     let sr = 48_000.0
 
@@ -431,7 +435,8 @@ struct FlimmerSendTests {
             // As URLSession does: nothing leaves from a cancelled task.
             if Task.isCancelled { throw URLError(.cancelled) }
             await log.add("\(r.httpMethod ?? "") \(r.url?.path ?? "")")
-            if r.httpMethod == "PUT" { try await Task.sleep(for: .milliseconds(300)) }
+            // A chunk that arrives only after the stop (the wait ends on it).
+            if r.httpMethod == "PUT" { try await Task.sleep(for: .seconds(60)) }
             let body: [String: Any] = r.httpMethod == "POST" && r.url?.path == "/api/v1/uploads" ? ["upload": ["id": "U1"]] : [:]
             return (try JSONSerialization.data(withJSONObject: body), HTTPURLResponse(url: r.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
@@ -440,7 +445,8 @@ struct FlimmerSendTests {
         try Data(count: 3_000).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         let sending = Task { try await client.upload(file: file, name: "x.wav", limits: .init(bitDepth: 16, maxBytes: 1 << 30, maxChunkBytes: 1_000)) }
-        try await Task.sleep(for: .milliseconds(100))
+        // The upload exists at Flimmer and a chunk is on its way: then stop.
+        try await waitUntil(await log.calls.contains { $0.hasPrefix("PUT") })
         sending.cancel()
         _ = try? await sending.value
         let calls = await log.calls
@@ -641,7 +647,7 @@ struct FlimmerSendTests {
     func cancelDuringDryRun() async throws {
         let (p, pool) = film()
         let f = flimmer(), c = client(f)
-        f.planAnswerDelay = 0.3
+        f.planAnswerDelay = 2   // the dry run's answer two seconds after it was asked: the cancel comes within moments
         let task = Task { try await FlimmerSend.prepare(p, mode: .mix, client: c, render: render(pool)) }
         while f.lock.withLock({ f.dryRuns }) == 0 { try await Task.sleep(for: .milliseconds(5)) }
         #expect(f.lock.withLock { !f.uploads.isEmpty }, "the files were up when the dry run was asked")
@@ -672,17 +678,17 @@ struct FlimmerSendTests {
         f.failPut = 5
         let dropped = await failure { _ = try await FlimmerSend.prepare(p, mode: .mix, client: c, render: render(pool)) }
         #expect(dropped != nil && f.uploads.isEmpty && f.puts == 5 && f.undoSteps.isEmpty)
-        // The user backs out in the middle (the task is cancelled): the same.
-        // Each chunk takes a moment, so the cancellation lands in the middle however busy the machine is
-        // (without it, a loaded test run could see all 29 chunks through before the test got to cancel).
+        // The user backs out in the middle (the task is cancelled): the same. From the fourth chunk on, each is held
+        // until the cancel, so it lands in the middle however busy the machine is.
         f.failPut = nil
         f.puts = 0
-        f.putDelay = 0.01
+        f.lock.withLock { f.holdPutsFrom = 4 }
         let task = Task { try await FlimmerSend.prepare(p, mode: .mix, client: c, render: render(pool)) }
-        while f.lock.withLock({ f.puts }) < 3 { try await Task.sleep(for: .milliseconds(1)) }
+        try await waitUntil(f.lock.withLock { f.puts } >= 4)
         task.cancel()
         _ = await task.result
         #expect(f.lock.withLock { f.uploads.isEmpty } && f.lock.withLock { f.puts } < 29)
+        f.lock.withLock { f.holdPutsFrom = nil }
     }
 
     @Test("Finding Flimmer: the name must match, and only a Flimmer of exactly this copy's kind counts, for every combination (SIBLINGS §5)")
@@ -929,8 +935,8 @@ extension FlimmerSendTests {
         let prepared = try await FlimmerSend.prepare(p, mode: .takes, client: c, render: render(pool))
         f.jobsStayRunning = true
         let task = Task { try await FlimmerSend.sendAll(prepared, client: c, transcripts: true, replaceEdited: false) }
-        for _ in 0..<100 where f.jobs.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-        try await Task.sleep(for: .milliseconds(120))
+        // The job made and polled at least once: it runs at Flimmer. Then cancel.
+        try await waitUntil(f.lock.withLock { !f.jobs.isEmpty && f.polls >= 1 })
         task.cancel()
         let outcome = await task.result
         if case .success = outcome { Issue.record("the send finished although it was canceled") }
@@ -952,10 +958,12 @@ extension FlimmerSendTests {
             let f = flimmer()
             let (prepared, c) = try await preparedSend(f, poll: 0.02)
             f.jobsStayRunning = true
-            if poll { f.pollAnswerDelay = 0.4 } else { f.planAnswerDelay = 0.4 }
+            // The answer comes two seconds after Flimmer acted. The send waits for it even when cancelled (it needs the
+            // job's id to cancel it there), and the cancel comes within moments of the event below: a wide margin.
+            if poll { f.pollAnswerDelay = 2 } else { f.planAnswerDelay = 2 }
             let task = Task { try await FlimmerSend.sendAll(prepared, client: c, transcripts: true, replaceEdited: false) }
-            for _ in 0..<100 where f.jobs.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-            try await Task.sleep(for: .milliseconds(poll ? 150 : 100))
+            // Flimmer has acted on the POST (the job exists), or has the poll, and its answer is on its way: then cancel.
+            try await waitUntil(f.lock.withLock { poll ? f.polls >= 1 : !f.jobs.isEmpty })
             task.cancel()
             let outcome = await task.result
             if case .success = outcome { Issue.record("the send finished although it was canceled (poll: \(poll))") }
@@ -967,15 +975,22 @@ extension FlimmerSendTests {
     @Test("Canceled after Flimmer had finished (it answers the DELETE with 409): what it made is returned to be said and remembered, and no transcript goes")
     func canceledTooLate() async throws {
         let f = flimmer()
-        let (prepared, c) = try await preparedSend(f, poll: 0.5)
+        // The next poll a long way off: the cancel always comes before it, however busy the machine is.
+        let (prepared, c) = try await preparedSend(f, poll: 30)
         f.finishesAfterFirstPoll = true
         let task = Task { try await FlimmerSend.sendAll(prepared, client: c, transcripts: true, replaceEdited: false) }
-        for _ in 0..<100 where f.polls == 0 { try await Task.sleep(for: .milliseconds(10)) }
-        try await Task.sleep(for: .milliseconds(100))
+        // The first poll found it running and it finished there: then cancel.
+        try await waitUntil(f.lock.withLock { f.polls >= 1 && f.pendingResults.isEmpty })
         task.cancel()
         let r = try await task.value
         #expect(r.canceledLate && f.canceledJobs.count == 1, "the DELETE was tried, and refused")
         #expect(!r.created.isEmpty && r.created.count == (f.jobs.values.first?["result"] as? [String: Any])?["created"].map { ($0 as? [Any])?.count ?? -1 })
         #expect(f.transcriptBodies.isEmpty, "no transcript after the cancel")
     }
+}
+
+/// Returns once `condition` holds: a wait for what happened, not for a time. Cancelled by the test's time limit, it
+/// throws, so a test whose event never comes fails rather than hangs (the coordinator, 2026-11-30, after PaidCancelTests).
+func waitUntil(_ condition: @autoclosure () async -> Bool) async throws {
+    while !(await condition()) { try await Task.sleep(for: .milliseconds(2)) }
 }
