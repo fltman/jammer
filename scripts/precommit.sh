@@ -3,7 +3,8 @@
 # can be made to depend on it (scripts/commit-checked.sh does):
 #   scripts/precommit.sh                    the whole gate: the agents guide exported, the app built, the whole test
 #                                           suite, the site built strictly, and every fast check. When a block merges
-#                                           into main, and before every release.
+#                                           into main (scripts/merge-checked.sh runs it, or finds it green for the
+#                                           branch's content), and before every release.
 #   scripts/precommit.sh --paths <path>…    the gate for a commit of those paths (the-apps SIBLINGS.md 60820e0, Anders
 #                                           2026-11-30): every fast check, and only the builds and tests the change
 #                                           needs (scripts/gate-scope.py: the target, what depends on it directly, and
@@ -45,6 +46,7 @@ scripts/check-private-paths.py >> "$out/private.out" 2>&1 || fail "$(tail -1 "$o
 scripts/check-build-lock.py --self-test > "$out/buildlock.out" 2>&1 || fail "the build-lock check doesn't catch what it should ($(head -1 "$out/buildlock.out"))"
 scripts/check-build-lock.py >> "$out/buildlock.out" 2>&1 || fail "a script builds without the build lock: $(grep 'builds without' "$out/buildlock.out" | head -1)"
 scripts/commit-checked.sh --self-test > "$out/commitchecked.out" 2>&1 || fail "commit-checked doesn't refuse what it should ($(head -1 "$out/commitchecked.out"))"
+scripts/merge-checked.sh --self-test > "$out/mergechecked.out" 2>&1 || fail "merge-checked doesn't refuse what it should ($(head -1 "$out/mergechecked.out"))"
 scripts/check-agent-waits.py --self-test > "$out/agentwaits.out" 2>&1 || fail "the agent-waits check doesn't catch what it should ($(head -1 "$out/agentwaits.out"))"
 scripts/check-agent-waits.py >> "$out/agentwaits.out" 2>&1 || fail "an agent's answer comes before its work is done: $(grep 'starts its work' "$out/agentwaits.out" | head -1)"
 scripts/check-strings.py --self-test > "$out/strings.out" 2>&1 || fail "the catalogue check doesn't catch what it should ($(head -1 "$out/strings.out"))"

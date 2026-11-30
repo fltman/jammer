@@ -92,4 +92,9 @@ if [[ -n "$touched" || "$(tree_hash)" != "$before" ]]; then
   [[ -n "$touched" ]] && printf '  %s\n' ${(f)touched} >&2
   exit 1
 fi
-git add -- "$@" && git commit -q -F "$msg" && git log --oneline -1
+git add -- "$@" && git commit -q -F "$msg" && git log --oneline -1 || exit 1
+# A whole-suite gate green for exactly what was committed: its content's mark, which scripts/merge-checked.sh asks for.
+if (( full )) && [[ "$(git rev-parse HEAD^{tree})" == "$before" ]]; then
+  mkdir -p build/precommit/green
+  print -r -- "$(date +%Y-%m-%dT%H:%M:%S) $(git rev-parse HEAD) whole suite: $(tail -1 "$out")" > "build/precommit/green/$before"
+fi
