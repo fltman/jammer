@@ -215,6 +215,7 @@ Glimmer and Flimmer call Jämmer the same way you do (see their own guides). The
 
 ## Changes
 
+- 2026-11-30: `normalize` says `truePeakAfter` and `wouldClip` (1 when the gain took the true peak over 0 dBTP), and takes `limit`: the limit step's limiter at −1 dBTP after the gain, said with `reductionMaxDB`, `limitedSeconds` and, for loudness, `integratedAfter`. Without `limit` it is one gain, as before.
 - 2026-11-30: `waveform` asked for right after a document opened gave silence (zeros) for a clip whose visible part was over 8M frames (about 2:47 at 48 kHz), while its peak index was still being built. It now waits up to 5 s for the index and otherwise reads the samples in pieces; the answer says `readFrom: "samples"` then.
 - 2026-11-26: `delete_voice` (`DELETE /api/v1/documents/{id}/voices/{voice}`) is gone: it answers 404 `route_gone`. Deleting a cloned voice is the person's own, in the window (Speech › Delete Cloned Voice…): it can only be made again by paying again, and deleting it protects the person whose voice it is. List the voices with `GET …/voices` and suggest which one to delete.
 
@@ -380,7 +381,7 @@ Fades out over the range. The range must lie inside one clip per track.
 
 ### `normalize`
 
-Sets the level of the range (the whole document without a range or selection) to a target. The change is a gain on the clips in the range (it shows as gainDB on each clip), not on the track. info has before and gainDB.
+Sets the level of the range (the whole document without a range or selection) to a target. The change is a gain on the clips in the range (it shows as gainDB on each clip), not on the track. info has before and gainDB, truePeakAfter (the true peak the result has) and wouldClip (1 when that is over 0 dBTP: raising the loudness took the peaks over full scale; pass limit, or use loudness_preset with limit).
 
 | Param | Type | Description |
 |---|---|---|
@@ -388,6 +389,7 @@ Sets the level of the range (the whole document without a range or selection) to
 | `level` | number | **Required.** Target: LUFS for loudness, dBFS for peak, dBTP for true_peak. E.g. -16 or -1. |
 | `start` | seconds | Range start in seconds. With `end`, overrides the selection. |
 | `end` | seconds | Range end in seconds. |
+| `limit` | boolean | After the gain, hold the true peak at or under −1 dBTP with the limiter (as the limit step); info then has reductionMaxDB, limitedSeconds and, for loudness, integratedAfter. Default false: one gain, which can take the peaks over full scale. |
 
 ### `align_tracks`
 

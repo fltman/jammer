@@ -546,6 +546,7 @@ public enum AgentAPI {
 
         ## Changes
 
+        - 2026-11-30: `normalize` says `truePeakAfter` and `wouldClip` (1 when the gain took the true peak over 0 dBTP), and takes `limit`: the limit step's limiter at −1 dBTP after the gain, said with `reductionMaxDB`, `limitedSeconds` and, for loudness, `integratedAfter`. Without `limit` it is one gain, as before.
         - 2026-11-30: `waveform` asked for right after a document opened gave silence (zeros) for a clip whose visible part was over 8M frames (about 2:47 at 48 kHz), while its peak index was still being built. It now waits up to 5 s for the index and otherwise reads the samples in pieces; the answer says `readFrom: "samples"` then.
         - 2026-11-26: `delete_voice` (`DELETE /api/v1/documents/{id}/voices/{voice}`) is gone: it answers 404 `route_gone`. Deleting a cloned voice is the person's own, in the window (Speech › Delete Cloned Voice…): it can only be made again by paying again, and deleting it protects the person whose voice it is. List the voices with `GET …/voices` and suggest which one to delete.
 

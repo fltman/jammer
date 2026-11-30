@@ -33175,6 +33175,23 @@
         }
       }
     },
+    "step.normalize.app_render_audio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "normalize with limit needs the app to render audio."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "normalize med limit behöver appen för att rendera ljud."
+          }
+        }
+      }
+    },
     "step.normalize.range_silent_so_there": {
       "extractionState": "manual",
       "localizations": {

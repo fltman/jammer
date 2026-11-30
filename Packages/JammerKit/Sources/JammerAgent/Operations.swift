@@ -230,10 +230,11 @@ public enum Operations {
               params: [start, end, .init("shape", .string, "Fade curve.", options: ["equal_power", "linear"])]),
         .init("fade_out", "Fade Out", "Fades out over the range. The range must lie inside one clip per track.",
               params: [start, end, .init("shape", .string, "Fade curve.", options: ["equal_power", "linear"])]),
-        .init("normalize", "Normalize", "Sets the level of the range (the whole document without a range or selection) to a target. The change is a gain on the clips in the range (it shows as gainDB on each clip), not on the track. info has before and gainDB.",
+        .init("normalize", "Normalize", "Sets the level of the range (the whole document without a range or selection) to a target. The change is a gain on the clips in the range (it shows as gainDB on each clip), not on the track. info has before and gainDB, truePeakAfter (the true peak the result has) and wouldClip (1 when that is over 0 dBTP: raising the loudness took the peaks over full scale; pass limit, or use loudness_preset with limit).",
               params: [.init("target", .string, "What to match.", required: true, options: ["loudness", "peak", "true_peak"]),
                        .init("level", .number, "Target: LUFS for loudness, dBFS for peak, dBTP for true_peak. E.g. -16 or -1.", required: true),
-                       start, end]),
+                       start, end,
+                       .init("limit", .boolean, "After the gain, hold the true peak at or under −1 dBTP with the limiter (as the limit step); info then has reductionMaxDB, limitedSeconds and, for loudness, integratedAfter. Default false: one gain, which can take the peaks over full scale.")]),
         .init("align_tracks", "Line Up Tracks", "Lines up separately recorded tracks (double-enders) by their sound. Use the call recording (Zoom, Riverside, phone), where everyone is heard, as the reference; without one, the track that matches the others best is used. Tracks without a clear match don't move.",
               params: [.init("reference", .string, "Track id to line up with. Default: the best-matching track."),
                        .init("tracks", .list, "Track ids to move. Default: all the others."),
@@ -1161,8 +1162,36 @@ public enum StepRunner {
             }
             guard let current else { throw StepFailure(Said("step.normalize.range_silent_so_there", "normalize: the range is silent, so there's nothing to match.")) }
             let change = level - current
+            if p["limit"] == .bool(true), s.pool == nil || s.media == nil {
+                throw StepFailure(Said("step.normalize.app_render_audio", "normalize with limit needs the app to render audio."))
+            }
             try s.project.changeGain(r, by: change)
-            return ["gainDB": (change * 100).rounded() / 100, "before": (current * 100).rounded() / 100]
+            func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+            var info: [String: Double] = ["gainDB": r2(change), "before": r2(current)]
+            // The true peak the gain leaves, said; one over full scale is said so (the coordinator, 2026-11-30: a normalize
+            // to −16 LUFS took Small Rooms to 0 dBFS, and the answer didn't say).
+            if m.truePeak.isFinite {
+                info["truePeakAfter"] = r2(m.truePeak + change)
+                info["wouldClip"] = m.truePeak + change > 0 ? 1 : 0
+            }
+            // limit: the limit step's limiter at −1 dBTP after the gain. Nothing over the ceiling: nothing is rendered.
+            if p["limit"] == .bool(true), let pool = s.pool, let media = s.media {
+                do {
+                    let (limited, report) = try s.project.limiting(Limiter(ceilingDB: -1, releaseMs: 100, lookaheadMs: 5), range: r, tracks: nil, pool: pool, media: media)
+                    s.project = limited
+                    info["truePeakAfter"] = r2(report.truePeakAfterDB)
+                    info["wouldClip"] = 0
+                    info["reductionMaxDB"] = r2(report.reductionMaxDB)
+                    info["limitedSeconds"] = r2(report.limitedSeconds)
+                } catch LimiterError.nothingToDo(_) {
+                    info["reductionMaxDB"] = 0
+                } catch let e as LimiterError {
+                    if case .ceilingNotMet = e { throw StepFailure("normalize", wrapping: e, reason: "ceiling_not_met") }
+                    throw StepFailure("normalize", wrapping: e, reason: "bad_request")
+                }
+                if target == "loudness", let after = measure(s.project, r).integrated { info["integratedAfter"] = r2(after) }
+            }
+            return info
         case "align_tracks":
             guard let pool = s.pool else { throw StepFailure(Said("step.align_tracks.app", "align_tracks needs the app.")) }
             let ref: UUID
