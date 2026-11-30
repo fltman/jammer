@@ -24967,6 +24967,24 @@
         }
       }
     },
+    "peaks.over": {
+      "comment": "Added to a status line after Normalize, Gain or Echo when the true peak went over full scale. %@ is the true peak in dBTP, with its sign.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The peaks now go over full scale (%@ dBTP): Audio › Limit Peaks… holds them under it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topparna går nu över full skala (%@ dBTP): Audio › Limit Peaks… håller dem under."
+          }
+        }
+      }
+    },
     "picture.ax.film": {
       "comment": "Accessibility label of the film picture.",
       "extractionState": "manual",
@@ -33644,6 +33662,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "echo: inget spår med id %@."
+          }
+        }
+      }
+    },
+    "step.gain.app_render_audio": {
+      "comment": "An agent's gain with limit, without the app's media folder.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gain with limit needs the app to render audio."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gain med limit behöver appen för att rendera ljud."
           }
         }
       }

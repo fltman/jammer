@@ -91,6 +91,10 @@ struct RequestedLevelTests {
         #expect(PlanParser.augment(goal: "make it -16 LUFS with a limiter at -2 dBTP", plan: AssistantPlan(reply: "", steps: [n, PlannedStep(op: "limit", params: ["ceiling": .number(-2)])])).steps.map(\.op) == ["normalize", "limit"])
         let peak = PlannedStep(op: "normalize", params: ["target": .string("peak"), "level": .number(-1)])
         #expect(PlanParser.augment(goal: "normalize to -1 dB", plan: AssistantPlan(reply: "", steps: [peak])).steps.map(\.op) == ["normalize"])
+        // A gain that raises the level is guarded too; one that lowers it isn't.
+        let up = PlannedStep(op: "gain", params: ["db": .number(6)]), down = PlannedStep(op: "gain", params: ["db": .number(-3)])
+        #expect(PlanParser.augment(goal: "make it 6 dB louder", plan: AssistantPlan(reply: "", steps: [up])).steps.map(\.op) == ["gain", "limit"])
+        #expect(PlanParser.augment(goal: "make it 3 dB quieter", plan: AssistantPlan(reply: "", steps: [down])).steps.map(\.op) == ["gain"])
     }
 
     @Test("A plan not yet run doesn't say it is done: such sentences go, in English and Swedish; a sentence about what will happen stays")

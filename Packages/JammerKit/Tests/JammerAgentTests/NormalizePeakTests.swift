@@ -26,10 +26,10 @@ struct NormalizePeakTests {
         return (Project(source: src), pool)
     }
 
-    func run(_ params: [String: JSONValue], media: URL?) -> (StepResult, EditState, SourcePool) {
+    func run(_ params: [String: JSONValue], media: URL?, op: String = "normalize") -> (StepResult, EditState, SourcePool) {
         let (p, pool) = document()
         var state = EditState(project: p, pool: pool, media: media)
-        let r = StepRunner.run([Step(op: "normalize", params: params)], on: &state, measure: { p, range in
+        let r = StepRunner.run([Step(op: op, params: params)], on: &state, measure: { p, range in
             LoudnessMeter.measure(PlanCompiler.compile(p, pool: pool), range)
         })[0]
         return (r, state, pool)
@@ -63,5 +63,30 @@ struct NormalizePeakTests {
         // Nothing over the ceiling: nothing rendered, and the answer says the limiter took nothing.
         let calm = run(["target": .string("loudness"), "level": .number(-40), "limit": .bool(true)], media: media)
         #expect(calm.0.status == .done && calm.0.info["reductionMaxDB"] == 0 && calm.1.project.sources.count == 1, "\(calm.0.info)")
+    }
+
+    @Test("gain says its peaks when it raises the level, and holds them with limit; a lowering is one gain, measured for nothing")
+    func gain() throws {
+        let (up, _, _) = run(["db": .number(12)], media: nil, op: "gain")
+        #expect(up.status == .done && up.info["gainDB"] == 12 && (up.info["truePeakAfter"] ?? -99) > 0 && up.info["wouldClip"] == 1, "\(up.info)")
+        let (down, _, _) = run(["db": .number(-3)], media: nil, op: "gain")
+        #expect(down.info["gainDB"] == -3 && down.info["truePeakAfter"] == nil, "\(down.info)")
+        let media = FileManager.default.temporaryDirectory.appending(path: "jammer-gainlimit-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: media) }
+        let (held, state, pool) = run(["db": .number(12), "limit": .bool(true)], media: media, op: "gain")
+        #expect(held.info["wouldClip"] == 0 && (held.info["reductionMaxDB"] ?? 0) > 0, "\(held.info)")
+        let measured = LoudnessMeter.measure(PlanCompiler.compile(state.project, pool: pool), 0..<state.project.length).truePeak
+        #expect(measured <= -0.9, "the rendered result's own true peak: \(measured)")
+        #expect(run(["db": .number(6), "limit": .bool(true)], media: nil, op: "gain").0.status == .failed, "limit needs the app")
+    }
+
+    @Test("echo says the true peak its echoes leave")
+    func echo() throws {
+        let media = FileManager.default.temporaryDirectory.appending(path: "jammer-echopeak-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: media) }
+        let (r, _, _) = run(["delay": .number(0.1), "feedback": .number(0.9), "mix": .number(1), "tail": .bool(true)], media: media, op: "echo")
+        #expect(r.status == .done && r.info["truePeakAfter"] != nil && r.info["wouldClip"] != nil, "\(r.info)")
     }
 }

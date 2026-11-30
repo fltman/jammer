@@ -225,6 +225,7 @@ Glimmer and Flimmer call Jämmer the same way you do (see their own guides). The
 
 ## Changes
 
+- 2026-11-30: `gain` (raising) and `echo` say `truePeakAfter` and `wouldClip`; `gain` takes `limit` (the limiter at −1 dBTP after the gain), as `normalize` does.
 - 2026-11-30: `level_speakers` (static mode) never takes a speaker's true peak over −1 dBTP: info `heldByPeak`, `shortMaxDB`, `truePeakAfter`; with `limit`, the full gains and the limiter at −1 dBTP after them (`reductionMaxDB`, `limitedSeconds`). In dynamic mode the ride is held the same way (`heldSeconds`, `heldMaxDB`, `truePeakAfter`).
 - 2026-11-30: `suno_stems`: Suno's own stems of a song (two or twelve parts), the first take on tracks of their own, the clip's track muted.
 - 2026-11-30: `suno_analyze` (free): Suno's analysis of a song from Suno as the tempo map and section markers; `GET /api/v1/suno/analysis?song=` for another app.
@@ -367,13 +368,14 @@ Opens a silent gap.
 
 ### `gain`
 
-Changes the level of the range (the whole document without a range or selection).
+Changes the level of the range (the whole document without a range or selection). Raising it, the answer says the true peak it leaves (info.truePeakAfter) and whether that is over full scale (info.wouldClip 1); with limit, the limit step's limiter holds the peaks at −1 dBTP after the gain.
 
 | Param | Type | Description |
 |---|---|---|
 | `db` | number | **Required.** Change in dB, e.g. -3 or 2.5. |
 | `start` | seconds | Range start in seconds. With `end`, overrides the selection. |
 | `end` | seconds | Range end in seconds. |
+| `limit` | boolean | When raising: hold the peaks at −1 dBTP with the limiter after the gain. Default false: one gain, as asked. |
 
 ### `fade_in`
 
@@ -873,7 +875,7 @@ A true-peak limiter on the range (the whole document without a range or selectio
 
 ### `echo`
 
-Adds a feedback echo to the range (the whole document without a range or selection), bounced into a new file per track; the original audio is untouched and one undo brings it back. With `tail`, the document grows after the range so the echoes ring out.
+Adds a feedback echo to the range (the whole document without a range or selection), bounced into a new file per track; the original audio is untouched and one undo brings it back. The answer says the true peak it leaves (info.truePeakAfter, info.wouldClip). With `tail`, the document grows after the range so the echoes ring out.
 
 | Param | Type | Description |
 |---|---|---|

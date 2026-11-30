@@ -556,6 +556,7 @@ public enum AgentAPI {
 
         ## Changes
 
+        - 2026-11-30: `gain` (raising) and `echo` say `truePeakAfter` and `wouldClip`; `gain` takes `limit` (the limiter at −1 dBTP after the gain), as `normalize` does.
         - 2026-11-30: `level_speakers` (static mode) never takes a speaker's true peak over −1 dBTP: info `heldByPeak`, `shortMaxDB`, `truePeakAfter`; with `limit`, the full gains and the limiter at −1 dBTP after them (`reductionMaxDB`, `limitedSeconds`). In dynamic mode the ride is held the same way (`heldSeconds`, `heldMaxDB`, `truePeakAfter`).
         - 2026-11-30: `suno_stems`: Suno's own stems of a song (two or twelve parts), the first take on tracks of their own, the clip's track muted.
         - 2026-11-30: `suno_analyze` (free): Suno's analysis of a song from Suno as the tempo map and section markers; `GET /api/v1/suno/analysis?song=` for another app.

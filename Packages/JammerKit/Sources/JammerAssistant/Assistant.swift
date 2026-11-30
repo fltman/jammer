@@ -719,7 +719,7 @@ public enum PlanParser {
     }
 
     /// The why of the limit Jämmer adds after a normalize to a loudness: how the panel knows it may leave it out.
-    public static let peakGuardWhy = "Keeps the peaks under −1 dBTP after the loudness is raised."
+    public static let peakGuardWhy = "Keeps the peaks under −1 dBTP after the level is raised."
     static let limiterWordsForPeaks: Set<String> = ["limiter", "limitern", "limit", "begränsare", "begränsaren", "ceiling", "tak", "taket",
                                                      "dbtp", "peak", "peaks", "topp", "toppar", "topparna", "clip", "clipping", "nolimit"]
 
@@ -906,9 +906,15 @@ public enum PlanParser {
         // film (clip J1, 2026-11-30). A normalize to a loudness is followed by a true-peak limit at −1 dBTP, a step of its
         // own in the plan so the user sees it, unless the request speaks of the peaks or a limiter itself, or the plan
         // already holds them (loudness_preset, limit). It is left out at run time when nothing goes over (AssistantPanel).
+        // A gain that raises the level ("make it 6 dB louder") is guarded the same way (the coordinator, after JA-2).
         let peakWords: Set<String> = limiterWordsForPeaks
+        func raises(_ s: PlannedStep) -> Bool {
+            if s.op == "normalize" { return s.params["target"] == nil || s.params["target"] == .string("loudness") }
+            if s.op == "gain", case .number(let db)? = s.params["db"] { return db > 0 }
+            return false
+        }
         if words.isDisjoint(with: peakWords), !out.steps.contains(where: { ["limit", "loudness_preset"].contains($0.op) }),
-           let i = out.steps.lastIndex(where: { $0.op == "normalize" && ($0.params["target"] == nil || $0.params["target"] == .string("loudness")) }) {
+           let i = out.steps.lastIndex(where: raises) {
             out.steps.insert(PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: peakGuardWhy), at: i + 1)
         }
         return out

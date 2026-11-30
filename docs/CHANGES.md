@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **Gain, Normalize and Echo say when the peaks go over full scale.** Raising the level, or adding echoes, could take the peaks past 0 dBTP without a word. The status bar now says so, with the true peak, and points to **Audio › Limit Peaks…**; the sound is still as you asked. The assistant adds a limit at −1 dBTP after raising the gain as it already did after a loudness ("make it 6 dB louder"). For an agent, `gain` and `echo` say `truePeakAfter` and `wouldClip`, and `gain` takes `limit` as `normalize` does.
 - **No empty lane after an echo, a limiter or a repair.** A step that writes a new file left its lane empty for about a third of a second (350–380 ms measured) while the new file's waveform was made, a flash on film. The waveform there now stays until the new one is ready, at most 1.5 s.
 - **The status bar says what a job is doing.** A song being made with Suno said "Repairing… 70 %": every job without words of its own borrowed the repair's. Now each says its own ("Making a song with Suno…", "Separating stems with Suno…"…), Suno's with a spinner and no percent since Suno doesn't say how far along it is, and a job of any other kind says only "Working…".
 - **Echo in the window**: **Audio › Echo…** adds the feedback echo agents and Flimmer could already ask for, with the delay, feedback, mix and a tail that rings out, remembered between uses; one undo step, the original audio untouched.

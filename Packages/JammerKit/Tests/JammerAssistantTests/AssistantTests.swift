@@ -79,7 +79,7 @@ struct AssistantTests {
         #expect(Operations.all.allSatisfy { names.contains($0.name) || AssistantCatalog.stepsNotForAssistant.contains($0.name) })
         #expect(names.isSuperset(of: ["restore", "transcribe", "remove_fillers", "remove_silences"]))
         let text = AssistantCatalog.catalogue(actions)
-        #expect(text.contains("- gain(db*, start, end):"))
+        #expect(text.contains("- gain(db*, start, end, limit):"))
         #expect(text.contains("kind*=dehum|declip|declick|denoise"))
         // 6 000 until split_speakers (2026-11-19) took it to about 6 110; the evaluation was run again with it.
         // acx_match (2026-11-26) took it to 6 491: the on-device evaluation, run the same day without and with it, gave

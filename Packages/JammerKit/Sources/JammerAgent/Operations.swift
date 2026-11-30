@@ -224,8 +224,9 @@ public enum Operations {
         .init("insert_silence", "Insert Silence", "Opens a silent gap.",
               params: [.init("at", .seconds, "Position in seconds. Defaults to the playhead."),
                        .init("duration", .seconds, "Length of the gap in seconds.", required: true)]),
-        .init("gain", "Change Gain", "Changes the level of the range (the whole document without a range or selection).",
-              params: [.init("db", .number, "Change in dB, e.g. -3 or 2.5.", required: true), start, end]),
+        .init("gain", "Change Gain", "Changes the level of the range (the whole document without a range or selection). Raising it, the answer says the true peak it leaves (info.truePeakAfter) and whether that is over full scale (info.wouldClip 1); with limit, the limit step's limiter holds the peaks at −1 dBTP after the gain.",
+              params: [.init("db", .number, "Change in dB, e.g. -3 or 2.5.", required: true), start, end,
+                       .init("limit", .boolean, "When raising: hold the peaks at −1 dBTP with the limiter after the gain. Default false: one gain, as asked.")]),
         .init("fade_in", "Fade In", "Fades in over the range. The range must lie inside one clip per track.",
               params: [start, end, .init("shape", .string, "Fade curve.", options: ["equal_power", "linear"])]),
         .init("fade_out", "Fade Out", "Fades out over the range. The range must lie inside one clip per track.",
@@ -432,7 +433,7 @@ public enum Operations {
                        .init("lookahead", .number, "How far ahead a peak is seen, in milliseconds, 0.5–20. Default 5.", range: 0.5...20),
                        start, end,
                        .init("tracks", .list, "Track ids to limit together. Default: every track.")]),
-        .init("echo", "Echo", "Adds a feedback echo to the range (the whole document without a range or selection), bounced into a new file per track; the original audio is untouched and one undo brings it back. With `tail`, the document grows after the range so the echoes ring out.",
+        .init("echo", "Echo", "Adds a feedback echo to the range (the whole document without a range or selection), bounced into a new file per track; the original audio is untouched and one undo brings it back. The answer says the true peak it leaves (info.truePeakAfter, info.wouldClip). With `tail`, the document grows after the range so the echoes ring out.",
               params: [.init("delay", .seconds, "Time between repeats in seconds, 0.02–2.", required: true, range: 0.02...2),
                        .init("feedback", .number, "How much of each repeat comes back, 0–0.95. Default 0.4.", range: 0...0.95),
                        .init("mix", .number, "Level of the echoes against the original, 0–1. Default 0.35; 0 changes nothing.", range: 0...1),
@@ -1190,7 +1191,36 @@ public enum StepRunner {
             s.project.insertGap(at: at, length: n)
         case "gain":
             let r = try range(wholeIfNone: true); try checkInside(r)
-            try s.project.changeGain(r, by: p["db"]?.double ?? 0)
+            let db = p["db"]?.double ?? 0
+            let limit = p["limit"] == .bool(true)
+            // limit holds the peaks after a raise; a gain that lowers the level has none to hold, and needs no render.
+            if limit, db > 0, s.pool == nil || s.media == nil { throw StepFailure(Said("step.gain.app_render_audio", "gain with limit needs the app to render audio.")) }
+            // Raising: the true peak it leaves is said, as normalize says it (the coordinator, 2026-11-30, after clips J1 and
+            // JA-2). A gain that lowers can't take the peaks over what they were, so nothing is measured for it.
+            let m = db > 0 ? measure(s.project, r) : nil
+            try s.project.changeGain(r, by: db)
+            func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+            var info: [String: Double] = ["gainDB": r2(db)]
+            if let m, m.truePeak.isFinite {
+                info["truePeakAfter"] = r2(m.truePeak + db)
+                info["wouldClip"] = m.truePeak + db > 0 ? 1 : 0
+            }
+            if limit, db > 0, let pool = s.pool, let media = s.media {
+                do {
+                    let (limited, report) = try s.project.limiting(Limiter(ceilingDB: -1, releaseMs: 100, lookaheadMs: 5), range: r, tracks: nil, pool: pool, media: media)
+                    s.project = limited
+                    info["truePeakAfter"] = r2(report.truePeakAfterDB)
+                    info["wouldClip"] = 0
+                    info["reductionMaxDB"] = r2(report.reductionMaxDB)
+                    info["limitedSeconds"] = r2(report.limitedSeconds)
+                } catch LimiterError.nothingToDo(_) {
+                    info["reductionMaxDB"] = 0
+                } catch let e as LimiterError {
+                    if case .ceilingNotMet = e { throw StepFailure("gain", wrapping: e, reason: "ceiling_not_met") }
+                    throw StepFailure("gain", wrapping: e, reason: "bad_request")
+                }
+            }
+            return info
         case "fade_in", "fade_out":
             let r = try range(); try checkInside(r)
             let shape: FadeShape = p["shape"]?.string == "linear" ? .linear : .equalPower
@@ -1858,7 +1888,12 @@ public enum StepRunner {
             let e = Echo(delay: p["delay"]?.double ?? 0.3, feedback: p["feedback"]?.double ?? 0.4, mix: p["mix"]?.double ?? 0.35)
             let tail = p["tail"].map { $0 == .bool(true) } ?? false
             s.project = try s.project.applyingEcho(e, range: r, tracks: tracks, tail: tail, pool: pool, media: media)
-            return ["tailSeconds": tail ? (project.seconds(e.tail(sampleRate: project.sampleRate)) * 1_000).rounded() / 1_000 : 0]
+            var info: [String: Double] = ["tailSeconds": tail ? (project.seconds(e.tail(sampleRate: project.sampleRate)) * 1_000).rounded() / 1_000 : 0]
+            // The echoes add to the sound: the true peak they leave is said (the coordinator, 2026-11-30).
+            let heard = r.lowerBound..<min(s.project.length, r.upperBound + (tail ? e.tail(sampleRate: project.sampleRate) : 0))
+            let after = measure(s.project, heard).truePeak
+            if after.isFinite { info["truePeakAfter"] = (after * 100).rounded() / 100; info["wouldClip"] = after > 0 ? 1 : 0 }
+            return info
         case "detect_tempo":
             guard let pool = s.pool else { throw StepFailure(Said("step.detect_tempo.app", "detect_tempo needs the app.")) }
             let multiply = p["multiply"]?.double ?? 1

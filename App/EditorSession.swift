@@ -789,14 +789,22 @@ final class EditorSession {
                 if let replaced = info["replaced"], let said = status { status = said + " " + L10n.text("tempo.replaced", String(Int(replaced))) }
             } else if op == "echo", let info = r.first?.info {
                 let tail = info["tailSeconds"] ?? 0
-                say(tail > 0 ? L10n.text("echo.done.tail", L10n.number(params["delay"]?.double ?? 0.3, 2), L10n.number(tail, 1))
-                             : L10n.text("echo.done", L10n.number(params["delay"]?.double ?? 0.3, 2)), .success)
+                let done = tail > 0 ? L10n.text("echo.done.tail", L10n.number(params["delay"]?.double ?? 0.3, 2), L10n.number(tail, 1))
+                                    : L10n.text("echo.done", L10n.number(params["delay"]?.double ?? 0.3, 2))
+                // Echoes add up: over full scale it is said, with the way on (the coordinator, 2026-11-30).
+                if info["wouldClip"] == 1 { say(done + " " + L10n.text("peaks.over", L10n.number(info["truePeakAfter"] ?? 0, 1, sign: true)), .warning) }
+                else { say(done, .success) }
             } else if op == "duck", let info = r.first?.info, let regions = info["regions"] {
                 let n = Int(regions), by = params["amount"]?.double ?? -12
                 let amount = "\(by < 0 ? "−" : "")\(abs(by).formatted(.number.precision(.fractionLength(0...1))))"
                 status = info["replaced"] ?? 0 > 0 ? L10n.text("duck.done.replaced", L10n.count("duck.passages", n), amount) : L10n.text("duck.done", L10n.count("duck.passages", n), amount)
-            } else if let gain = r.first?.info["gainDB"] {
-                status = L10n.text("gain.done", title, L10n.number(gain, 2, sign: true))
+            } else if let info = r.first?.info, let gain = info["gainDB"] {
+                // A raise that takes the peaks over full scale (Normalize, Gain): said, with the way on; the sound is as asked.
+                if info["wouldClip"] == 1 {
+                    say(L10n.text("gain.done", title, L10n.number(gain, 2, sign: true)) + " " + L10n.text("peaks.over", L10n.number(info["truePeakAfter"] ?? 0, 1, sign: true)), .warning)
+                } else {
+                    status = L10n.text("gain.done", title, L10n.number(gain, 2, sign: true))
+                }
             } else {
                 status = saying
             }
