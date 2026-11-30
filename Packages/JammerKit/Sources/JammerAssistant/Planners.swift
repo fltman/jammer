@@ -44,7 +44,7 @@ public struct OnDevicePlanner: AssistantPlanner {
         // A list this model can hold (AssistantCatalog.onDeviceWhenNamed).
         let fitted = AssistantCatalog.forOnDevice(actions, goal: goal)
         do {
-            return try await respond(goal: goal, context: context, history: history, actions: fitted)
+            return try await respondUnrefused(goal: goal, context: context, history: history, actions: fitted)
         } catch LanguageModelError.contextSizeExceeded {
             // The list and the answer together didn't fit. Once more with only the actions the request
             // names in so many words, and without the earlier turns; if it names none, the error stands.
@@ -52,17 +52,38 @@ public struct OnDevicePlanner: AssistantPlanner {
             let named = fitted.filter { a in !words.isDisjoint(with: Project.tokens(a.name.replacingOccurrences(of: "_", with: " ") + " " + a.description)) }
             let tooLong = AssistantError.unavailable(Said("error.assistant.tooLong", "The on-device model isn't available: The model on this Mac couldn't fit this request and its answer. Say it another way, or choose another model in the assistant's settings."))
             guard !named.isEmpty, named.count < fitted.count else { throw tooLong }
-            do { return try await respond(goal: goal, context: context, history: [], actions: named) }
+            do { return try await respondUnrefused(goal: goal, context: context, history: [], actions: named) }
             catch LanguageModelError.contextSizeExceeded { throw tooLong }
         }
     }
+
+    /// Apple's model has a safety filter of its own that now and then refuses a harmless request: "remove the filler
+    /// words and normalize to -16 LUFS" on an invented podcast, twice in two in the app (2026-11-30, filming clip J1;
+    /// not reproduced with the same text in a test). The only text in the request that isn't Jämmer's own or the
+    /// user's request is the transcript's opening, so it is asked once more without it, then without the earlier
+    /// turns too. A refusal after that is said in words a person can act on, not in the framework's English.
+    private func respondUnrefused(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) async throws -> AssistantPlan {
+        do { return try await respond(goal: goal, context: context, history: history, actions: actions) }
+        catch let e as LanguageModelSession.GenerationError {
+            guard case .guardrailViolation = e else { throw e }
+        }
+        var plain = context
+        plain.transcriptExcerpt = nil
+        do { return try await respond(goal: goal, context: plain, history: [], actions: actions) }
+        catch let e as LanguageModelSession.GenerationError {
+            guard case .guardrailViolation = e else { throw e }
+            throw AssistantError.unavailable(Self.refused)
+        }
+    }
+
+    static let refused = Said("error.assistant.refused", "Apple's model on this Mac declined this request. Its safety filter sometimes refuses harmless requests about audio. Say it another way, for example with other words for what to remove, or choose another model in the assistant's settings.")
 
     private func respond(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) async throws -> AssistantPlan {
         let session = LanguageModelSession(instructions: AssistantPrompt.instructions(actions))
         let response = try await session.respond(to: AssistantPrompt.prompt(goal: goal, context: context, history: history),
                                                  schema: try Self.schema(actions),
                                                  options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: Self.answerLimit))
-        return PlanParser.augment(goal: goal, plan: try Self.decode(response.content, actions: actions, context: context))
+        return PlanParser.augment(goal: goal, plan: try Self.decode(response.content, actions: actions, context: context, goal: goal))
     }
 
     /// The most the model may write. A plan is short: ten steps with their values come to a few hundred
@@ -71,7 +92,7 @@ public struct OnDevicePlanner: AssistantPlanner {
     /// 2026-11-16 with the system's own token counter). With the limit it closes the plan instead.
     static let answerLimit = 700
 
-    static func decode(_ content: GeneratedContent, actions: [AssistantAction], context: AssistantContext? = nil) throws -> AssistantPlan {
+    static func decode(_ content: GeneratedContent, actions: [AssistantAction], context: AssistantContext? = nil, goal: String? = nil) throws -> AssistantPlan {
         struct Raw: Decodable {
             struct Arg: Decodable { var name: String; var value: String }
             struct S: Decodable { var op: String; var args: [Arg]?; var why: String? }
@@ -81,7 +102,8 @@ public struct OnDevicePlanner: AssistantPlanner {
         guard let raw = try? JSONDecoder().decode(Raw.self, from: Data(content.jsonString.utf8)) else { throw AssistantError.badResponse }
         var dropped: [String] = []
         let steps = (raw.steps ?? []).compactMap { s -> PlannedStep? in
-            guard let p = PlanParser.typed(op: s.op, args: (s.args ?? []).map { ($0.name, $0.value) }, why: s.why ?? "", actions: actions, context: context) else {
+            let args = PlanParser.withRequestedLevel(op: s.op, args: (s.args ?? []).map { ($0.name, $0.value) }, goal: goal)
+            guard let p = PlanParser.typed(op: s.op, args: args, why: s.why ?? "", actions: actions, context: context) else {
                 dropped.append(s.op); return nil
             }
             return p

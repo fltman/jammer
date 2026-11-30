@@ -685,6 +685,33 @@ public enum PlanParser {
     /// A keyword safety net for the small model's most common miss: with several tasks in
     /// one sentence it may plan only one. If the request names filler words or pauses and
     /// the plan has no step for them, the macro is added (fillers first).
+    /// The one loudness the request gives in LUFS ("-16 LUFS", "−16 LUFS", "minus 16 LUFS" is not read), or nil when it
+    /// gives none or several.
+    public static func requestedLUFS(_ goal: String) -> Double? {
+        let text = goal.replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: ",", with: ".")
+        guard let re = try? NSRegularExpression(pattern: #"(-?\d+(?:\.\d+)?)\s*lufs\b"#, options: [.caseInsensitive]) else { return nil }
+        let found = Set(re.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { m in
+            Range(m.range(at: 1), in: text).flatMap { Double(text[$0]) }
+        })
+        guard found.count == 1, let v = found.first else { return nil }
+        // A loudness target is below zero; "16 LUFS" is said for −16 (as every delivery target is).
+        return v > 0 ? -v : v
+    }
+
+    /// A normalize step the small model wrote without a level, or with another than the one the request gives in LUFS,
+    /// takes the request's ("remove the ums and uhs and make it -16 LUFS": normalize with no level, and the step was left
+    /// out, 2026-11-30; "… normalize to -16 LUFS" without a transcript in the document: level 0).
+    static func withRequestedLevel(op: String, args: [(String, String)], goal: String?) -> [(String, String)] {
+        guard op == "normalize", let goal, let lufs = requestedLUFS(goal) else { return args }
+        // Anything but a peak target is the loudness the request gives ("LUFS", "lufs", empty: the small model's spellings).
+        let target = args.first { $0.0 == "target" }?.1.lowercased().trimmingCharacters(in: .whitespaces)
+        guard target != "peak" else { return args }
+        var out = args.filter { $0.0 != "level" && $0.0 != "target" }
+        out.append(("target", "loudness"))
+        out.append(("level", lufs == lufs.rounded() ? String(Int(lufs)) : String(lufs)))
+        return out
+    }
+
     public static func augment(goal: String, plan: AssistantPlan) -> AssistantPlan {
         let words = Set(Project.tokens(goal))
         let fillerKeys: Set<String> = Project.fillerWords.union(["fyllnadsord", "utfyllnadsord", "filler", "fillers", "ehms", "ums"])
@@ -705,6 +732,43 @@ public enum PlanParser {
             let named = said(step.params["text"]) + said(step.params["words"])
             guard !named.isEmpty, named.allSatisfy(Project.fillerWords.contains) else { return step }
             return PlannedStep(op: "remove_fillers", why: step.why)
+        }
+        // remove_fillers' `words` are more words to count as fillers, and only the request names them. The small model
+        // filled it from the document's transcript: "Welcome", and once the whole opening of the transcript, which
+        // would have deleted every one of those words (2026-11-30). A word stays only if the request says it or it is
+        // a filler word already.
+        // Each entry is judged whole: a phrase is never a filler word, and a word of the request's own sentence ("the",
+        // "remove") isn't one either.
+        let requestWords: Set<String> = ["the", "a", "an", "and", "or", "all", "every", "each", "remove", "delete", "cut", "take", "out",
+                                         "words", "word", "filler", "fillers", "make", "it", "to", "normalize", "och", "alla", "ta", "bort",
+                                         "ord", "orden", "fyllnadsord", "utfyllnadsord", "varje", "också", "also", "too", "plus"]
+        func entries(_ v: JSONValue) -> [String] {
+            switch v {
+            case .string(let t): t.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            case .array(let a): a.flatMap { entries($0) }
+            default: []
+            }
+        }
+        out.steps = out.steps.map { step in
+            guard step.op == "remove_fillers", let given = step.params["words"] else { return step }
+            let kept = entries(given).compactMap { e -> String? in
+                let t = Project.tokens(e)
+                guard t.count == 1, let w = t.first else { return nil }
+                return Project.fillerWords.contains(w) || (words.contains(w) && !requestWords.contains(w)) ? w : nil
+            }
+            var s = step
+            s.params["words"] = kept.isEmpty || kept.allSatisfy(Project.fillerWords.contains) ? nil : .array(kept.map { .string($0) })
+            return s
+        }
+        // And a normalize that went through with another level than the request's LUFS takes the request's.
+        if let lufs = requestedLUFS(goal) {
+            out.steps = out.steps.map { step in
+                guard step.op == "normalize", step.params["target"] != .string("peak") else { return step }
+                var s = step
+                s.params["target"] = .string("loudness")
+                s.params["level"] = .number(lufs)
+                return s
+            }
         }
         if out.steps.filter({ $0.op == "remove_fillers" }).count > 1 {
             var seen = false

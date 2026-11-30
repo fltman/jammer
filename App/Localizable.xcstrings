@@ -6927,6 +6927,23 @@
         }
       }
     },
+    "error.assistant.refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's model on this Mac declined this request. Its safety filter sometimes refuses harmless requests about audio. Say it another way, for example with other words for what to remove, or choose another model in the assistant's settings."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apples modell på den här Macen avböjde begäran. Dess säkerhetsfilter vägrar ibland ofarliga begäranden om ljud. Säg det på ett annat sätt, till exempel med andra ord för det som ska bort, eller välj en annan modell i assistentens inställningar."
+          }
+        }
+      }
+    },
     "error.assistant.tooLong": {
       "extractionState": "manual",
       "localizations": {
