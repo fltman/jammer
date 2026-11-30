@@ -2,9 +2,11 @@
 # A commit only after a green gate, decided by the gate's exit code and never by reading its text (2026-11-26: a
 # commit chained on `grep -q green` went in on "precommit: NOT green"; Flimmer's way, the coordinator).
 #
-#   scripts/commit-checked.sh <message file> <path> [<path> …]
+#   scripts/commit-checked.sh [--full] <message file> <path> [<path> …]
 #
-# The paths are what is committed, and nothing else may be changed in the tree, so the gate tests exactly what goes
+# The gate is targeted at the paths (scripts/precommit.sh --paths: the fast checks, and the builds and tests the change
+# needs; the-apps SIBLINGS.md 60820e0). --full runs the whole gate with the whole suite: when a block merges into main,
+# and before every release. The paths are what is committed, and nothing else may be changed in the tree, so the gate tests exactly what goes
 # in (AGENTS.md, never committed, is left out of both). The gate runs under the build lock; the commit is made only
 # when scripts/precommit.sh exits 0. Not a hook: Anders's own commits don't wait for it.
 set -u
@@ -50,6 +52,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
   exit 0
 fi
 
+full=0; [[ "${1:-}" == "--full" ]] && { full=1; shift; }
 msg="${1:-}"; shift 2>/dev/null || true
 [[ -n "$msg" && -s "$msg" && $# -gt 0 ]] || { echo "usage: scripts/commit-checked.sh <message file> <path> [<path> …]" >&2; exit 2; }
 for p in "$@"; do
@@ -78,7 +81,8 @@ out="build/precommit/commit-checked.out"; mkdir -p build/precommit
 export MARKER="build/precommit/commit-checked.marker"
 before=$(tree_hash)
 touch "$MARKER"
-"$lock_tool" jammer --wait 7200 -- scripts/precommit.sh > "$out" 2>&1
+if (( full )); then gate=(scripts/precommit.sh); else gate=(scripts/precommit.sh --paths "$@"); fi
+"$lock_tool" jammer --wait 7200 -- "${gate[@]}" > "$out" 2>&1
 rc=$?
 tail -1 "$out"
 if (( rc != 0 )); then echo "commit-checked: the gate exited $rc; nothing committed (the log: $out)." >&2; exit 1; fi
