@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-11-30
 
+- **A timeline that shows the whole document keeps showing it** as the document grows or shrinks: an echo with its tail, a step that adds room, an undo that takes it away. Before, the view stayed at its old zoom and an echo's tail ran off the right edge (found while preparing a film clip with Flimmer). A view zoomed into a part stays where it was put.
 - **For an agent, `normalize` says when it clips, and can hold the peaks.** Its answer has `truePeakAfter` and `wouldClip`; with `limit: true` the limit step's limiter holds the true peak at −1 dBTP after the gain. Without it the step is one gain, as before.
 - **The assistant holds the peaks when it raises the loudness.** A normalize to a loudness ("make it −16 LUFS") is now followed in the plan by a true-peak limit at −1 dBTP, a step of its own, so the peaks don't clip at full scale (Small Rooms brought to −16 LUFS did, on film). It is left out when the request speaks of the peaks or a limiter itself, and skipped when nothing goes over. The assistant's sentence no longer says a plan is done before it has run.
 - **Apple's model refuses less often.** Its safety filter refused a harmless request about filler words because the whole input sat on its edge (taking out any one line let it through). After a refusal, Jämmer now asks again in a second and a third wording that say the same; only when all three are refused does it say so.

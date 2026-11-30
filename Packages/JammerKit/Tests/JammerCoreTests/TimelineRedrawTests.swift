@@ -12,6 +12,19 @@ struct TimelineRedrawTests {
         #expect(TimelineRedraw.plan(.content, follow: .page(start: 10)) == .init(movePlayhead: true, refreshes: 1))
     }
 
+    @Test("A view that showed the whole document is fitted again when it grows or shrinks; one zoomed into a part, or no change of length, is left")
+    func refit() {
+        // Fitted as zoomToFit does: 20 s at 48 kHz over 740 of 760 points.
+        let length = 20 * 48_000, fpp = Double(length) / 740
+        #expect(TimelineRedraw.refits(start: 0, width: 760, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length + 107_520), "an echo's 2.24 s tail")
+        #expect(TimelineRedraw.refits(start: 0, width: 760, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length / 2), "an undo that shortens it")
+        #expect(TimelineRedraw.refits(start: -5 * fpp, width: 760, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length + 1))
+        #expect(!TimelineRedraw.refits(start: 0, width: 760, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length))
+        #expect(!TimelineRedraw.refits(start: 0, width: 760, framesPerPoint: fpp / 4, lengthBefore: length, lengthAfter: length + 1), "zoomed in at the start")
+        #expect(!TimelineRedraw.refits(start: 1_000, width: 760, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length + 1), "scrolled from the start")
+        #expect(!TimelineRedraw.refits(start: 0, width: 0, framesPerPoint: fpp, lengthBefore: length, lengthAfter: length + 1), "not laid out yet")
+    }
+
     /// Ten seconds of playing at 60 ticks a second, as the timer does, through the same following the timeline uses.
     func play(width: Double, framesPerPoint fpp: Double, seconds: Double = 10, reduceMotion: Bool = false) -> (ticks: Int, pages: Int, refreshes: Int) {
         let rate = 48_000.0

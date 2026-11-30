@@ -133,6 +133,7 @@ final class TimelineView: NSView {
         overlay.onChange = { [weak self] in self?.refresh(waveform: true) }
         session.trackZoom = PanelMemory.value("tracks.zoom", session) ?? 1
         session.trackScroll = PanelMemory.value("tracks.scroll", session) ?? 0
+        shownLength = Int(session.project.length)
         observe()
         observePlayhead()
         observeCurrentTrack()
@@ -255,6 +256,9 @@ final class TimelineView: NSView {
         sizeStripLanes()
     }
 
+    /// The document's length when the timeline last took in a change of content (TimelineRedraw.refits).
+    private var shownLength: Int?
+
     /// The project, the selection or playing changed: the timeline is drawn again (once, a page turned with it included).
     private func observe() {
         withObservationTracking {
@@ -287,7 +291,19 @@ final class TimelineView: NSView {
     }
 
     private func changed(_ change: TimelineRedraw.Change) {
-        if change == .content { revealNewTracks() }
+        if change == .content {
+            revealNewTracks()
+            // A view that showed the whole document keeps showing it as the document grows or shrinks (an echo's
+            // tail, an undo): TimelineRedraw.refits. zoomToFit draws it again.
+            let length = Int(session.project.length), before = shownLength ?? length
+            shownLength = length
+            if TimelineRedraw.refits(start: viewport.start, width: Double(bounds.width), framesPerPoint: viewport.framesPerPoint,
+                                     lengthBefore: before, lengthAfter: length) {
+                zoomToFit()
+                placePlayhead()
+                return
+            }
+        }
         let plan = TimelineRedraw.plan(change, follow: follow())
         if plan.refreshes > 0 { refresh(waveform: true) } else if plan.movePlayhead { placePlayhead() }
     }
