@@ -233,6 +233,7 @@ public enum Commands {
         add("track.sunoImport", .track, 5, key("menu.suno.import"), agent: op("suno_import"))
         add("track.sunoExtend", .track, 5, key("menu.suno.extend"), agent: op("suno_extend"))
         add("track.sunoCover", .track, 5, key("menu.suno.cover"), agent: op("suno_cover"))
+        add("track.sunoStems", .track, 5, key("menu.suno.stems"), agent: op("suno_stems"))
         add("track.sunoMIDI", .track, 5, key("menu.suno.midi"), agent: op("suno_to_midi"))
         add("track.sunoAnalyze", .track, 5, key("menu.suno.analyze"), agent: op("suno_analyze"))
 

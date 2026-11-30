@@ -17255,6 +17255,24 @@
         }
       }
     },
+    "menu.suno.stems": {
+      "comment": "Track menu: Suno's own stems of a song it made (paid).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separate Stems with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dela upp i stämmor med Suno…"
+          }
+        }
+      }
+    },
     "menu.track": {
       "comment": "The Track menu.",
       "extractionState": "manual",
@@ -22830,6 +22848,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör ett ljud med Suno"
+          }
+        }
+      }
+    },
+    "op.suno_stems.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separate Stems with Suno"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dela upp i stämmor med Suno"
           }
         }
       }
@@ -35268,6 +35303,24 @@
         }
       }
     },
+    "suno.ask.cost.stems": {
+      "comment": "The sheet before Suno's stems: the price line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno charges 10 credits for vocals and instrumental, or 50 for 12 parts (its two takes), and each stem’s download can use one of your download credits (2 or 12). Suno publishes no price for a credit."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno drar 10 krediter för sång och komp, eller 50 för 12 delar (dess två tagningar), och varje stämmas nedladdning kan använda en av dina nedladdningskrediter (2 eller 12). Suno anger inget pris för en kredit."
+          }
+        }
+      }
+    },
     "suno.ask.cover.text": {
       "comment": "The sheet before a cover.",
       "extractionState": "manual",
@@ -35577,6 +35630,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Göra ett ljud med Suno?"
+          }
+        }
+      }
+    },
+    "suno.ask.stems.ax": {
+      "comment": "VoiceOver name of the choice of Suno's stems.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which stems"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vilka stämmor"
+          }
+        }
+      }
+    },
+    "suno.ask.stems.text": {
+      "comment": "The sheet before Suno's stems.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno splits the song into its parts. Each stem comes in on a track of its own where the clip starts, all playing, and the clip’s own track is muted. Separate Stems in the Audio menu does it on this Mac at no cost."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suno delar upp låten i dess delar. Varje stämma kommer på ett eget spår där klippet börjar, alla spelar, och klippets eget spår tystas. Separate Stems i Audio-menyn gör det på den här Macen utan kostnad."
+          }
+        }
+      }
+    },
+    "suno.ask.stems.title": {
+      "comment": "The sheet before Suno's stems. %@ is the song's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separate “%@” into stems with Suno?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dela upp ”%@” i stämmor med Suno?"
+          }
+        }
+      }
+    },
+    "suno.ask.stems.twelve": {
+      "comment": "The choice of Suno's stems: twelve parts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 parts (vocals, drums, bass, guitar, keys…)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 delar (sång, trummor, bas, gitarr, klaviatur…)"
+          }
+        }
+      }
+    },
+    "suno.ask.stems.two": {
+      "comment": "The choice of Suno's stems: two parts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocals and instrumental"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sång och komp"
           }
         }
       }
@@ -35892,6 +36035,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gör ett ljud med Suno åt %@…"
+          }
+        }
+      }
+    },
+    "suno.sibling.stems": {
+      "comment": "Status bar and splash while Jämmer makes Suno stems for another app. %@ is the app, e.g. \"Flimmer\".",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separating stems with Suno for %@…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delar upp i stämmor med Suno åt %@…"
           }
         }
       }

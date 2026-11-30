@@ -140,6 +140,49 @@ extension EditorWindowController {
         Task { await askSuno(cover ? .cover(c, title: title) : .extend(c, title: title)) }
     }
 
+    /// Track › Separate Stems with Suno…: Suno's own stems of the song a clip from Suno came from, two or twelve parts.
+    @objc func stemsWithSuno(_ sender: Any?) {
+        guard sunoSignedInOrSay() else { return }
+        guard let c = SunoSourceClip.pick(in: session.project, playhead: session.playhead, currentTrack: session.currentTrack) else {
+            session.say(L10n.text("suno.ask.noClip"), .error); return
+        }
+        let title = session.project.tracks.lazy.flatMap(\.clips).first { $0.id == c.clip }
+            .flatMap { session.project.source($0.sourceID)?.madeMusic?.title }.flatMap { $0.isEmpty ? nil : $0 } ?? c.song
+        let track = session.project.tracks.first { $0.clips.contains { $0.id == c.clip } }?.id
+        Task {
+            let balance = await sunoBalance()
+            let pick = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 380, height: 26), pullsDown: false)
+            pick.addItems(withTitles: [L10n.text("suno.ask.stems.two"), L10n.text("suno.ask.stems.twelve")])
+            pick.setAccessibilityLabel(L10n.text("suno.ask.stems.ax"))
+            pick.setAccessibilityIdentifier("suno.stems.mode")
+            var views: [NSView] = [pick]
+            if let balance { views.append(sunoLabel(balance.line)) }
+            views.append(sunoLabel(L10n.text("suno.ask.cost.stems")))
+            views.append(sunoLabel(L10n.text("suno.ask.terms")))
+            let unknown = UnknownPriceBox(service: "suno", name: "Suno")
+            views.append(unknown.view)
+            let alert = NSAlert()
+            alert.messageText = L10n.text("suno.ask.stems.title", title)
+            alert.informativeText = L10n.text("suno.ask.stems.text")
+            alert.addButton(withTitle: L10n.text("button.send"))
+            alert.addButton(withTitle: L10n.text("button.cancel"))
+            alert.returnNeverPays()
+            UnknownPriceBox.place(views, in: alert)
+            unknown.gate(alert.buttons[0])
+            let answer: NSApplication.ModalResponse
+            if let w = window { answer = await alert.beginSheetModal(for: w) } else { answer = alert.runModal() }
+            guard answer == .alertFirstButtonReturn else { return }
+            unknown.sent()
+            do {
+                _ = try JobRegistry.shared.startSuno(session, what: .stems(song: c.song, mode: pick.indexOfSelectedItem == 1 ? .twelve : .two),
+                                                     keep: nil, at: c.start, spendDownloads: true, mute: track)
+                session.say(L10n.text("suno.working"), .progress)
+            } catch {
+                session.say(SunoConnection.problem(error), .error)
+            }
+        }
+    }
+
     /// Track › Read Tempo and Sections from Suno: free, so no sheet; the clip from Suno under the playhead.
     @objc func analyzeWithSuno(_ sender: Any?) {
         guard sunoSignedInOrSay() else { return }

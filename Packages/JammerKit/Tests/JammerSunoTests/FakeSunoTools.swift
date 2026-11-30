@@ -65,6 +65,29 @@ extension FakeSuno {
             if extending { guard let at = a["continue_at"]?.double, at >= 0.4 else { return refusal("continue_at must be at least 0.4", code: "invalid_request", reason: "invalid_request") } }
             s.remade.append(a)
             return made(&s, prefix: extending ? "ext" : "cover", title: a["title"]?.string ?? src["title"]?.string ?? "", style: a["style"]?.string ?? "", cost: 10)
+        case "audio-stems-create":
+            guard let id = a["id"]?.string, let src = s.clips[id], src["status"]?.string == "complete" else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            guard let mode = a["mode"]?.string, ["two", "twelve"].contains(mode) else { return refusal("mode is two or twelve", code: "invalid_request", reason: "invalid_request") }
+            s.stemGroups["group-\(id)"] = (id, mode, 0)
+            return text(["id": .string("group-\(id)"), "status": "pending", "mode": .string(mode)])
+        case "audio-stems-retrieve":
+            guard let g = a["group_id"]?.string, var group = s.stemGroups[g] else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }
+            group.reads += 1; s.stemGroups[g] = group
+            guard group.reads > 1 else { return text(["id": .string(g), "status": "pending", "stems": []]) }
+            let parts = group.mode == "two" ? ["vocals", "instrumental"]
+                : ["vocals", "backing_vocals", "drums", "bass", "guitar", "keyboard", "percussion", "strings", "synth", "fx", "brass", "woodwinds"]
+            var stems: [SunoJSON] = []
+            for take in 1...2 {
+                for p in parts {
+                    let cid = "\(group.song)-\(take)-\(p)"
+                    if s.clips[cid] == nil {
+                        s.clips[cid] = clip(cid, title: s.clips[group.song]?["title"]?.string ?? "", style: "", duration: 1, status: "complete")
+                    }
+                    stems.append(["audio_id": .string(cid), "take": .number(Double(take)), "stem": .string(p), "status": "complete"])
+                }
+            }
+            if group.reads == 2 { s.credits -= group.mode == "two" ? 10 : 50 }
+            return text(["id": .string(g), "status": "complete", "stems": .array(stems)])
         case "audio-analysis":
             // Free; the first read starts the runs and finds it processing. The shape is a guess from the schema's words.
             guard let id = a["id"]?.string, s.clips[id] != nil else { return refusal("Not found", code: "not_found", reason: "invalid_asset") }

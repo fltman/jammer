@@ -14,9 +14,13 @@ public struct SunoMaking: Sendable {
         /// A song continued from a point in it, or covered in a new style: the user's own song again, in credits.
         case extend(SunoExtendRequest)
         case cover(SunoCoverRequest)
+        /// Suno's own stems of a song: the first take's parts, each a clip of its own.
+        case stems(song: String, mode: SunoStemMode)
 
         var kind: String {
-            switch self { case .song: "song"; case .sounds: "sound"; case .library: "library"; case .extend: "extension"; case .cover: "cover" }
+            switch self {
+            case .song: "song"; case .sounds: "sound"; case .library: "library"; case .extend: "extension"; case .cover: "cover"; case .stems: "stem"
+            }
         }
     }
 
@@ -55,23 +59,39 @@ public struct SunoMaking: Sendable {
         progress(.starting)
         let before = try? await service.usage()
         let ids: [String]
+        var stemParts: [String: String] = [:]
         switch what {
         case .song(let r): ids = try await service.create(r)
         case .sounds(let r): ids = try await service.sounds(r)
         case .extend(let r): ids = try await service.extend(r)
         case .cover(let r): ids = try await service.cover(r)
+        case .stems(let song, let mode):
+            // The split runs at Suno; then the first take's stems, in the order Suno lists them, each named with its part.
+            let group = try await service.waitStems(song, group: try await service.stems(song, mode: mode))
+            let first = group.stems.filter { $0.take == 1 && ($0.status == nil || $0.status == "complete") }
+            guard !first.isEmpty else { throw SunoError.tool("Suno made no stems of the song (\(group.status)).", reason: group.status) }
+            stemParts = Dictionary(first.compactMap { s in s.part.map { (s.clip, $0) } }, uniquingKeysWith: { a, _ in a })
+            ids = first.map(\.clip)
         case .library(let list):
             guard !list.isEmpty, list.count <= 12 else { throw SunoError.badAnswer("1 to 12 library songs at a time") }
             ids = list
         }
         progress(.making(ids.count))
-        let clips: [SunoClip]
+        var clips: [SunoClip]
         if case .library = what {
             clips = try await withThrowingTaskGroup(of: (Int, SunoClip).self) { g in
                 for (i, id) in ids.enumerated() { g.addTask { (i, try await service.clip(id)) } }
                 var out: [(Int, SunoClip)] = []
                 for try await x in g { out.append(x) }
                 return out.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+        } else if case .stems = what {
+            // Each stem is a finished clip already (the group waited for them): read, and named with its part.
+            clips = []
+            for id in ids {
+                var c = try await service.clip(id)
+                if let part = stemParts[id], !c.title.localizedCaseInsensitiveContains(part) { c.title = (c.title.isEmpty ? "" : c.title + " – ") + part.capitalized }
+                clips.append(c)
             }
         } else {
             clips = try await service.wait(ids)
@@ -129,13 +149,15 @@ public struct SunoMaking: Sendable {
     }
 
     /// Puts each made source on a track of its own from `at`, named after it; all but the first muted, so the songs
-    /// Suno made together are heard one at a time. One value change (one undo step). Answers the new tracks' ids.
+    /// Suno made together are heard one at a time (stems, which add up to the song, all play). One value change (one
+    /// undo step). Answers the new tracks' ids.
     @discardableResult
     public static func place(_ sources: [SourceRef], in project: inout Project, at: Frame) -> [UUID] {
         var ids: [UUID] = []
+        let together = sources.allSatisfy { $0.madeMusic?.kind == "stem" }
         for (i, s) in sources.enumerated() {
             let t = project.addTrack(source: s, name: s.name, start: max(0, at))
-            if i > 0, let ti = project.tracks.firstIndex(where: { $0.id == t.id }) { project.tracks[ti].isMuted = true }
+            if i > 0, !together, let ti = project.tracks.firstIndex(where: { $0.id == t.id }) { project.tracks[ti].isMuted = true }
             ids.append(t.id)
         }
         return ids

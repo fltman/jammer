@@ -14,7 +14,7 @@ public enum CallChecks {
     /// that can choose a paid engine): each one's route runs its checks through `run`.
     public static let gated: Set<String> = ["transcribe", "transcribe_voice_tracks", "diarize", "split_speakers", "request_voice_profile",
                                             "separate", "add_insert", "clone_voice", "overdub", "batch",
-                                            "suno_generate", "suno_sounds", "suno_import", "suno_extend", "suno_cover", "suno_to_midi"]
+                                            "suno_generate", "suno_sounds", "suno_import", "suno_extend", "suno_cover", "suno_to_midi", "suno_stems"]
 
     public static func run(_ op: String, _ checks: [(Stage, () throws -> Void)]) throws {
         assert(gated.contains(op), "\(op) isn't in CallChecks.gated")

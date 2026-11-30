@@ -289,10 +289,10 @@ enum AgentRouter {
         case ["api", "v1", "suno", "library"]:
             try only("GET")
             return try await sunoLibrary(r)
-        case ["api", "v1", "suno", "songs"], ["api", "v1", "suno", "sounds"], ["api", "v1", "suno", "import"], ["api", "v1", "suno", "extend"], ["api", "v1", "suno", "cover"]:
+        case ["api", "v1", "suno", "songs"], ["api", "v1", "suno", "sounds"], ["api", "v1", "suno", "import"], ["api", "v1", "suno", "extend"], ["api", "v1", "suno", "cover"], ["api", "v1", "suno", "stems"]:
             // For another app (SUNO.md, "Flimmer and Drömmer"): no document; Suno's files back as they came.
             try only("POST")
-            return try sunoMakeForSibling(r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][s[3]]!)
+            return try sunoMakeForSibling(r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover", "stems": "suno_stems"][s[3]]!)
         case ["api", "v1", "suno", "analysis"]:
             // A song's analysis as it is now, for an app that cuts to the beat (free; one read, no waiting: while Suno
             // still works on it, status is "processing" and the parts not yet there are empty).
@@ -762,9 +762,9 @@ enum AgentRouter {
                     let job = try JobRegistry.shared.startSunoAnalysis(session, clip: id, tempo: body["tempo"] as? Bool ?? true, sections: body["sections"] as? Bool ?? true)
                     return .json(["job": job.json], status: 202)
                 } catch { throw sunoFailure(error) }
-            case ["suno", "songs"], ["suno", "sounds"], ["suno", "import"], ["suno", "extend"], ["suno", "cover"]:
+            case ["suno", "songs"], ["suno", "sounds"], ["suno", "import"], ["suno", "extend"], ["suno", "cover"], ["suno", "stems"]:
                 try only("POST")
-                return try sunoMake(session, r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover"][p[5]]!)
+                return try sunoMake(session, r, ["songs": "suno_generate", "sounds": "suno_sounds", "import": "suno_import", "extend": "suno_extend", "cover": "suno_cover", "stems": "suno_stems"][p[5]]!)
             case ["overdub"]:
                 try only("POST")
                 return try await overdub(session, r)
@@ -1863,7 +1863,12 @@ extension AgentRouter {
         let body = try json(r)
         let (what, keep, at) = try sunoChecked(op, body, project: session.project)
         do {
-            let job = try JobRegistry.shared.startSuno(session, what: what, keep: keep, at: at, spendDownloads: true)
+            // Stems from a clip: the track it plays on muted with them (the song is in the stems).
+            var mute: UUID?
+            if case .stems = what, let c = body["clip"] as? String, let id = UUID(uuidString: c) {
+                mute = session.project.tracks.first { $0.clips.contains { $0.id == id } }?.id
+            }
+            let job = try JobRegistry.shared.startSuno(session, what: what, keep: keep, at: at, spendDownloads: true, mute: mute)
             return .json(["job": job.json], status: 202)
         } catch { throw sunoFailure(error) }
     }
@@ -1883,6 +1888,7 @@ extension AgentRouter {
         case .library: label = L10n.text("suno.sibling.import", who)
         case .extend: label = L10n.text("suno.sibling.extend", who)
         case .cover: label = L10n.text("suno.sibling.cover", who)
+        case .stems: label = L10n.text("suno.sibling.stems", who)
         }
         do {
             // One at a time (the busy check above), so the job's end clears the one line; its work starts on the main
@@ -1927,7 +1933,7 @@ extension AgentRouter {
     /// One file a Suno job for another app made, as Suno sent it (its metadata in it).
     private static func sunoSiblingAudio(job id: String, index: String) throws -> Response {
         guard let job = JobRegistry.shared.job(id) else { throw APIError.notFound("No job with id \(id).") }
-        guard ["suno_generate", "suno_sounds", "suno_import", "suno_extend", "suno_cover"].contains(job.kind), job.documentID == nil else {
+        guard ["suno_generate", "suno_sounds", "suno_import", "suno_extend", "suno_cover", "suno_stems"].contains(job.kind), job.documentID == nil else {
             throw APIError.notFound("Job \(id) has no audio to fetch: only a Suno job made for another app (POST /api/v1/suno/…) has.")
         }
         guard job.status == .done else { throw APIError(409, "not_done", "Job \(id) is \(job.status.rawValue); its audio is there once it is done.") }
@@ -1966,7 +1972,7 @@ extension AgentRouter {
                 guard let found = SunoSourceClip.find(id, in: project) else {
                     throw APIError.unprocessable("not_from_suno", "Clip \(c) didn't come from Suno, so there is no Suno song to \(op == "suno_cover" ? "cover" : "extend"). Its sound would have to be uploaded to Suno first.")
                 }
-                at = op == "suno_cover" ? found.start : found.end
+                at = op == "suno_extend" ? found.end : found.start
                 return (found.song, found)
             }
             guard let song = try text("song"), !song.isEmpty, song.count <= 128 else {
@@ -1991,6 +1997,10 @@ extension AgentRouter {
                                                 instrumental: instrumental, duration: try int("duration", 15...360))
                     do { _ = try req.arguments(idempotencyKey: "check") } catch { throw APIError.badRequest(sunoProblem(error)) }
                     what = .extend(req)
+                case "suno_stems":
+                    let (song, _) = try source()
+                    guard let m = body["mode"] as? String, let mode = SunoStemMode(rawValue: m) else { throw APIError.badRequest("mode is two (vocals and instrumental) or twelve (12 parts).") }
+                    what = .stems(song: song, mode: mode)
                 case "suno_cover":
                     let (song, _) = try source()
                     let req = SunoCoverRequest(source: song, style: try text("style"), lyrics: try text("lyrics"), title: try text("title"), duration: try int("duration", 15...360))
@@ -2014,7 +2024,7 @@ extension AgentRouter {
                     let req = SunoSoundRequest(description: d, loop: body["loop"] as? Bool ?? false, tempo: try int("tempo", 1...300), key: try text("key"), title: try text("title"))
                     do { _ = try req.arguments(idempotencyKey: "check") } catch { throw APIError.badRequest(sunoProblem(error)) }
                     what = .sounds(req)
-                case "suno_extend", "suno_cover":
+                case "suno_extend", "suno_cover", "suno_stems":
                     break
                 default:
                     guard let ids = body["clips"] as? [String], (1...12).contains(ids.count), ids.allSatisfy({ !$0.isEmpty && $0.count <= 128 }) else {

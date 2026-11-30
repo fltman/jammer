@@ -185,6 +185,26 @@ struct SunoServiceTests {
         do { _ = try await basic.midi("song-a"); Issue.record("transcribed") } catch let SunoError.tool(_, reason) { #expect(reason == "plan_required") }
     }
 
+    @Test("Suno's stems: the split waited for, the first take's parts downloaded and named, marked as stems, placed all playing; charged once")
+    func stems() async throws {
+        let s = try await service()
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try await s.create(SunoSongRequest(description: "an intro", title: "Old Song"))
+        let before = try await s.usage()
+        let made = try await SunoMaking(service: s).make(.stems(song: "song-a", mode: .two), spendDownloads: true, sampleRate: 48_000, folder: dir)
+        #expect(made.sources.map(\.name) == ["Suno: Old Song – Vocals", "Suno: Old Song – Instrumental"], "\(made.sources.map(\.name))")
+        #expect(made.sources.allSatisfy { $0.madeMusic?.kind == "stem" } && made.failed.isEmpty)
+        #expect(calls("audio-stems-create").first?["mode"] == "two" && calls("audio-stems-create").first?["idempotency_key"]?.string?.isEmpty == false)
+        let after = try await s.usage()
+        #expect(after.credits == before.credits.map { $0 - 10 } && after.downloads == before.downloads.map { $0 - 2 }, "\(before) → \(after)")
+        var p = Project(sampleRate: 48_000, channels: 2)
+        let tracks = SunoMaking.place(made.sources, in: &p, at: 48_000)
+        #expect(tracks.count == 2 && p.tracks.filter { tracks.contains($0.id) }.allSatisfy { !$0.isMuted }, "stems add up to the song: all play")
+        let twelve = try await SunoMaking(service: s).make(.stems(song: "song-b", mode: .twelve), spendDownloads: false, sampleRate: 48_000, folder: dir)
+        #expect(twelve.failed.count == 12 && twelve.sources.isEmpty, "without leave for download credits, nothing is downloaded and every stem is named")
+    }
+
     @Test("A song's analysis: asked again while processing, free; its sections inside the clip become markers and its tempo the tempo map, on the first downbeat in the clip")
     func analysis() async throws {
         let s = try await service()

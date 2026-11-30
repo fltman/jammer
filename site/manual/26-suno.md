@@ -27,6 +27,10 @@ When the files are there, each comes in on a track of its own from the playhead,
 
 Put the playhead on a clip from Suno. **Track › Extend with Suno…** continues the song from where the clip ends: write words for the continuation, or leave the field empty and Suno goes on with the song's own; tick **Instrumental (no vocals)** for none. **Track › Cover with Suno…** sings the song again in a style you write; its words are not carried over, so the cover is instrumental. Both ask like a new song, with the balance and the unknown price, and Suno makes two. An extension comes in right after the clip, a cover where the clip starts, each on a track of its own with the second muted, marked as an extension or a cover of the song. Nothing is uploaded: the song is already in your Suno library. Covering or extending audio that didn't come from Suno is not there yet.
 
+## Suno's own stems
+
+With the playhead on a clip from Suno, **Track › Separate Stems with Suno…** has Suno split the song into its parts: vocals and instrumental (10 credits), or 12 parts, from vocals and drums to brass and woodwinds (50 credits). Suno makes two takes of them; Jämmer brings in the first, each stem on a track of its own where the clip starts, all playing, and mutes the clip's own track, as one undo step. Each stem's download can use a download credit. **Audio › Separate Stems** does vocals, drums, bass and other on this Mac at no cost.
+
 ## Tempo and sections
 
 With the playhead on a clip from Suno, **Track › Read Tempo and Sections from Suno** reads Suno's own analysis of the song. It costs nothing and changes nothing at Suno. Jämmer sets the tempo map from it, with the bars on Suno's downbeats, and puts a marker on each section that starts in the clip, named as Suno names it (Intro, Chorus…), as one undo step; the status bar says the tempo, the meter and the key. Suno's analysis takes a little while the first time; if it isn't ready, Jämmer says so, and you try again in a minute.

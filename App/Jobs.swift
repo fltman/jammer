@@ -354,10 +354,10 @@ final class JobRegistry {
     /// puts each on a track of its own from `at`, marked as made by Suno: one undo step, applied to the document as it
     /// is when the files are here (making takes minutes; new tracks don't disturb an edit made meanwhile). Asked before
     /// it is called (the window's sheet, or the agent's allowPaid and allowUnknownPrice); nothing here asks.
-    func startSuno(_ session: EditorSession, what: SunoMaking.What, keep: Int?, at: Frame, spendDownloads: Bool) throws -> Job {
+    func startSuno(_ session: EditorSession, what: SunoMaking.What, keep: Int?, at: Frame, spendDownloads: Bool, mute: UUID? = nil) throws -> Job {
         let service = try SunoConnection.service()
         let kind: String
-        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover" }
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover"; case .stems: kind = "suno_stems" }
         var job = Job(kind: kind, documentID: session.agentID)
         jobs[job.id] = job
         let id = job.id, rate = session.project.sampleRate, media = MediaStore.folder.appending(path: "Suno")
@@ -383,6 +383,8 @@ final class JobRegistry {
                 guard let session else { return }
                 var p = session.project
                 let tracks = SunoMaking.place(made.sources, in: &p, at: at)
+                // Stems add up to the song: the track it plays on is muted with them, as Separate Stems does.
+                if !made.sources.isEmpty, let mute, let ti = p.tracks.firstIndex(where: { $0.id == mute }) { p.tracks[ti].isMuted = true }
                 if !made.sources.isEmpty { session.commit(p, action: L10n.text("suno.undo")) }
                 let names = made.sources.map(\.name).joined(separator: ", ")
                 if made.sources.isEmpty {
@@ -440,7 +442,7 @@ final class JobRegistry {
     func startSunoForSibling(what: SunoMaking.What, keep: Int?, ended: @escaping @MainActor () -> Void) throws -> Job {
         let service = try SunoConnection.service()
         let kind: String
-        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover" }
+        switch what { case .song: kind = "suno_generate"; case .sounds: kind = "suno_sounds"; case .library: kind = "suno_import"; case .extend: kind = "suno_extend"; case .cover: kind = "suno_cover"; case .stems: kind = "suno_stems" }
         var job = Job(kind: kind)
         jobs[job.id] = job
         let id = job.id, media = MediaStore.folder.appending(path: "Suno")
