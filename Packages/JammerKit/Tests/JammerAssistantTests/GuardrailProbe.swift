@@ -33,10 +33,11 @@ struct GuardrailProbe {
             let plan = try await OnDevicePlanner().plan(goal: goal, context: context, history: [], actions: AssistantCatalog.actions)
             return "plan: " + plan.steps.map { s in s.op + "(" + s.params.map { "\($0.key)=\(AssistantEval.text($0.value))" }.sorted().joined(separator: ", ") + ")" }.joined(separator: "; ")
                 + (plan.dropped.isEmpty ? "" : " dropped: \(plan.dropped)")
-        } catch let e as LanguageModelSession.GenerationError {
-            if case .guardrailViolation = e { return "REFUSED (guardrailViolation)" }
-            return "error: \(e)"
-        } catch { return "error: \(error)" }
+        } catch {
+            if case LanguageModelError.guardrailViolation(let v) = error { return "REFUSED (guardrailViolation: \(v.debugDescription))" }
+            if OnDevicePlanner.isRefusal(error) { return "REFUSED (\(error))" }
+            return "error: \(error)"
+        }
     }
 
     @Test("Each request with and without the transcript in DOCUMENT")

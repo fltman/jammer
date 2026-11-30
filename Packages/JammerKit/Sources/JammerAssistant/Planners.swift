@@ -64,15 +64,23 @@ public struct OnDevicePlanner: AssistantPlanner {
     /// turns too. A refusal after that is said in words a person can act on, not in the framework's English.
     private func respondUnrefused(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) async throws -> AssistantPlan {
         do { return try await respond(goal: goal, context: context, history: history, actions: actions) }
-        catch let e as LanguageModelSession.GenerationError {
-            guard case .guardrailViolation = e else { throw e }
-        }
+        catch where Self.isRefusal(error) {}
         var plain = context
         plain.transcriptExcerpt = nil
         do { return try await respond(goal: goal, context: plain, history: [], actions: actions) }
-        catch let e as LanguageModelSession.GenerationError {
-            guard case .guardrailViolation = e else { throw e }
-            throw AssistantError.unavailable(Self.refused)
+        catch where Self.isRefusal(error) { throw AssistantError.unavailable(Self.refused) }
+    }
+
+    /// The safety filter's refusal, as macOS 27 throws it (`LanguageModelError`; the first fix caught only the older
+    /// `GenerationError`, deprecated in 27, and the app went on showing the framework's English) or as before.
+    static func isRefusal(_ error: Error) -> Bool {
+        switch error {
+        case LanguageModelError.guardrailViolation, LanguageModelError.refusal: return true
+        case let e as LanguageModelSession.GenerationError:
+            if case .guardrailViolation = e { return true }
+            if case .refusal = e { return true }
+            return false
+        default: return false
         }
     }
 

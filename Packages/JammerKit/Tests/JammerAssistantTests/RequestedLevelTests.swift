@@ -55,8 +55,12 @@ struct RequestedLevelTests {
         #expect(named.steps.first?.params["words"] == .array([.string("like")]))
     }
 
-    @Test("A refusal by Apple's model is said with what to do about it, keyed for the window")
+    @Test("A refusal by Apple's model, as macOS 27 throws it and as before, is known as one; it is said with what to do about it")
     func refused() {
+        #expect(OnDevicePlanner.isRefusal(LanguageModelError.guardrailViolation(.init(debugDescription: "test"))))
+        #expect(OnDevicePlanner.isRefusal(LanguageModelSession.GenerationError.guardrailViolation(.init(debugDescription: "test"))))
+        #expect(!OnDevicePlanner.isRefusal(LanguageModelError.contextSizeExceeded(.init(contextSize: 1, tokenCount: 2, debugDescription: "test"))))
+        #expect(!OnDevicePlanner.isRefusal(AssistantError.badResponse))
         let e = AssistantError.unavailable(OnDevicePlanner.refused)
         #expect(e.errorDescription?.contains("Say it another way") == true && e.errorDescription?.contains("another model") == true)
         #expect(OnDevicePlanner.refused.keyed.key == "error.assistant.refused")
