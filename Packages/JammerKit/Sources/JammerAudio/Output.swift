@@ -261,8 +261,11 @@ public final class AudioOutput {
     private func listen(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) {
         var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
                                                  mElement: kAudioObjectPropertyElementMain)
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.deviceChanged() }
+        // @Sendable: CoreAudio calls it on the queue given here (main), but a closure formed in this @MainActor class would
+        // otherwise be a main-actor closure with Swift's runtime check in it (Drömmer's crash, 2026-11-30, came from one
+        // called on a utility queue). On main, as asked, it takes the main actor.
+        let block: AudioObjectPropertyListenerBlock = { @Sendable [weak self] _, _ in
+            if Thread.isMainThread { MainActor.assumeIsolated { self?.deviceChanged() } } else { Task { @MainActor in self?.deviceChanged() } }
         }
         if AudioObjectAddPropertyListenerBlock(object, &address, DispatchQueue.main, block) == noErr {
             listeners.append((object, address, block))

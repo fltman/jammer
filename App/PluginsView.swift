@@ -259,11 +259,15 @@ final class PluginWindowController: NSWindowController, NSWindowDelegate {
             return event
         }
         if let au = audioUnit {
-            au.au.requestViewController { [weak self] vc in
-                DispatchQueue.main.async { self?.install(vc) }
+            // Both are called on the Audio Unit's own threads: @Sendable, so Swift doesn't make them main-actor closures and
+            // stop the app when one comes from elsewhere (Drömmer's crash, 2026-11-30: a CoreAudio listener written in a
+            // @MainActor class); the work hops to the main actor itself.
+            au.au.requestViewController { @Sendable [weak self] vc in
+                nonisolated(unsafe) let vc = vc
+                Task { @MainActor in self?.install(vc) }
             }
-            token = au.au.parameterTree?.token(byAddingParameterObserver: { [weak self] _, _ in
-                DispatchQueue.main.async { self?.schedule() }
+            token = au.au.parameterTree?.token(byAddingParameterObserver: { @Sendable [weak self] _, _ in
+                Task { @MainActor in self?.schedule() }
             })
         } else {
             // VST 3 and CLAP run in a helper process; their own windows come later. Sliders from the parameter list.
