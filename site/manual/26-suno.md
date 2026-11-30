@@ -12,6 +12,8 @@ Not in 0.5.1: Suno comes with the next version. Signing in, the balance and the 
 
 **Track › Make a Song with Suno…** asks what the song is: describe it, and Suno writes the lyrics and the style. Tick **Instrumental (no vocals)** for music without singing. **Track › Make a Sound with Suno…** makes an effect, a one-shot or, with **A seamless loop**, a loop; sounds need Suno's Pro plan or higher.
 
+*No picture yet: the sheet is shown here once a test copy of Jämmer is signed in to Suno.*
+
 Before anything is sent, the sheet shows:
 
 - your account's plan and its balance, in credits and downloads ("That is the balance, not the price");

@@ -21,7 +21,9 @@ The **Audio** menu has four ready-made targets. Each applies one gain change to 
 | Normalize Peak to −1 dBFS | −1 dBFS sample peak | A plain peak level |
 | Normalize True Peak to −1 dBTP | −1 dBTP true peak | Keeping inter-sample peaks below −1 dB |
 
-The status bar shows the gain that was applied. Normalizing to a loudness target doesn't limit peaks: measure afterwards, and if the true peak is above about −1 dBTP, lower the level or use **Limit Peaks**. The assistant does that for you: a loudness it is asked for is followed by **Limit Peaks** at −1 dBTP in its plan (chapter 14). When a normalize, a gain that raises the level, or an echo takes the true peak over full scale, the status bar says so, with the peak, and points to **Limit Peaks**; the sound is as you asked. For an agent, `normalize`, `gain` and `echo` say the true peak they leave (`truePeakAfter`) and whether it went over 0 dBTP (`wouldClip`), and `normalize` and `gain` with `limit: true` hold the peaks at −1 dBTP themselves.
+The status bar shows the gain that was applied. Normalizing to a loudness target doesn't limit peaks: measure afterwards, and if the true peak is above about −1 dBTP, lower the level or use **Limit Peaks**. The assistant does that for you: a loudness it is asked for is followed by **Limit Peaks** at −1 dBTP in its plan (chapter 14). ![The status bar after Audio › Gain +1 dB on a take already near full scale: the gain, the peaks over full scale (+0.6 dBTP) and the way to Limit Peaks; the clip light at the right says where the mix first reaches 0 dBFS](../screens/peaks-warning.webp)
+
+When a normalize, a gain that raises the level, or an echo takes the true peak over full scale, the status bar says so, with the peak, and points to **Limit Peaks**; the sound is as you asked. For an agent, `normalize`, `gain` and `echo` say the true peak they leave (`truePeakAfter`) and whether it went over 0 dBTP (`wouldClip`), and `normalize` and `gain` with `limit: true` hold the peaks at −1 dBTP themselves.
 
 ## A preset that reaches its target: Loudness Preset With Limiter
 

@@ -1453,6 +1453,9 @@ struct StatusBar: View {
                     StateLine(kind: .error, text: L10n.text("meter.timelineClip", formatTime(session.project.seconds(at))), font: .system(size: 11, design: .monospaced))
                 }
                 .buttonStyle(.plain)
+                // One line, whole: a long status line beside it gives way, not the clip light (it wrapped onto three
+                // lines beside the peaks warning, 2026-11-30).
+                .lineLimit(1).fixedSize().layoutPriority(3)
                 .help(L10n.text("meter.timelineClip.help"))
                 .accessibilityIdentifier("status.clip")
             }

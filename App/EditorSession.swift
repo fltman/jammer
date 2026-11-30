@@ -801,7 +801,7 @@ final class EditorSession {
             } else if let info = r.first?.info, let gain = info["gainDB"] {
                 // A raise that takes the peaks over full scale (Normalize, Gain): said, with the way on; the sound is as asked.
                 if info["wouldClip"] == 1 {
-                    say(L10n.text("gain.done", title, L10n.number(gain, 2, sign: true)) + " " + L10n.text("peaks.over", L10n.number(info["truePeakAfter"] ?? 0, 1, sign: true)), .warning)
+                    say(L10n.text("gain.done", title, L10n.number(gain, 2, sign: true)) + ". " + L10n.text("peaks.over", L10n.number(info["truePeakAfter"] ?? 0, 1, sign: true)), .warning)
                 } else {
                     status = L10n.text("gain.done", title, L10n.number(gain, 2, sign: true))
                 }

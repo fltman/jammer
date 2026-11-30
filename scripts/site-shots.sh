@@ -10,7 +10,7 @@
 # -asRelease leaves off what a debug build has and a release doesn't (automation, CLAP); -AppleLocale en_US gives the
 # English site American numbers (the app writes numbers in the Mac's region).
 # <data> as for scripts/ax-audit.sh (site/, flimmer/, link/). Names: splash hero history export restore spectrogram
-# assistant plugins-au speakers ducking film mixer linked models (all when none is given). Not here: stems and
+# assistant plugins-au speakers ducking film mixer linked models echo-sheet peaks-warning echo-tail (all when none is given). Not here: stems and
 # soundtrack (they need the separation models), storage and batch (each needs a data folder of its own).
 set -u
 data=${1:?the folder with the test material}; out=${2:?a folder for the pictures}; shift 2
@@ -142,6 +142,29 @@ pic_linked() {
   open -b "$(defaults read "$JAMMER_APP/Contents/Info" CFBundleIdentifier)" "$data/link/clip.wav"; sleep 3
   size "clip"; shot linked "clip"; closeall
 }
+# 0.6.0: the Echo sheet over a selection; the peaks warning in the status bar; an echo's tail rung out past the end.
+pic_echo-sheet() {
+  local D=$(open_audio "$site/Episode 7.wav" "Episode 7"); sleep 1; size "Episode 7"
+  steps $D '{"op":"select","params":{"start":19,"end":25.07}}' >/dev/null; sleep 0.5
+  menu "$(t menu.audio)" "$(t audio.echo)"; sleep 1.2
+  shot echo-sheet "Episode 7"; key code 53; sleep 0.5; closeall
+}
+pic_peaks-warning() {
+  # The take brought to −0.4 dBTP by the API (no line in the status bar), then Audio › Gain +1 dB from the menu: the
+  # window's own line, with the peak over full scale and the way to Limit Peaks.
+  local D=$(open_audio "$site/Episode 7.wav" "Episode 7"); sleep 1; size "Episode 7"
+  local tp=$(curl -s "$B/documents/$D/analysis" | json "print(d['analysis']['truePeakDBTP'])")
+  steps $D "{\"op\":\"gain\",\"params\":{\"db\":$(python3 -c "print(round(-0.4-($tp),2))")}}" >/dev/null; sleep 0.5
+  menu "$(t menu.audio)" "$(t audio.gainUp1)"; sleep 2
+  shot peaks-warning "Episode 7"; closeall
+}
+pic_echo-tail() {
+  local D=$(open_audio "$site/Episode 7.wav" "Episode 7"); sleep 1; size "Episode 7"
+  steps $D '{"op":"select","params":{"start":19,"end":25.07}}' >/dev/null
+  steps $D '{"op":"echo","params":{"delay":0.35,"feedback":0.6,"mix":0.5,"tail":true}}' >/dev/null
+  steps $D '{"op":"deselect"}' >/dev/null; sleep 2
+  shot echo-tail "Episode 7"; closeall
+}
 pic_models() {
   closeall
   menu "Jämmer" "$(t app.settings)"; sleep 1.5
@@ -150,5 +173,5 @@ pic_models() {
   shot models; key cmd w
 }
 
-names=("$@"); (( ${#names} )) || names=(splash hero history export restore spectrogram assistant plugins-au speakers ducking film mixer linked models)
+names=("$@"); (( ${#names} )) || names=(splash hero history export restore spectrogram assistant plugins-au speakers ducking film mixer linked models echo-sheet peaks-warning echo-tail)
 for n in $names; do echo "-- $n"; pic_$n; done
