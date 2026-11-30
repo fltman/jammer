@@ -1,13 +1,13 @@
 # Settings
 
-**Jämmer › Settings…** (⌘,) has two tabs: **Models** (below) and **Agents**. A few other choices are remembered where you make them:
+**Jämmer › Settings…** (⌘,) has four tabs: **Models**, **Agents** and **Paid Services** (below), and **Voice Profiles** (see [Speakers](16-speakers.md)). A few other choices are remembered where you make them:
 
 | Setting | Where | What it does |
 |---|---|---|
 | Show at launch | The splash (Help › Agent Access…) | Whether the splash appears when Jämmer starts |
 | Playback volume | The slider in the transport bar | How loud Jämmer plays. It doesn't affect exports or measurements. |
 | Transcription language | The menu in the transcript panel | The language Transcribe uses |
-| Assistant model | The gear in the assistant panel | The model on this Mac, a model in Ollama on this Mac, or your own model and key at OpenRouter, Berget or Grunden |
+| Assistant model | The gear in the assistant panel | The model on this Mac, a model in Ollama on this Mac, or your own model and key at a service (chapter 14) |
 | Safe mode for plugins | Track › Plugins… | Runs every Audio Unit in macOS's separate plugin host process instead of inside Jämmer |
 
 Window size and position are remembered too.
@@ -17,6 +17,16 @@ Window size and position are remembered too.
 **Folders agents may use**: an agent normally works only on the documents you have open. Batch processing reads and writes files by path, and an agent can do that only inside the folders listed here. Add one with **Add Folder…**; remove it to take the permission back. The list starts empty. Batches you start yourself from File › Batch… don't need it.
 
 **Let other apps use Jämmer's transcription** (on unless you turn it off): apps on this Mac, such as Drömmer, can send short turns of speech, up to 15 seconds each, or a whole file of up to 2 hours (such as the sound of a film), to be transcribed with Jämmer's local models. Nothing is kept or logged, neither the sound nor the text: a file lies in a temporary folder only while it is transcribed, and the words are forgotten once the app has fetched them. While it works every open Jämmer window says "Transcribing for Drömmer…" (or "Transcribing a file for Drömmer…" with how far it has come) in its status bar, with a button that stops it.
+
+## Paid Services
+
+Services that cost money, each with your own account or key, kept in your Mac's Keychain:
+
+- **Suno**: **Sign In…** opens Suno's page in your browser, for making songs and sounds ([Suno](26-suno.md)).
+- **ElevenLabs**: the key for [Overdub](23-overdub.md).
+- **Berget AI transcription**: your Berget key, for transcribing with Klang Pianissimo at Berget; it is the same key the assistant uses for Berget. Built from Berget's documentation and tried against a stand-in for the service.
+
+Before a request that costs money, Jämmer shows the price and asks. Where it doesn't know the price (Suno, ElevenLabs), it asks once for each service whether to go on without one, and the list here shows the services you have said yes to; **Ask Again** takes that back. The line saying the price is unknown is shown every time.
 
 ## Models
 

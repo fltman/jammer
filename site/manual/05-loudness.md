@@ -21,7 +21,7 @@ The **Audio** menu has four ready-made targets. Each applies one gain change to 
 | Normalize Peak to −1 dBFS | −1 dBFS sample peak | A plain peak level |
 | Normalize True Peak to −1 dBTP | −1 dBTP true peak | Keeping inter-sample peaks below −1 dB |
 
-The status bar shows the gain that was applied. Normalizing to a loudness target doesn't limit peaks: measure afterwards, and if the true peak is above about −1 dBTP, lower the level or use **Limit Peaks**.
+The status bar shows the gain that was applied. Normalizing to a loudness target doesn't limit peaks: measure afterwards, and if the true peak is above about −1 dBTP, lower the level or use **Limit Peaks**. The assistant does that for you: a loudness it is asked for is followed by **Limit Peaks** at −1 dBTP in its plan (chapter 14). For an agent, `normalize` says the true peak it leaves (`truePeakAfter`) and whether it went over 0 dBTP (`wouldClip`), and with `limit: true` holds the peaks at −1 dBTP itself.
 
 ## A preset that reaches its target: Loudness Preset With Limiter
 

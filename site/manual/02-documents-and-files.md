@@ -71,6 +71,8 @@ An ordinary document that you haven't saved is protected by macOS's autosave, wh
 
 While the document is open, Jämmer keeps an eye on the clip's file. If the file goes away (the clip was deleted in Flimmer, a disk was unplugged) the title changes to **can't be saved back** within a couple of seconds and ⌘S explains why and offers **Save a Jämmer Copy…**; your edit stays in the window. If the file comes back, the title says **⌘S saves back** again. If Flimmer sends the same clip again while it is open here with changes, the window you already have comes forward with your changes in it, instead of a second one opening.
 
+Flimmer can also do the editing for you, through Jämmer's agent API: the steps run in this window as one undo step, the status bar says **Requested by Flimmer**, and when Flimmer saves, the result is saved back as ⌘S does and becomes a new take in Flimmer. Tried on film on 30 November 2026: a vocal with an echo and the Spotify loudness, back in Flimmer as a new take.
+
 This works for 16- and 24-bit and 32-bit float WAV, 16- and 24-bit AIFF and FLAC, mono or stereo. Other files from Flimmer open as ordinary new projects.
 
 ## A project from someone else

@@ -12,15 +12,15 @@ English and Swedish. Jämmer follows your Mac: if Swedish is your Mac's language
 
 ## Is it free?
 
-Yes. Jämmer is free and open source under the MIT license. The source code will be on GitHub when it's released. If you want to support the work, you can do so on [Patreon](https://www.patreon.com/AndersBjarby).
+Yes. Jämmer is free and open source under the MIT license. The source code is on [GitHub](https://github.com/fltman/jammer). If you want to support the work, you can do so on [Patreon](https://www.patreon.com/AndersBjarby).
 
 ## Does it cost anything to use the AI features?
 
-No, unless you choose to. Transcription, speaker finding, noise reduction and the built-in assistant all run on your Mac at no cost. The assistant can optionally use a model in Ollama on your Mac (also free), or a cloud model at OpenRouter, Berget or Grunden instead of the one on your Mac; a cloud model uses your own key for that service (kept in the Keychain) and is billed by the service to you. An agent can only trigger paid steps when it explicitly allows them.
+No, unless you choose to. Transcription, speaker finding, noise reduction and the built-in assistant all run on your Mac at no cost. The assistant can optionally use a model in Ollama on your Mac (also free), or a cloud model at OpenRouter, Berget or Grunden instead of the one on your Mac; a cloud model uses your own key for that service (kept in the Keychain) and is billed by the service to you. Overdub uses your own ElevenLabs key, and making music uses your own Suno account; both are paid by you, and Jämmer asks every time, saying that it doesn't know the price. An agent can only trigger paid steps when it explicitly allows them.
 
 ## What runs locally, and what leaves my Mac?
 
-Everything runs locally: editing, playback, loudness, restoration, transcription, speaker finding, export, and the assistant with the on-device model. Your audio is never sent anywhere and there's no account. Two things use the network, both only when you ask: downloading a speech model in Settings › Models (from Hugging Face, or a mirror you choose), and the assistant's optional OpenRouter model, which sends your request and a description of the document (not the audio) to OpenRouter. The agent API listens only on your own Mac (127.0.0.1); other computers can't reach it.
+Everything runs locally: editing, playback, loudness, restoration, transcription, speaker finding, export, and the assistant with the on-device model. Your audio is never sent anywhere and there's no account. Some things use the network, each only when you ask: downloading a speech model in Settings › Models (from Hugging Face, or a mirror you choose); the assistant with a cloud model, which sends your request and a description of the document (not the audio) to that service; Overdub, which sends the speaker's voice and the new words to ElevenLabs; and Suno, which gets what you ask it to make and sends back the songs. The agent API listens only on your own Mac (127.0.0.1); other computers can't reach it.
 
 ## Does it work offline?
 
@@ -81,6 +81,10 @@ Quit Jämmer and move it to the Trash. To remove everything else, also delete `~
 ## Can it keep the peaks under a ceiling?
 
 Yes. **Audio › Limit Peaks…** holds the true peak at or under the ceiling you give (−1 dBTP by default), with the same gain on every track so the balance stays, and leaves everything that needs no limiting exactly as it was. **Audio › Loudness Preset With Limiter** uses it to reach a loudness target when a few peaks would otherwise stop the gain short. Both say what they took off, and one undo takes it back.
+
+## Can it make music?
+
+With your own Suno account, yes: **Track › Make a Song with Suno…**, **Make a Sound with Suno…** and **Import from Suno…** put what Suno makes on tracks of their own, marked as made by Suno with the plan it was downloaded on ([Suno](manual/26-suno.md)). Suno charges your plan's credits, and Jämmer asks every time. Not in 0.5.1: it comes with the next version.
 
 ## Can it check an audiobook chapter for ACX?
 

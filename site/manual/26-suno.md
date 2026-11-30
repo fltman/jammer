@@ -1,0 +1,40 @@
+# Suno
+
+Jämmer can make songs and sounds with [Suno](https://suno.com), and bring in songs from your Suno library, with your own Suno account. Each comes in on a track of its own, marked as made by Suno.
+
+Not in 0.5.1: Suno comes with the next version. Signing in, the balance and the library were tried against the real Suno, at no cost. Two songs were made with it once, on 30 November 2026; their download met Suno's "too many downloads at once", which Jämmer now waits out. Everything else was tried against a stand-in for Suno.
+
+## Signing in
+
+**Jämmer › Settings… › Paid Services › Suno › Sign In…** opens Suno's own sign-in page in your browser. When you have signed in there, the page says so and the settings say **Signed in**. Jämmer gets no password: Suno gives it a sign-in that is kept in your Mac's Keychain, and **Sign Out** removes it. If Suno ends the sign-in, Jämmer says so and you sign in again in the same place.
+
+## Making a song or a sound
+
+**Track › Make a Song with Suno…** asks what the song is: describe it, and Suno writes the lyrics and the style. Tick **Instrumental (no vocals)** for music without singing. **Track › Make a Sound with Suno…** makes an effect, a one-shot or, with **A seamless loop**, a loop; sounds need Suno's Pro plan or higher.
+
+Before anything is sent, the sheet shows:
+
+- your account's plan and its balance, in credits and downloads ("That is the balance, not the price");
+- what it costs: Suno charges your plan's credits for what it makes, and each download can use one of your download credits. Suno publishes no price per song, so Jämmer can't say what it will cost;
+- what Suno's terms say about use: a song downloaded on a paid plan may be used commercially, on Free and Basic only for personal use;
+- a box to tick, **Jämmer doesn't know the price. Use Suno anyway**, which you tick once; it stays ticked under **Settings › Paid Services**, where **Ask Again** takes it back. The line about the price is shown every time.
+
+**Send** takes ⌘Return; Return alone is a new line in the text. Suno makes two songs (or two sounds) for each request. Making takes a few minutes; the status bar shows it, and ⌘. stops it. Suno may already have charged for something that is stopped, and Jämmer says so.
+
+When the files are there, each comes in on a track of its own from the playhead, named "Suno:" and the song's title, the second one muted so that you hear them one at a time. It is one undo step. If Suno made a song that couldn't be downloaded (Suno sometimes says "too many downloads at once"; Jämmer waits and tries again, longer each time), Jämmer names it, and it is in your Suno library.
+
+## Importing from your Suno library
+
+**Track › Import from Suno…** lists the newest 50 finished songs in your library. Choose one and click **Send**: it is downloaded as WAV and comes in on a track of its own from the playhead. It costs no credits, but the download can use one of your download credits, so it asks like the others.
+
+## What Jämmer keeps with the audio
+
+Every clip from Suno carries a mark: the song's id at Suno, its title, the plan your account had when it was downloaded, and so whether commercial use is allowed. The mark follows the audio through edits and renders. Suno's own file is kept as it came, with Suno's own marks in it, in Jämmer's media folder (**File › Storage…** shows what no document uses).
+
+Suno's terms say that its marks and metadata must not be removed. Exporting with them is not finished yet: until it is, keep Suno's original file with what you publish.
+
+## For other apps
+
+Flimmer, Drömmer and Glimmer can ask Jämmer for a song or a sound, or for songs from your Suno library, through Jämmer's local agent API. The app asks you first in its own window, saying that the price is unknown, as the series' apps always do before something paid. While Jämmer works, its windows say "Making a song with Suno for Flimmer…" with a **Stop**. The app gets Suno's own WAV files back as they came, with Suno's metadata in them and the plan they were downloaded on. Nothing is opened in Jämmer for it.
+
+An agent does the same: see the [agent guide](../agents.md) (`suno_generate`, `suno_sounds`, `suno_import`, `suno_account` and `suno_library`). It must pass `allowPaid` and `allowUnknownPrice`, since Suno publishes no price.
