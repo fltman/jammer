@@ -74,7 +74,7 @@ Every edit that cuts through audio splits it into clips. You see clip edges as t
 
 ![The Echo sheet over a selection of the last six seconds: delay 0.3 s, feedback 40 %, mix 35 %, and the box to let the echoes ring out after the end](../screens/echo-sheet.webp)
 
-**Audio › Echo…** (and the `echo` operation, for agents and sibling apps) adds a feedback echo to the selection, or to the whole document. The sheet asks for the delay between repeats (0.02–2 s), the feedback (how much comes back each time, up to 95 %) and the mix (how loud the echoes are), and remembers them; **Let the echoes ring out after the end** makes room after the range for the tail. For an agent these are `delay`, `feedback` (0–0.95), `mix` (0–1) and `tail`. The audio in the range is rendered into a new file per track with the echo, so the original stays untouched and one undo removes it.
+*New in 0.6.0:* **Audio › Echo…** (and the `echo` operation, for agents and sibling apps) adds a feedback echo to the selection, or to the whole document. The sheet asks for the delay between repeats (0.02–2 s), the feedback (how much comes back each time, up to 95 %) and the mix (how loud the echoes are), and remembers them; **Let the echoes ring out after the end** makes room after the range for the tail. For an agent these are `delay`, `feedback` (0–0.95), `mix` (0–1) and `tail`. The audio in the range is rendered into a new file per track with the echo, so the original stays untouched and one undo removes it.
 
 ![After the echo with its tail: the last words ring out past where the take ended, the document has grown by the tail, and the whole of it stays in view](../screens/echo-tail.webp)
 

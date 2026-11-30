@@ -84,7 +84,7 @@ Yes. **Audio › Limit Peaks…** holds the true peak at or under the ceiling yo
 
 ## Can it make music?
 
-With your own Suno account, yes: **Track › Make a Song with Suno…**, **Make a Sound with Suno…** and **Import from Suno…** put what Suno makes on tracks of their own, marked as made by Suno with the plan it was downloaded on ([Suno](manual/26-suno.md)). Suno charges your plan's credits, and Jämmer asks every time. Not in 0.5.1: it comes with the next version.
+With your own Suno account, yes: **Track › Make a Song with Suno…**, **Make a Sound with Suno…** and **Import from Suno…** put what Suno makes on tracks of their own, marked as made by Suno with the plan it was downloaded on ([Suno](manual/26-suno.md)). Suno charges your plan's credits, and Jämmer asks every time. New in 0.6.0.
 
 ## Can it check an audiobook chapter for ACX?
 

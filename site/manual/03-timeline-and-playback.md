@@ -40,7 +40,7 @@ Every project has a tempo map. It starts at 120 BPM in 4/4, and for speech you c
 | ⌘ + scroll, or pinch | Zoom around the pointer |
 | ⌥ + scroll | Make the tracks taller or shorter |
 | ⌘+ / ⌘− | Zoom in / out |
-| ⌘0 | Zoom to fit the whole project. While the whole project is in view, it stays in view as the project grows or shrinks (an echo's tail, an undo) |
+| ⌘0 | Zoom to fit the whole project. *New in 0.6.0:* while the whole project is in view, it stays in view as the project grows or shrinks (an echo's tail, an undo) |
 | ⌥⌘E | Zoom to the selection |
 | ⌃⌘+ / ⌃⌘− | Taller / shorter tracks (**View › Taller Tracks, Shorter Tracks**) |
 | ⌃⌘0 | Fit the tracks to the window (**View › Fit Tracks**) |

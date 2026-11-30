@@ -22,7 +22,7 @@ Window size and position are remembered too.
 
 Services that cost money, each with your own account or key, kept in your Mac's Keychain:
 
-- **Suno**: **Sign In…** opens Suno's page in your browser, for making songs and sounds ([Suno](26-suno.md)).
+- **Suno** (new in 0.6.0): **Sign In…** opens Suno's page in your browser, for making songs and sounds ([Suno](26-suno.md)).
 - **ElevenLabs**: the key for [Overdub](23-overdub.md).
 - **Berget AI transcription**: your Berget key, for transcribing with Klang Pianissimo at Berget; it is the same key the assistant uses for Berget. Built from Berget's documentation and tried against a stand-in for the service.
 

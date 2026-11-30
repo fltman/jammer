@@ -2,7 +2,7 @@
 
 Jämmer can make songs and sounds with [Suno](https://suno.com), and bring in songs from your Suno library, with your own Suno account. Each comes in on a track of its own, marked as made by Suno.
 
-Not in 0.5.1: Suno comes with the next version. Signing in, the balance and the library were tried against the real Suno, at no cost. Two songs were made with it once, on 30 November 2026; their download met Suno's "too many downloads at once", which Jämmer now waits out. Everything else was tried against a stand-in for Suno.
+*New in 0.6.0.* Signing in, the balance and the library were tried against the real Suno, at no cost. Two songs were made with it once, on 30 November 2026; their download met Suno's "too many downloads at once", which Jämmer now waits out. Everything else was tried against a stand-in for Suno.
 
 ## Signing in
 
