@@ -107,6 +107,7 @@ enum CommandCenter {
         case "track.mixer": return (#selector(W.showMixer(_:)), nil)
         case "track.plugins": return (#selector(W.showPlugins(_:)), nil)
         case "audio.limit": return (#selector(W.limitPeaks(_:)), nil)
+        case "audio.echo": return (#selector(W.addEcho(_:)), nil)
         case "audio.duck": return (#selector(W.duckUnderSpeech(_:)), nil)
         case "audio.measureLoudness": return (#selector(W.analyzeLoudness(_:)), nil)
         case "audio.acx": return (#selector(W.checkACX(_:)), nil)

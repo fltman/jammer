@@ -258,6 +258,7 @@ public enum Commands {
                 payload: ["op": .string("loudness_preset"), "preset": .string(p.rawValue), "limit": .bool(true)])
         }
         add("audio.limit", .audio, 2, key("audio.limit"), agent: op("limit"))
+        add("audio.echo", .audio, 2, key("audio.echo"), agent: op("echo"))
         add("audio.duck", .audio, 2, key("audio.duck"), agent: op("duck"))
         add("audio.levelSpeakers.static", .audio, 2, key("audio.levelSpeakers.static"), agent: op("level_speakers"), submenu: "audio.levelSpeakers", payload: ["op": .string("level_speakers")])
         add("audio.levelSpeakers.dynamic", .audio, 2, key("audio.levelSpeakers.dynamic"), agent: op("level_speakers"), submenu: "audio.levelSpeakers",

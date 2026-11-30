@@ -716,6 +716,54 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         }
     }
 
+    /// Audio › Echo…: the echo agents and sibling apps had (`echo`), for the window: delay, feedback, mix and the tail,
+    /// remembered, on the selection or the whole document; one undo step, the original audio untouched.
+    @objc func addEcho(_ sender: Any?) {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.text("echo.title")
+        alert.informativeText = session.selection == nil ? L10n.text("echo.text.document") : L10n.text("echo.text.selection")
+        func field(_ key: String, _ value: String, _ ax: String) -> NSTextField {
+            let f = NSTextField(string: Remembered.value(key, value))
+            f.alignment = .right
+            f.setAccessibilityLabel(ax)
+            f.widthAnchor.constraint(equalToConstant: 60).isActive = true
+            return f
+        }
+        let delay = field("echo.delay", "0.3", L10n.text("echo.delay.ax"))
+        let feedback = field("echo.feedback", "40", L10n.text("echo.feedback.ax"))
+        let mix = field("echo.mix", "35", L10n.text("echo.mix.ax"))
+        let tail = NSButton(checkboxWithTitle: L10n.text("echo.tail"), target: nil, action: nil)
+        tail.state = Remembered.value("echo.tail", "1") == "1" ? .on : .off
+        let grid = NSGridView(views: [
+            [NSTextField(labelWithString: L10n.text("echo.delay")), delay, NSTextField(labelWithString: L10n.text("echo.unit.seconds"))],
+            [NSTextField(labelWithString: L10n.text("echo.feedback")), feedback, NSTextField(labelWithString: "%")],
+            [NSTextField(labelWithString: L10n.text("echo.mix")), mix, NSTextField(labelWithString: "%")],
+        ])
+        let stack = NSStackView(views: [grid, tail])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.frame = NSRect(x: 0, y: 0, width: 320, height: 120)
+        alert.accessoryView = stack
+        alert.addButton(withTitle: L10n.text("echo.button"))
+        alert.addButton(withTitle: L10n.text("button.cancel"))
+        alert.window.initialFirstResponder = delay
+        alert.beginSheetModal(for: window) { [session] answer in
+            MainActor.assumeIsolated {
+                guard answer == .alertFirstButtonReturn else { return }
+                // A comma is a decimal point to half the world.
+                func number(_ f: NSTextField) -> Double? { Double(f.stringValue.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) }
+                guard let d = number(delay), Echo.delayRange.contains(d), let fb = number(feedback), (0...95).contains(fb), let m = number(mix), (0...100).contains(m) else {
+                    session.say(L10n.text("echo.bad"), .error)
+                    NSSound.beep()
+                    return
+                }
+                Remembered.keep(["echo.delay": delay.stringValue, "echo.feedback": feedback.stringValue, "echo.mix": mix.stringValue, "echo.tail": tail.state == .on ? "1" : "0"])
+                session.perform("echo", ["delay": .number(d), "feedback": .number(fb / 100), "mix": .number(m / 100), "tail": .bool(tail.state == .on)])
+            }
+        }
+    }
+
     @objc func duckUnderSpeech(_ sender: Any?) {
         guard let window else { return }
         let p = session.project

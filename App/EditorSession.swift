@@ -787,6 +787,10 @@ final class EditorSession {
                     status = L10n.text("tempo.done", shown(bpm), L10n.number(info["firstBeat"] ?? 0, 3))
                 }
                 if let replaced = info["replaced"], let said = status { status = said + " " + L10n.text("tempo.replaced", String(Int(replaced))) }
+            } else if op == "echo", let info = r.first?.info {
+                let tail = info["tailSeconds"] ?? 0
+                say(tail > 0 ? L10n.text("echo.done.tail", L10n.number(params["delay"]?.double ?? 0.3, 2), L10n.number(tail, 1))
+                             : L10n.text("echo.done", L10n.number(params["delay"]?.double ?? 0.3, 2)), .success)
             } else if op == "duck", let info = r.first?.info, let regions = info["regions"] {
                 let n = Int(regions), by = params["amount"]?.double ?? -12
                 let amount = "\(by < 0 ? "−" : "")\(abs(by).formatted(.number.precision(.fractionLength(0...1))))"

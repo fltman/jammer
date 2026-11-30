@@ -10,6 +10,16 @@ struct CommandRegistryTests {
     static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
+    @Test("What an agent or a sibling app can do to the sound, the window can do too: each of these operations has a menu command (the list only grows; echo came 2026-11-30, after film clip F4)")
+    func windowCoverage() {
+        let inWindow = Set(Commands.all.compactMap { c -> String? in if case .operation(let name) = c.agent { return name }; return nil })
+        for op in ["echo", "limit", "normalize", "loudness_preset", "level_speakers", "acx_match", "duck", "separate", "detect_tempo",
+                   "suno_generate", "suno_sounds", "suno_import", "suno_extend", "suno_cover", "suno_stems", "suno_to_midi", "suno_analyze"] {
+            #expect(inWindow.contains(op), "\(op) has no menu command")
+        }
+        #expect(Commands.command("audio.echo")?.agent == .operation("echo"))
+    }
+
     @Test("Every command and window control has an agent counterpart: an operation in the registry, a route the API has, an accepted reason, or a known gap")
     func agentCoverage() {
         let ops = Set((Operations.all + Operations.endpoints).map(\.name))

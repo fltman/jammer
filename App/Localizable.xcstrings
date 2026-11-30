@@ -2883,6 +2883,24 @@
         }
       }
     },
+    "audio.echo": {
+      "comment": "Audio menu: a feedback echo on the selection or the whole document.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echo…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eko…"
+          }
+        }
+      }
+    },
     "audio.editSpectrum": {
       "comment": "Menu item.",
       "extractionState": "manual",
@@ -6134,6 +6152,276 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ min %2$@ s"
+          }
+        }
+      }
+    },
+    "echo.bad": {
+      "comment": "Echo sheet: a value outside its range.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay is 0.02–2 seconds, feedback 0–95 %, mix 0–100 %."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fördröjningen är 0,02–2 sekunder, återkopplingen 0–95 % och mixen 0–100 %."
+          }
+        }
+      }
+    },
+    "echo.button": {
+      "comment": "Echo sheet: the button that adds it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Echo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till eko"
+          }
+        }
+      }
+    },
+    "echo.delay": {
+      "comment": "Echo sheet: the label before the delay field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay:"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fördröjning:"
+          }
+        }
+      }
+    },
+    "echo.delay.ax": {
+      "comment": "VoiceOver name of the echo's delay field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay between repeats, in seconds"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fördröjning mellan upprepningarna, i sekunder"
+          }
+        }
+      }
+    },
+    "echo.done": {
+      "comment": "Status bar after Echo. %@ is the delay in seconds.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echo added (%@ s between repeats)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eko tillagt (%@ s mellan upprepningarna)."
+          }
+        }
+      }
+    },
+    "echo.done.tail": {
+      "comment": "Status bar after Echo with a tail. %1$@ the delay, %2$@ how many seconds the document grew.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echo added (%1$@ s between repeats); %2$@ s added at the end for it to ring out."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eko tillagt (%1$@ s mellan upprepningarna); %2$@ s lades till i slutet så att det klingar ut."
+          }
+        }
+      }
+    },
+    "echo.feedback": {
+      "comment": "Echo sheet: the label before the feedback field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback:"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återkoppling:"
+          }
+        }
+      }
+    },
+    "echo.feedback.ax": {
+      "comment": "VoiceOver name of the echo's feedback field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback, how much comes back each time, in percent"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återkoppling, hur mycket som kommer tillbaka varje gång, i procent"
+          }
+        }
+      }
+    },
+    "echo.mix": {
+      "comment": "Echo sheet: the label before the mix field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix:"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix:"
+          }
+        }
+      }
+    },
+    "echo.mix.ax": {
+      "comment": "VoiceOver name of the echo's mix field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix, how loud the echoes are against the sound, in percent"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix, hur starka ekona är mot ljudet, i procent"
+          }
+        }
+      }
+    },
+    "echo.tail": {
+      "comment": "Echo sheet: a checkbox.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the echoes ring out after the end"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt ekona klinga ut efter slutet"
+          }
+        }
+      }
+    },
+    "echo.text.document": {
+      "comment": "The Echo sheet, no selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a feedback echo to the whole document. The original audio stays as it was; one undo takes the echo back."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till ett eko med återkoppling i hela dokumentet. Originalljudet är kvar som det var; ett ångra tar bort ekot."
+          }
+        }
+      }
+    },
+    "echo.text.selection": {
+      "comment": "The Echo sheet, with a selection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a feedback echo to the selection. The original audio stays as it was; one undo takes the echo back."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till ett eko med återkoppling i markeringen. Originalljudet är kvar som det var; ett ångra tar bort ekot."
+          }
+        }
+      }
+    },
+    "echo.title": {
+      "comment": "The Echo sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eko"
+          }
+        }
+      }
+    },
+    "echo.unit.seconds": {
+      "comment": "Echo sheet: the unit after the delay field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
           }
         }
       }

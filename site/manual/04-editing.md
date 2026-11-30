@@ -72,7 +72,7 @@ Every edit that cuts through audio splits it into clips. You see clip edges as t
 
 ## Echo
 
-The `echo` operation (for agents and sibling apps; a menu entry comes later) adds a feedback echo: `delay` between repeats (0.02–2 s), `feedback` (how much comes back, up to 0.95) and `mix` (how loud the echoes are). The audio in the range is rendered into a new file per track with the echo, so the original stays untouched and one undo removes it. With `tail`, Jämmer makes room after the range so the echoes can ring out.
+**Audio › Echo…** (and the `echo` operation, for agents and sibling apps) adds a feedback echo to the selection, or to the whole document. The sheet asks for the delay between repeats (0.02–2 s), the feedback (how much comes back each time, up to 95 %) and the mix (how loud the echoes are), and remembers them; **Let the echoes ring out after the end** makes room after the range for the tail. For an agent these are `delay`, `feedback` (0–0.95), `mix` (0–1) and `tail`. The audio in the range is rendered into a new file per track with the echo, so the original stays untouched and one undo removes it.
 
 ## History
 
