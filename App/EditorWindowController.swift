@@ -1373,8 +1373,11 @@ struct JobLine: View {
     }
 
     /// A job that says nothing of how far it has come (freezing renders in one go): a spinner, never "0 %" (COMFORT 51).
-    static func unknownProgress(_ job: Job) -> Bool { job.kind == "freeze" && job.progress == 0 }
+    /// Suno says nothing of how far along it is, so its jobs show a spinner and no percent (Anders, 2026-11-30: a song
+    /// being made said "Repairing… 70 %").
+    static func unknownProgress(_ job: Job) -> Bool { (job.kind == "freeze" && job.progress == 0) || job.kind.hasPrefix("suno_") }
 
+    /// Each job kind in its own words; one without its own says only that something is working, never what it isn't.
     static func label(_ job: Job) -> String {
         let percent = String(Int(job.progress * 100))
         return switch job.kind {
@@ -1382,7 +1385,16 @@ struct JobLine: View {
         case "separate": L10n.text("status.job.separating", percent)
         case "diarize": L10n.text("status.job.diarizing", percent)
         case "freeze": unknownProgress(job) ? L10n.text("status.job.freezing.unknown") : L10n.text("status.job.freezing", percent)
-        default: L10n.text("status.job.repairing", percent)
+        case "restore": L10n.text("status.job.repairing", percent)
+        case "suno_generate": L10n.text("status.job.suno.song")
+        case "suno_sounds": L10n.text("status.job.suno.sound")
+        case "suno_import": L10n.text("status.job.suno.import")
+        case "suno_extend": L10n.text("status.job.suno.extend")
+        case "suno_cover": L10n.text("status.job.suno.cover")
+        case "suno_stems": L10n.text("status.job.suno.stems")
+        case "suno_to_midi": L10n.text("status.job.suno.midi")
+        case "suno_analyze": L10n.text("status.job.suno.analyze")
+        default: L10n.text("status.job.working", percent)
         }
     }
 

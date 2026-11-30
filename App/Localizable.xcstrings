@@ -31677,6 +31677,150 @@
         }
       }
     },
+    "status.job.suno.analyze": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading Suno’s analysis…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser Sunos analys…"
+          }
+        }
+      }
+    },
+    "status.job.suno.cover": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a cover with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en cover med Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.extend": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extending the song with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förlänger låten med Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.import": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bringing in from Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hämtar från Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.midi": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribing to MIDI with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör MIDI med Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.song": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a song with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en låt med Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.sound": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a sound with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör ett ljud med Suno…"
+          }
+        }
+      }
+    },
+    "status.job.suno.stems": {
+      "comment": "Status bar while a job runs, beside a spinner (Suno says nothing of how far along it is).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separating stems with Suno…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delar upp i stämmor med Suno…"
+          }
+        }
+      }
+    },
     "status.job.transcribing": {
       "comment": "In the status bar. %@ is a whole number of percent.",
       "extractionState": "manual",
@@ -31691,6 +31835,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transkriberar… %@ %%"
+          }
+        }
+      }
+    },
+    "status.job.working": {
+      "comment": "Status bar while a job of a kind without words of its own runs. %@ is the percent done.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working… %@ %%"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbetar… %@ %%"
           }
         }
       }
