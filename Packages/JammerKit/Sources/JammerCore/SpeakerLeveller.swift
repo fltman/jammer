@@ -33,16 +33,26 @@ public struct SpeakerLevelReport: Sendable, Equatable {
     /// True when some speaker needed more than `maxGain`.
     public var limited: Bool
     public var maxChangeDB: Double { gains.values.map(abs).max() ?? 0 }
+    /// Speakers whose gain stopped where their true peak would pass the ceiling, and how many dB short of the target
+    /// each was left (the coordinator, 2026-11-30, film clip JA-2: One Gain per Speaker took Small Rooms to 0 dBFS).
+    public var heldByPeak: [Int: Double] = [:]
+    /// The highest true peak any speaker has after their gain (dBTP), as measured where the gain applies.
+    public var truePeakAfter: Double?
 }
 
 extension Project {
     /// Each speaker's integrated loudness (BS.1770, gated) over their own turns, as heard:
     /// clip and track gain included.
-    public func speakerLoudness(pool: SourcePool) -> [Int: Double] {
+    public func speakerLoudness(pool: SourcePool) -> [Int: Double] { speakerLevels(pool: pool).mapValues(\.loudness) }
+
+    /// Each speaker's loudness over their own turns and true peak where their gain will apply: the whole track when
+    /// the track is theirs alone (it gets track gain), their turns otherwise.
+    public func speakerLevels(pool: SourcePool) -> [Int: (loudness: Double, truePeak: Double)] {
         let turns = placedTurns()
-        var out: [Int: Double] = [:]
+        var out: [Int: (loudness: Double, truePeak: Double)] = [:]
         for speaker in Set(turns.map(\.speaker)) {
             var meter = LoudnessMeter(sampleRate: sampleRate, channels: channels)
+            var peak = -Double.infinity
             let mine = turns.filter { $0.speaker == speaker }
             for t in Set(mine.map(\.track)) where !tracks[t].isMuted {
                 var solo = self
@@ -50,8 +60,16 @@ extension Project {
                 solo.withoutMixer()
                 let plan = PlanCompiler.compile(solo, pool: pool)
                 for turn in mine where turn.track == t { plan.render(turn.start..<turn.end) { meter.process($0) } }
+                let alone = !turns.contains { $0.track == t && $0.speaker != speaker }
+                var peaks = LoudnessMeter(sampleRate: sampleRate, channels: channels)
+                if alone {
+                    plan.render(0..<tracks[t].end) { peaks.process($0) }
+                } else {
+                    for turn in mine where turn.track == t { plan.render(turn.start..<turn.end) { peaks.process($0) } }
+                }
+                peak = max(peak, peaks.result.truePeak)
             }
-            if let l = meter.result.integrated, l.isFinite { out[speaker] = l }
+            if let l = meter.result.integrated, l.isFinite { out[speaker] = (l, peak) }
         }
         return out
     }
@@ -61,18 +79,30 @@ extension Project {
     /// several is split where the speaker changes (in the middle of the pause between
     /// turns) and each piece gets its speaker's gain; where speakers overlap, the lower
     /// gain wins. Sources are untouched, so words and turns keep their ids and times.
-    public func levellingSpeakers(target: Double = -18, maxGain: Double = 12, only: Set<Int>? = nil,
+    /// `ceiling` (dBTP): no speaker's gain takes their true peak over it; such a speaker is left short of the target and
+    /// named in the report's `heldByPeak`. nil: the gains as the target asks (a limiter after them is the caller's).
+    public func levellingSpeakers(target: Double = -18, maxGain: Double = 12, only: Set<Int>? = nil, ceiling: Double? = -1,
                                   pool: SourcePool) throws -> (Project, SpeakerLevelReport) {
         guard !speakerTurns.isEmpty, !placedTurns().isEmpty else { throw LevelError.noSpeakers }
-        let loudness = speakerLoudness(pool: pool).filter { only?.contains($0.key) ?? true }
+        let levels = speakerLevels(pool: pool).filter { only?.contains($0.key) ?? true }
+        let loudness = levels.mapValues(\.loudness)
         guard !loudness.isEmpty else { throw LevelError.silent }
         var gains: [Int: Double] = [:]
         var limited = false
-        for (s, l) in loudness {
-            let want = target - l
-            let g = min(maxGain, max(-maxGain, want))
+        var held: [Int: Double] = [:]
+        var peakAfter: Double?
+        for (s, l) in levels {
+            let want = target - l.loudness
+            var g = min(maxGain, max(-maxGain, want))
             if g != want { limited = true }
+            if let ceiling, l.truePeak.isFinite, g > ceiling - l.truePeak {
+                // Rounded down to the hundredth, so the rounding never takes the peak over.
+                let room = ((ceiling - l.truePeak) * 100).rounded(.down) / 100
+                held[s] = ((want - room) * 100).rounded() / 100
+                g = max(-maxGain, room)
+            }
             gains[s] = (g * 100).rounded() / 100
+            if l.truePeak.isFinite { peakAfter = max(peakAfter ?? -.infinity, l.truePeak + gains[s]!) }
         }
         var p = self
         let turns = placedTurns()
@@ -87,7 +117,8 @@ extension Project {
             }
             p.tracks[t].clips = Self.applyPiecewiseGain(p.tracks[t].clips, segments: Self.gainSegments(mine, gains: gains))
         }
-        return (p, SpeakerLevelReport(before: loudness, gains: gains, limited: limited))
+        return (p, SpeakerLevelReport(before: loudness, gains: gains, limited: limited, heldByPeak: held,
+                                      truePeakAfter: peakAfter.map { ($0 * 100).rounded() / 100 }))
     }
 
     /// Piecewise-constant gain over the timeline from a track's turns: inside turns the

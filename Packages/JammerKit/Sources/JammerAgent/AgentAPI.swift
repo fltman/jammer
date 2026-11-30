@@ -554,6 +554,7 @@ public enum AgentAPI {
 
         ## Changes
 
+        - 2026-11-30: `level_speakers` (static mode) never takes a speaker's true peak over −1 dBTP: info `heldByPeak`, `shortMaxDB`, `truePeakAfter`; with `limit`, the full gains and the limiter at −1 dBTP after them (`reductionMaxDB`, `limitedSeconds`).
         - 2026-11-30: `suno_to_midi`: a song from Suno written out as a MIDI file at Suno, fetched at `GET /api/v1/jobs/{id}/midi`.
         - 2026-11-30: `suno_extend` and `suno_cover`: a song from Suno continued from a point in it, or covered in a new style, from a clip in the document (its mark names the song) or a library song.
         - 2026-11-30: Suno for another app: `POST /api/v1/suno/songs`, `/suno/sounds` and `/suno/import` make or bring songs with no document, and `GET /api/v1/jobs/{id}/audio/{n}` hands each file over as Suno sent it.

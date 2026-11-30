@@ -344,11 +344,12 @@ public enum Operations {
         .init("set_group", "Change Group", "Moves the gain of every track in a group (the stems of one separated track) by the same amount, so their balance stays.",
               params: [.init("group", .string, "Group id (GET …/tracks shows it).", required: true),
                        .init("gainDB", .number, "Change in dB, added to each track's gain.", required: true, range: -48...48)]),
-        .init("level_speakers", "Level Speakers", "Brings every speaker to the same loudness with one gain each, measured over their own turns (needs diarize first; fails with reason no_speakers otherwise). A track that is one speaker gets track gain; a track with several is split in the pauses where the speaker changes. Run loudness_preset afterwards for the mix. info: speakers, maxChangeDB, limitedByMaxGain.",
+        .init("level_speakers", "Level Speakers", "Brings every speaker to the same loudness with one gain each, measured over their own turns (needs diarize first; fails with reason no_speakers otherwise). A track that is one speaker gets track gain; a track with several is split in the pauses where the speaker changes. No speaker's gain takes their true peak over −1 dBTP: such a speaker stops short of the target (info heldByPeak, how many; shortMaxDB, the most any was left short). With limit, the gains go all the way and the limiter holds the mix at −1 dBTP after them (info reductionMaxDB, limitedSeconds). Run loudness_preset afterwards for the mix. info: speakers, maxChangeDB, limitedByMaxGain, truePeakAfter (static mode).",
               params: [.init("mode", .string, "static: one gain per speaker (default). dynamic: rides each speaker's gain over time (3 s short-term loudness over their own speech, looking ahead so speech starts don't pump; pauses never lifted); bounces the tracks into new files. info then also has spreadBeforeLU and spreadAfterLU.", options: ["static", "dynamic"]),
                        .init("target", .number, "LUFS per speaker. Default -18.", range: -40 ... -10),
                        .init("maxGain", .number, "Largest change in dB, up or down. Default 12.", range: 0...30),
-                       .init("speakers", .list, "Speaker ids as strings (\"0\", \"1\"). Default: everyone.")]),
+                       .init("speakers", .list, "Speaker ids as strings (\"0\", \"1\"). Default: everyone."),
+                       .init("limit", .boolean, "Static mode: give every speaker the gain the target asks, and hold the peaks at −1 dBTP with the limiter afterwards. Default false: a speaker whose peaks would pass −1 dBTP stops short instead.")]),
         .init("split_speakers", "Split Speakers onto Tracks", "One track per speaker found on a track (diarize first), named after them. Together they play exactly what the track did (overlaps go to the longer turn, pauses to the nearer speaker); the original is muted and kept unless keepOriginal is false.",
               params: [.init("track", .string, "The track's id or name.", required: true),
                        .init("keepOriginal", .boolean, "Keep the original track, muted. Default true.")]),
@@ -1578,15 +1579,37 @@ public enum StepRunner {
                     throw StepFailure("level_speakers: \(e.localizedDescription)", reason: e.reason, keyed: e.keyed)
                 }
             }
+            let limit = p["limit"] == .bool(true)
+            if limit, s.media == nil { throw StepFailure(Said("step.level_speakers.limit_app", "level_speakers with limit needs the app to render audio.")) }
+            var info: [String: Double]
             do {
+                // Without limit no speaker's gain takes their true peak over −1 dBTP (the coordinator, 2026-11-30, clip JA-2).
                 let (q, report) = try s.project.levellingSpeakers(target: p["target"]?.double ?? -18, maxGain: p["maxGain"]?.double ?? 12,
-                                                                  only: only, pool: pool)
+                                                                  only: only, ceiling: limit ? nil : -1, pool: pool)
                 s.project = q
-                return ["speakers": Double(report.gains.count), "maxChangeDB": (report.maxChangeDB * 100).rounded() / 100,
-                        "limitedByMaxGain": report.limited ? 1 : 0]
+                info = ["speakers": Double(report.gains.count), "maxChangeDB": (report.maxChangeDB * 100).rounded() / 100,
+                        "limitedByMaxGain": report.limited ? 1 : 0, "heldByPeak": Double(report.heldByPeak.count),
+                        "shortMaxDB": report.heldByPeak.values.max() ?? 0]
+                if let tp = report.truePeakAfter { info["truePeakAfter"] = tp }
             } catch let e as LevelError {
                 throw StepFailure("level_speakers: \(e.localizedDescription)", reason: e.reason, keyed: e.keyed)
             }
+            if limit, let media = s.media {
+                do {
+                    let (limited, report) = try s.project.limiting(Limiter(ceilingDB: -1, releaseMs: 100, lookaheadMs: 5), range: 0..<s.project.length,
+                                                                   tracks: nil, pool: pool, media: media)
+                    s.project = limited
+                    info["truePeakAfter"] = (report.truePeakAfterDB * 100).rounded() / 100
+                    info["reductionMaxDB"] = (report.reductionMaxDB * 100).rounded() / 100
+                    info["limitedSeconds"] = (report.limitedSeconds * 100).rounded() / 100
+                } catch LimiterError.nothingToDo(_) {
+                    info["reductionMaxDB"] = 0
+                } catch let e as LimiterError {
+                    if case .ceilingNotMet = e { throw StepFailure("level_speakers", wrapping: e, reason: "ceiling_not_met") }
+                    throw StepFailure("level_speakers", wrapping: e, reason: "bad_request")
+                }
+            }
+            return info
         case "split_speakers":
             guard let t = p["track"]?.string, let id = UUID(uuidString: t) else { throw StepFailure(Said("step.split_speakers.track", "split_speakers: give the track's id or name.")) }
             do {

@@ -750,6 +750,12 @@ final class EditorSession {
                     : L10n.text("acx.match.done", L10n.number(info["rmsAfter"] ?? 0, 1), L10n.number(info["truePeakAfter"] ?? 0, 1))
                 let floor = info["noiseFloorTooHigh"] == 1 ? " " + L10n.text("acx.match.noise", L10n.number(info["noiseFloorAfter"] ?? 0, 1)) : ""
                 say(done + floor, info["noiseFloorTooHigh"] == 1 ? .warning : .success)
+            } else if op == "level_speakers", let info = r.first?.info, let n = info["speakers"], info["shortMaxDB"] != nil {
+                // What the levelling did, and whether a speaker was held back to keep the peaks under −1 dBTP (clip JA-2).
+                let held = Int(info["heldByPeak"] ?? 0)
+                say(held > 0 ? L10n.text("level.done.held", String(Int(n)), String(held), L10n.number(info["shortMaxDB"] ?? 0, 1))
+                             : L10n.text("level.done", String(Int(n)), L10n.number(info["maxChangeDB"] ?? 0, 1), L10n.number(info["truePeakAfter"] ?? 0, 1)),
+                    held > 0 ? .warning : .success)
             } else if op == "limit", let info = r.first?.info, let after = info["truePeakAfter"], let cut = info["reductionMaxDB"], let secs = info["limitedSeconds"] {
                 status = L10n.text("limit.done", L10n.number(after, 2), L10n.number(cut, 1), L10n.number(secs, 1))
                     + (info["beforePlugins"] == 1 ? " " + L10n.text("limit.done.beforePlugins") : "")

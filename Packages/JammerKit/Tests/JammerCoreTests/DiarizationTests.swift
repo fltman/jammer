@@ -255,6 +255,38 @@ struct DiarizationTests {
         #expect(throws: LevelError.self) { try Project(sampleRate: sr, channels: 2).levellingSpeakers(pool: pool) }
     }
 
+    @Test("One gain per speaker never takes a speaker's true peak over −1 dBTP: a quiet speaker with a loud peak stops short, is named with how far, and the others reach the target (clip JA-2)")
+    func levelHeldByPeak() throws {
+        let dir = TempDir()
+        let seconds = 20.0
+        let aTurns = [(1.0, 9.0)], bTurns = [(10.0, 19.0)]
+        // Bo is quiet, but a single click near full scale sits in his turn.
+        var b = talker(bTurns, seconds: seconds, seed: 2).map { $0 * 0.25 }
+        for i in Int(13 * sr)..<Int(13 * sr) + 24 { b[i] = 0.89 }
+        let a = talker(aTurns, seconds: seconds, seed: 1)
+        var p: Project?
+        for (name, x) in [("Anna", a), ("Bo", b)] {
+            let url = dir.file("\(name).wav")
+            try writeWAV(x.flatMap { [$0, $0] }, to: url)
+            let ref = SourceRef(name: name, path: url.path, info: try AudioFileReader.info(at: url))
+            if p == nil { p = Project(source: ref) } else { p!.addTrack(source: ref) }
+        }
+        var q0 = p!
+        let pool = SourcePool()
+        q0.applyDiarization(Diarization.byTrack(q0, pool: pool, tracks: q0.tracks.map(\.id)), engine: "by-track")
+        let levels = q0.speakerLevels(pool: pool)
+        #expect(levels.count == 2 && (levels[1]?.truePeak ?? -99) > -2, "\(levels)")
+        let (q, report) = try q0.levellingSpeakers(target: -20, pool: pool)
+        #expect(report.heldByPeak.keys.sorted() == [1] && (report.heldByPeak[1] ?? 0) > 3, "\(report)")
+        #expect((report.truePeakAfter ?? 0) <= -1.0, "\(report)")
+        let after = q.speakerLevels(pool: pool)
+        #expect(abs((after[0]?.loudness ?? 0) + 20) < 0.5, "Anna reaches the target: \(after)")
+        #expect((after[1]?.truePeak ?? 0) <= -0.95, "Bo's peak as rendered: \(after)")
+        // Without a ceiling (the caller limits afterwards): the gains as the target asks, Bo's peak over full scale.
+        let (free, freeReport) = try q0.levellingSpeakers(target: -20, ceiling: nil, pool: pool)
+        #expect(freeReport.heldByPeak.isEmpty && (free.speakerLevels(pool: pool)[1]?.truePeak ?? -99) > 0)
+    }
+
     // MARK: De-bleed
 
     /// Talker A and B on their own tracks, each with the other leaking in: delayed, filtered, at `leakDB`.

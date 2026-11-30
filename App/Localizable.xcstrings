@@ -15278,6 +15278,42 @@
         }
       }
     },
+    "level.done": {
+      "comment": "Status bar after Level Speakers › One Gain per Speaker. %1$@ how many speakers, %2$@ the largest change in dB, %3$@ the highest true peak after it in dBTP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakers levelled (%1$@): the largest change %2$@ dB, the peaks at most %3$@ dBTP."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talarna nivåjusterade (%1$@): största ändringen %2$@ dB, topparna högst %3$@ dBTP."
+          }
+        }
+      }
+    },
+    "level.done.held": {
+      "comment": "Status bar after Level Speakers when some speakers were held back. %1$@ how many speakers, %2$@ how many were held back, %3$@ the most any was left short, in dB.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakers levelled (%1$@), but %2$@ stopped up to %3$@ dB short of the others to keep the peaks under −1 dBTP."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talarna nivåjusterade (%1$@), men %2$@ stannade upp till %3$@ dB under de andra för att hålla topparna under −1 dBTP."
+          }
+        }
+      }
+    },
     "limit.badCeiling": {
       "comment": "Status line.",
       "extractionState": "manual",
@@ -33137,6 +33173,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "level_speakers behöver appen."
+          }
+        }
+      }
+    },
+    "step.level_speakers.limit_app": {
+      "comment": "An agent's level_speakers with limit, without the app's media folder.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level_speakers with limit needs the app to render audio."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level_speakers med limit behöver appen för att rendera ljud."
           }
         }
       }
