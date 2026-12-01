@@ -13,7 +13,8 @@
 # the picture showed its "choose one of Berget's models" error.
 # <data> as for scripts/ax-audit.sh (site/, flimmer/, link/). Names: splash hero history export restore spectrogram
 # assistant plugins-au speakers ducking film mixer linked models echo-sheet peaks-warning echo-tail (all when none is given). Not here: stems and
-# soundtrack (they need the separation models), storage and batch (each needs a data folder of its own).
+# soundtrack (they need the separation models; stems can be asked for by name when Spleeter's 4-stem model is installed),
+# storage and batch (each needs a data folder of its own).
 set -u
 data=${1:?the folder with the test material}; out=${2:?a folder for the pictures}; shift 2
 root="$(cd "$(dirname "$0")/.." && pwd)"; tools="$root/../the-apps/tools"
@@ -139,6 +140,12 @@ pic_mixer() {
   menu "$(t menu.track)" "$(t audio.mixer)"; sleep 1.5
   front; "$gt/ax" $P set-window-frame Mixer 50 120 1400 520; sleep 1
   shot mixer "Mixer"; key cmd w; closeall
+}
+# A song in four stems with Spleeter's model, which must be installed (Settings › Models; nothing is downloaded here).
+pic_stems() {
+  local D=$(open_audio "$site/Demo song.wav" "Demo song"); sleep 1; size "Demo song"
+  job $D separate '{"model":"music4"}'; sleep 1.5
+  shot stems "Demo song"; closeall
 }
 pic_linked() {
   open -a "$JAMMER_APP" "$data/link/clip.wav"; sleep 3
