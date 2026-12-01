@@ -267,7 +267,10 @@ final class AssistantModel {
             return "\(app): \(s.op)" + (s.params.isEmpty ? "" : " (" + s.params.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value.display)" }.joined(separator: ", ") + ")")
         }
         let title = L10n.operation(s.op)
-        let params = s.params.sorted { $0.key < $1.key }.compactMap { k, v -> String? in
+        // In the order the operation lists them ("start 2, end 4"), then any it doesn't, by name.
+        let order = (Operations.named(s.op)?.params ?? []).map(\.name)
+        let rank = { (k: String) in order.firstIndex(of: k) ?? order.count }
+        let params = s.params.sorted { (rank($0.key), $0.key) < (rank($1.key), $1.key) }.compactMap { k, v -> String? in
             if k == "tracks", let ids = v.strings {
                 return "tracks " + ids.compactMap { id in session.project.tracks.first { $0.id.uuidString == id }?.name }.joined(separator: ", ")
             }
@@ -538,14 +541,15 @@ struct AssistantView: View {
                                 ForEach(Array(plan.steps.enumerated()), id: \.offset) { i, s in
                                     Text("\(i + 1). \(model.describe(s))").font(.caption)
                                 }
-                                if let impact, !impact.lines.isEmpty {
+                                if let impact, !impact.said.isEmpty {
                                     Text(L10n.text("assistant.plan.does")).font(.caption.weight(.semibold)).padding(.top, 2)
-                                    ForEach(Array(impact.lines.enumerated()), id: \.offset) { _, line in
-                                        Text("• " + line).font(.caption).foregroundStyle(.secondary)
+                                    // In the window's language, as the heading above them (they were English under a Swedish one).
+                                    ForEach(Array(impact.said.enumerated()), id: \.offset) { _, line in
+                                        Text("• " + L10n.message(line.keyed)).font(.caption).foregroundStyle(.secondary)
                                     }
                                 }
-                                ForEach(Array((impact?.warnings ?? []).enumerated()), id: \.offset) { _, w in
-                                    StateLine(kind: .warning, text: w, font: .caption.weight(.semibold))
+                                ForEach(Array((impact?.warningsSaid ?? []).enumerated()), id: \.offset) { _, w in
+                                    StateLine(kind: .warning, text: L10n.message(w.keyed), font: .caption.weight(.semibold))
                                 }
                                 HStack {
                                     if alarming {

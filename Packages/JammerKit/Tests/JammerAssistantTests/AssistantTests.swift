@@ -263,4 +263,21 @@ struct AssistantTests {
         #expect(clean.lines.count == 2 && clean.lines[0].hasPrefix("Removes 2 words"))
         #expect(!clean.warnings.contains { $0.contains("doesn't ask") })
     }
+
+    /// The window shows the plan's lines in its own language: each carries its catalogue key and values, where it acts
+    /// as a sentence inside (in English under a Swedish heading before: the accessibility pass, 2026-12-01).
+    @Test("Plan impact: each line and warning is said by key, its place a sentence of its own")
+    func impactKeyed() {
+        let (p, pool) = project()
+        let state = EditState(project: p, pool: pool)
+        let a = PlanImpact.compute(AssistantPlan(reply: "", steps: [PlannedStep(op: "delete", params: ["start": .number(4), "end": .number(6)]),
+                                                                  PlannedStep(op: "gain", params: ["db": .number(-3)])]),
+                                   goal: "tona ut de sista två sekunderna", state: state)
+        #expect(a.said.map(\.keyed.key) == ["impact.delete.where", "impact.gain"])
+        #expect(a.said[0].keyed.inner.map(\.key) == ["impact.where.end"])
+        #expect(a.lines[1] == "Changes the level by −3.0 dB on 4.0 s the whole document.")
+        #expect(a.said[1].keyed.args.contains(.number(3, decimals: 1)), "the decibels are a number, written with the window's decimal mark")
+        #expect(a.warningsSaid.map(\.keyed.key) == ["impact.warning.fraction", "impact.warning.notAsked"])
+        #expect(a.warnings[0] == "This removes 33 % of the document.")
+    }
 }

@@ -10,7 +10,10 @@
 # Empty panels pass an audit that filled ones fail, so the states are made here, not assumed.
 #
 #   <the-apps>/tools/with-gui-lock.sh jammer -- <the-apps>/tools/run-supervised.sh --timeout 600 -- \
-#     env JAMMER_ARGS="-agent.splashAtLaunch YES -linkAnyOpen Flimmer -agentFolder <data>" scripts/with-app.sh scripts/ax-audit.sh <data> [<out> [note]]
+#     env JAMMER_ARGS="-agent.splashAtLaunch YES -linkAnyOpen Flimmer -agentFolder <data> -assistant.source device" scripts/with-app.sh scripts/ax-audit.sh <data> [<out> [note]]
+#
+# -assistant.source device: the plan comes from Apple's model on the Mac, free and offline (a test copy's saved
+# source may be a paid one without a model, and then only a note comes back).
 #
 # <data> holds the material: site/"Episode 7.wav" (speech), site/"Demo song.wav" (music),
 # flimmer/Morgon_i_hamnen.fcpxml, packages/Settings.jammer, link/clip.wav. A state whose material
@@ -148,6 +151,10 @@ if [[ -f "$speech" && -f "$music" ]]; then
   audit "assistant with a question and an answer" "$(t assistant.ax.you): what is the loudness"
   ask Reading "delete from 2 to 4 seconds" 10
   audit "assistant with a plan waiting" assistant.plan
+  # Run, pressed as VoiceOver would, then the line that says it is done. The reply is in the question's language
+  # (English here, in both passes), so the text looked for is the English one.
+  front; "$gt/ax" $P press Reading "$(t batch.run)" || echo "   (the plan's Run wasn't pressed)"; sleep 4
+  audit "assistant after the plan ran" "$("$root/scripts/l10n.sh" assistant.reply.done en one | sed 's/ *%lld.*//')"
   ask Reading "write a poem about the sea" 6
   audit "assistant with a refusal" "$(t assistant.ax.you): write a poem"
   [[ -x "$root/build/winshot" ]] && "$root/build/winshot" --pid $P --only Reading "$out/assistant.png" >/dev/null 2>&1

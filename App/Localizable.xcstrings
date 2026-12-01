@@ -14392,6 +14392,582 @@
         }
       }
     },
+    "impact.delete": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is what goes, %2$@ the document's length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes %1$@ of %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raderar %1$@ av %2$@."
+          }
+        }
+      }
+    },
+    "impact.delete.where": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is what goes, %2$@ the document's length, %3$@ where.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes %1$@ of %2$@ %3$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raderar %1$@ av %2$@ %3$@."
+          }
+        }
+      }
+    },
+    "impact.echo": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds an echo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till ett eko."
+          }
+        }
+      }
+    },
+    "impact.echo.longer": {
+      "comment": "A line under “What it does” in the assistant's plan. %@ is how much longer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds an echo and makes the document %@ longer."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägger till ett eko och gör dokumentet %@ längre."
+          }
+        }
+      }
+    },
+    "impact.fadeIn": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fades in over %1$@ %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonar in under %1$@ %2$@."
+          }
+        }
+      }
+    },
+    "impact.fadeOut": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fades out over %1$@ %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonar ut under %1$@ %2$@."
+          }
+        }
+      }
+    },
+    "impact.failed": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is the step's name, %2$@ why it can't run.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "impact.gain": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is + or −, %2$@ the decibels, %3$@ a length, %4$@ where.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes the level by %1$@%2$@ dB on %3$@ %4$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar nivån med %1$@%2$@ dB på %3$@ %4$@."
+          }
+        }
+      }
+    },
+    "impact.measure": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measures; changes nothing."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mäter; ändrar ingenting."
+          }
+        }
+      }
+    },
+    "impact.normalize.loudness": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the loudness to %@ LUFS."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställer loudness på %@ LUFS."
+          }
+        }
+      }
+    },
+    "impact.normalize.peak": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the peak to %@ dBFS."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställer toppen på %@ dBFS."
+          }
+        }
+      }
+    },
+    "impact.normalize.truePeak": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the true peak to %@ dBTP."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställer true peak på %@ dBTP."
+          }
+        }
+      }
+    },
+    "impact.pauses.one": {
+      "comment": "A line under “What it does” in the assistant's plan. %@ is the length removed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortens 1 pause (%@ in all)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortar 1 paus (%@ sammanlagt)."
+          }
+        }
+      }
+    },
+    "impact.pauses.other": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is the number of pauses, %2$@ the length removed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortens %1$@ pauses (%2$@ in all)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortar %1$@ pauser (%2$@ sammanlagt)."
+          }
+        }
+      }
+    },
+    "impact.preset": {
+      "comment": "A line under “What it does” in the assistant's plan. %@ is the preset (Spotify, −14 LUFS, −1 dBTP).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the loudness for %@; if the peaks don't allow the full target, it stops at the ceiling and says so."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställer loudness för %@; om topparna inte tillåter hela målet stannar den vid taket och säger det."
+          }
+        }
+      }
+    },
+    "impact.removes": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length, %2$@ the step's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@: removes %1$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@: tar bort %1$@."
+          }
+        }
+      }
+    },
+    "impact.restore": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairs %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reparerar %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.restore.declick": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes clicks on %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar bort klick på %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.restore.declip": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repairs clipping on %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reparerar klippning på %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.restore.dehum": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes hum on %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar bort brum på %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.restore.denoise": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduces noise on %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minskar brus på %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.restore.dereverb": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduces reverb on %1$@ %2$@; the original stays one undo away."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minskar efterklang på %1$@ %2$@; originalet finns kvar ett ångrasteg bort."
+          }
+        }
+      }
+    },
+    "impact.silence": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is a length (2.0 s), %2$@ where (“at the start”, “at 0:12.0–0:20.5”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silences %1$@ %2$@ without moving anything."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tystar %1$@ %2$@ utan att flytta något."
+          }
+        }
+      }
+    },
+    "impact.transcribe": {
+      "comment": "A line under “What it does” in the assistant's plan. ",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribes the document."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkriberar dokumentet."
+          }
+        }
+      }
+    },
+    "impact.warning.fraction": {
+      "comment": "A warning on the assistant's plan. %@ is a percentage (25 %).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes %@ of the document."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här tar bort %@ av dokumentet."
+          }
+        }
+      }
+    },
+    "impact.warning.notAsked": {
+      "comment": "A warning on the assistant's plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your request doesn't ask to remove anything, but this plan deletes audio."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din begäran ber inte om att ta bort något, men planen raderar ljud."
+          }
+        }
+      }
+    },
+    "impact.where.at": {
+      "comment": "Where a step of the assistant's plan acts, after a length. %1$@ and %2$@ are times.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at %1$@–%2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vid %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "impact.where.end": {
+      "comment": "Where a step of the assistant's plan acts, after a length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at the end"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i slutet"
+          }
+        }
+      }
+    },
+    "impact.where.start": {
+      "comment": "Where a step of the assistant's plan acts, after a length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at the start"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i början"
+          }
+        }
+      }
+    },
+    "impact.where.whole": {
+      "comment": "Where a step of the assistant's plan acts, after a length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the whole document"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hela dokumentet"
+          }
+        }
+      }
+    },
+    "impact.words.one": {
+      "comment": "A line under “What it does” in the assistant's plan. %@ is the length removed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes 1 word (%@)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar bort 1 ord (%@)."
+          }
+        }
+      }
+    },
+    "impact.words.other": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is the number of words, %2$@ the length removed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes %1$@ words (%2$@)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tar bort %1$@ ord (%2$@)."
+          }
+        }
+      }
+    },
     "import.clips": {
       "comment": "Part of import.done.",
       "extractionState": "manual",

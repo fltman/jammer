@@ -4,13 +4,17 @@ import JammerCore
 
 /// What a plan will do, in numbers worked out from its steps (simulated on a copy), not
 /// from the model's words, plus warnings when it removes a lot or doesn't match the request.
+/// Each line is a `Said`: the window shows it in its own language (it was English under a Swedish heading, found by the
+/// accessibility pass of 2026-12-01), `lines` and `warnings` are the English.
 public struct PlanImpact: Sendable, Equatable {
-    public var lines: [String]
+    public var said: [Said]
     public var removedSeconds: Double
     public var fractionRemoved: Double
-    public var warnings: [String]
+    public var warningsSaid: [Said]
+    public var lines: [String] { said.map(\.text) }
+    public var warnings: [String] { warningsSaid.map(\.text) }
 
-    public var isAlarming: Bool { !warnings.isEmpty }
+    public var isAlarming: Bool { !warningsSaid.isEmpty }
 
     static func clock(_ s: Double) -> String {
         let t = max(0, s)
@@ -28,14 +32,19 @@ public struct PlanImpact: Sendable, Equatable {
         let length0 = p0.length
         let sr = p0.sampleRate
         func secs(_ f: Frame) -> Double { Double(f) / sr }
-        func where_(_ r: Range<Frame>, _ len: Frame) -> String {
-            if r.lowerBound <= 0, r.upperBound >= len { return "the whole document" }
-            if r.lowerBound <= 0 { return "at the start" }
-            if r.upperBound >= len { return "at the end" }
-            return "at \(clock(secs(r.lowerBound)))–\(clock(secs(r.upperBound)))"
+        func where_(_ r: Range<Frame>, _ len: Frame) -> Said {
+            if r.lowerBound <= 0, r.upperBound >= len { return Said("impact.where.whole", "the whole document") }
+            if r.lowerBound <= 0 { return Said("impact.where.start", "at the start") }
+            if r.upperBound >= len { return Said("impact.where.end", "at the end") }
+            return Said("impact.where.at", "at %1$@–%2$@", clock(secs(r.lowerBound)), clock(secs(r.upperBound)))
+        }
+        /// An operation's title, by its key in the window's language.
+        func title(_ op: String) -> Said {
+            guard let t = Operations.named(op)?.title else { return Said("error.said", "%@", op) }
+            return Said(text: t, keyed: KeyedMessage("op.\(op).title"))
         }
         var scratch = state
-        var lines: [String] = []
+        var lines: [Said] = []
         var removedTotal: Frame = 0
         let measure: StepRunner.Measure = { p, r in LoudnessMeter.measure(PlanCompiler.compile(p, pool: state.pool ?? SourcePool()), r) }
         for s in plan.steps {
@@ -46,11 +55,19 @@ public struct PlanImpact: Sendable, Equatable {
                 return scratch.selection ?? (wholeIfNone ? 0..<len : nil)
             }
             switch s.op {
-            case "transcribe": lines.append("Transcribes the document.")
-            case "measure_loudness", "analyze_restoration": lines.append("Measures; changes nothing.")
+            case "transcribe": lines.append(Said("impact.transcribe", "Transcribes the document."))
+            case "measure_loudness", "analyze_restoration": lines.append(Said("impact.measure", "Measures; changes nothing."))
             case "restore":
                 let r = range(true) ?? 0..<len
-                lines.append("Repairs (\(s.params["kind"]?.string ?? "?")) \(clock(secs(Frame(r.count)))) \(where_(r, len)); the original stays one undo away.")
+                let span = clock(secs(Frame(r.count))), at = where_(r, len)
+                switch s.params["kind"]?.string {
+                case "dehum": lines.append(Said("impact.restore.dehum", "Removes hum on %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                case "declip": lines.append(Said("impact.restore.declip", "Repairs clipping on %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                case "declick": lines.append(Said("impact.restore.declick", "Removes clicks on %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                case "denoise": lines.append(Said("impact.restore.denoise", "Reduces noise on %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                case "dereverb": lines.append(Said("impact.restore.dereverb", "Reduces reverb on %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                default: lines.append(Said("impact.restore", "Repairs %1$@ %2$@; the original stays one undo away.", span, inner: at))
+                }
             default:
                 // Steps and macros: run them on the copy and compare.
                 let concrete: [Step]
@@ -60,8 +77,8 @@ public struct PlanImpact: Sendable, Equatable {
                     concrete = try MacroExpander.expand([named], state: scratch)
                 } catch {
                     // Most failures already begin with the step's name ("duck: …"); it isn't said twice.
-                    let said = error.localizedDescription
-                    lines.append(said.hasPrefix("\(s.op):") ? said : "\(s.op): \(said)"); continue
+                    let said = Said.of(error)
+                    lines.append(said.text.hasPrefix("\(s.op):") ? said : Said("impact.failed", "%1$@: %2$@", inner: [title(s.op), said])); continue
                 }
                 for c in concrete { _ = StepRunner.run([c], on: &scratch, measure: measure) }
                 let after = scratch.project
@@ -70,43 +87,57 @@ public struct PlanImpact: Sendable, Equatable {
                 case "delete", "cut", "crop":
                     let r = s.op == "crop" ? nil : range(false)
                     removedTotal += max(0, removed)
-                    lines.append("Deletes \(clock(secs(removed))) of \(clock(secs(len)))" + (r.map { " " + where_($0, len) } ?? "") + ".")
+                    if let r { lines.append(Said("impact.delete.where", "Deletes %1$@ of %2$@ %3$@.", clock(secs(removed)), clock(secs(len)), inner: where_(r, len))) }
+                    else { lines.append(Said("impact.delete", "Deletes %1$@ of %2$@.", clock(secs(removed)), clock(secs(len)))) }
                 case "remove_fillers", "delete_words":
                     let n = concrete.first?.params["words"]?.strings?.count ?? 0
                     removedTotal += max(0, removed)
-                    lines.append("Removes \(n) word\(n == 1 ? "" : "s") (\(clock(secs(removed)))).")
+                    lines.append(counted(n, Said("impact.words.one", "Removes 1 word (%@).", clock(secs(removed))),
+                                         Said("impact.words.other", "Removes %1$@ words (%2$@).", "\(n)", clock(secs(removed)))))
                 case "remove_silences":
                     removedTotal += max(0, removed)
-                    lines.append("Shortens \(concrete.count) pause\(concrete.count == 1 ? "" : "s") (\(clock(secs(removed))) in all).")
+                    lines.append(counted(concrete.count, Said("impact.pauses.one", "Shortens 1 pause (%@ in all).", clock(secs(removed))),
+                                         Said("impact.pauses.other", "Shortens %1$@ pauses (%2$@ in all).", "\(concrete.count)", clock(secs(removed)))))
                 case "silence":
-                    if let r = range(false) { lines.append("Silences \(clock(secs(Frame(r.count)))) \(where_(r, len)) without moving anything.") }
+                    if let r = range(false) { lines.append(Said("impact.silence", "Silences %1$@ %2$@ without moving anything.", clock(secs(Frame(r.count))), inner: where_(r, len))) }
                 case "fade_in", "fade_out":
-                    if let r = range(false) { lines.append("\(s.op == "fade_in" ? "Fades in" : "Fades out") over \(clock(secs(Frame(r.count)))) \(where_(r, len)).") }
+                    if let r = range(false) {
+                        lines.append(s.op == "fade_in" ? Said("impact.fadeIn", "Fades in over %1$@ %2$@.", clock(secs(Frame(r.count))), inner: where_(r, len))
+                                     : Said("impact.fadeOut", "Fades out over %1$@ %2$@.", clock(secs(Frame(r.count))), inner: where_(r, len)))
+                    }
                 case "gain":
                     let r = range(true) ?? 0..<len
-                    lines.append(String(format: "Changes the level by %+.1f dB on ", s.params["db"]?.double ?? 0) + "\(clock(secs(Frame(r.count)))) \(where_(r, len)).")
+                    let db = s.params["db"]?.double ?? 0
+                    lines.append(Said("impact.gain", "Changes the level by %1$@%2$@ dB on %3$@ %4$@.",
+                                      values: [.text(db < 0 ? "−" : "+"), Said.n(abs(db), 1), .text(clock(secs(Frame(r.count))))], inner: where_(r, len)))
                 case "normalize":
-                    lines.append("Sets the \(s.params["target"]?.string ?? "loudness") to \(s.params["level"]?.double.map { String(format: "%g", $0) } ?? "?").")
+                    let level: SaidValue = s.params["level"]?.double.map { Said.n($0) } ?? "?"
+                    switch s.params["target"]?.string ?? "loudness" {
+                    case "peak": lines.append(Said("impact.normalize.peak", "Sets the peak to %@ dBFS.", values: [level]))
+                    case "true_peak": lines.append(Said("impact.normalize.truePeak", "Sets the true peak to %@ dBTP.", values: [level]))
+                    default: lines.append(Said("impact.normalize.loudness", "Sets the loudness to %@ LUFS.", values: [level]))
+                    }
                 case "loudness_preset":
                     let preset = LoudnessPreset(rawValue: s.params["preset"]?.string ?? "")
-                    lines.append("Sets the loudness for \(preset?.title ?? "the preset"); if the peaks don't allow the full target, it stops at the ceiling and says so.")
+                    lines.append(Said("impact.preset", "Sets the loudness for %@; if the peaks don't allow the full target, it stops at the ceiling and says so.", preset?.title ?? s.params["preset"]?.string ?? "?"))
                 case "echo":
-                    lines.append("Adds an echo" + (removed < 0 ? " and makes the document \(clock(secs(-removed))) longer." : "."))
+                    lines.append(removed < 0 ? Said("impact.echo.longer", "Adds an echo and makes the document %@ longer.", clock(secs(-removed)))
+                                 : Said("impact.echo", "Adds an echo."))
                 default:
-                    if removed > 0 { removedTotal += removed; lines.append("\(s.op): removes \(clock(secs(removed))).") }
-                    else { lines.append(Operations.named(s.op)?.title ?? s.op) }
+                    if removed > 0 { removedTotal += removed; lines.append(Said("impact.removes", "%2$@: removes %1$@.", values: [.text(clock(secs(removed)))], inner: title(s.op))) }
+                    else { lines.append(title(s.op)) }
                 }
             }
         }
         let fraction = length0 > 0 ? Double(removedTotal) / Double(length0) : 0
-        var warnings: [String] = []
+        var warnings: [Said] = []
         if fraction > 0.2 {
-            warnings.append(String(format: "This removes %.0f %% of the document.", fraction * 100))
+            warnings.append(Said("impact.warning.fraction", "This removes %@ of the document.", "\(Int((fraction * 100).rounded())) %"))
         }
         let g = " " + goal.lowercased() + " "
         if removedTotal > 0, !removalWords.contains(where: { g.contains($0) }) {
-            warnings.append("Your request doesn't ask to remove anything, but this plan deletes audio.")
+            warnings.append(Said("impact.warning.notAsked", "Your request doesn't ask to remove anything, but this plan deletes audio."))
         }
-        return PlanImpact(lines: lines, removedSeconds: secs(removedTotal), fractionRemoved: fraction, warnings: warnings)
+        return PlanImpact(said: lines, removedSeconds: secs(removedTotal), fractionRemoved: fraction, warningsSaid: warnings)
     }
 }
