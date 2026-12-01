@@ -10,16 +10,20 @@ How a release is built, signed, notarised and published, and what a release buil
 4. Sparkle's `sign_update --account jammer` on the archive; the signature goes into the appcast (`Config/appcast-template.xml`), checked against the app's `SUPublicEDKey`.
 5. The site built with `the-apps/site/build.mjs --prod --strict`; the site, the archive under `releases/`, the release notes (`docs/release-notes/`) and `appcast.xml` go up together.
 
-## Release 0.6.0, prepared 2026-11-30 (not released)
+## Release 0.6.0, 2026-12-01
 
-Prepared at the coordinator's word, for Anders to say when: nothing is signed, notarised, uploaded, tagged or pushed.
+main as it stood at f8c2669 (with 344b904), on branch `release/0.6.0`, on Anders's "släpp 0.6.0 nu", the site with it, in the coordinating session and his yes to signing, notarising and Sparkle's signature in this window:
 
-| Step | State |
+| Step | Result |
 |---|---|
-| Release notes | `docs/release-notes/0.6.0.en.md` and `.sv.md`: Suno, the echo in the window, the peaks, the assistant, what was fixed, for agents |
-| Pre-commit | green (840 tests) on c2d05a5, the whole suite, through `scripts/merge-checked.sh` |
-| The build switches | `scripts/check-release-switches.sh` (six Release builds, unsigned), 2026-11-30: every switch reaches the Release build both ways (reverb code 1/0/1, spectral freeform 1/0, CLAP helpers 0/2 and 0 as the file says), no debug-only argument in it |
-| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 7 (5 went to 0.5.2, 6 to 0.5.3) in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+| Release commit | 06f04ad: version 0.6.0 (7), `site/app.json` version and download, `site/agents.md`, the appcast template with 0.6.0 first and the earlier items as published, the notes gone through, CHANGES' "(not in a release yet)" resolved, `stems.webp` taken again |
+| Pre-commit | green (871 tests, the whole suite) on 06f04ad, through `scripts/commit-checked.sh --full` |
+| The build switches | `scripts/check-release-switches.sh`: every switch both ways, no debug-only argument (`build/release-switches-0.6.0.out`) |
+| Built and signed | Developer ID Application: Brattoo AB (V783A2L763), hardened runtime, no get-task-allow; 0.6.0 (7); NSAccentColorName AccentColor |
+| Notarised | Accepted, submission f9988244-afcd-40e4-a665-20667c8c2a73; stapled; Gatekeeper "Notarized Developer ID"; `Jämmer-0.6.0.zip`, 26,062,102 bytes, sha256 8e89d70f87269c5f43fc921b7f77ae7d85c357e9839aa34d4375045cf24a3bfc |
+| Appcast | 0.6.0 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.5.3, 0.5.2, 0.5.1, 0.5.0 and 0.1.0 exactly as published |
+| The folder to publish | `build/publish-0.6.0`: `appcast.xml`, `releases/Jämmer-0.6.0.zip`, `releases/notes/0.6.0.en.html` and `.sv.html`, and `site/` built from `release/0.6.0` with `--prod --strict` (no warnings; Jämmer's site 59 files) |
+| Published, tagged, pushed | by the coordinating session |
 
 ## Release 0.5.3, 2026-12-01
 
