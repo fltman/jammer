@@ -11,7 +11,7 @@ enum CommandCenter {
         switch c.title {
         case .key(let k): L10n.text(k)
         case .count(let k, let n): L10n.count(k, n)
-        case .loudnessPreset(let p): p.title
+        case .loudnessPreset(let p): L10n.preset(p)
         case .layout(let l): L10n.layoutTitle(l)
         }
     }

@@ -119,7 +119,9 @@ public struct PlanImpact: Sendable, Equatable {
                     }
                 case "loudness_preset":
                     let preset = LoudnessPreset(rawValue: s.params["preset"]?.string ?? "")
-                    lines.append(Said("impact.preset", "Sets the loudness for %@; if the peaks don't allow the full target, it stops at the ceiling and says so.", preset?.title ?? s.params["preset"]?.string ?? "?"))
+                    // The preset by its key, so the window names it in its language.
+                    let name = preset.map { Said(text: $0.title, keyed: KeyedMessage("preset.\($0.rawValue)")) } ?? Said("error.said", "%@", s.params["preset"]?.string ?? "?")
+                    lines.append(Said("impact.preset", "Sets the loudness for %@; if the peaks don't allow the full target, it stops at the ceiling and says so.", inner: [name]))
                 case "echo":
                     lines.append(removed < 0 ? Said("impact.echo.longer", "Adds an echo and makes the document %@ longer.", clock(secs(-removed)))
                                  : Said("impact.echo", "Adds an echo."))

@@ -54,6 +54,15 @@ enum L10n {
             ?? name.replacingOccurrences(of: "_", with: " ").capitalized
         return Bundle.main.localizedString(forKey: "op.\(name).title", value: english, table: nil)
     }
+    /// A step's parameter by name in the window's language (`param.<name>`), for the assistant's plan: "start" is
+    /// "början" in Swedish. The agent API keeps the name; it is shown if the catalogue has none (a test fails on that).
+    static func parameter(_ name: String) -> String {
+        Bundle.main.localizedString(forKey: "param.\(name)", value: name, table: nil)
+    }
+    /// A loudness preset's title in the window's language (`preset.<id>`), for the Audio menu and the plan.
+    static func preset(_ p: LoudnessPreset) -> String {
+        Bundle.main.localizedString(forKey: "preset.\(p.rawValue)", value: p.title, table: nil)
+    }
     /// A sentence of the assistant's conversation: in the language of the user's question (a Swedish
     /// question gets a Swedish answer in an English window), or the window's when that can't be told.
     static func reply(_ key: String, _ language: NLLanguage?, _ args: String...) -> String {

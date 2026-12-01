@@ -25562,6 +25562,2670 @@
         }
       }
     },
+    "param.action": {
+      "comment": "The agent API parameter “action” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "action"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "åtgärd"
+          }
+        }
+      }
+    },
+    "param.add": {
+      "comment": "The agent API parameter “add” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "add"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lägg till"
+          }
+        }
+      }
+    },
+    "param.adult": {
+      "comment": "The agent API parameter “adult” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adult"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vuxen"
+          }
+        }
+      }
+    },
+    "param.against": {
+      "comment": "The agent API parameter “against” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "against"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mot"
+          }
+        }
+      }
+    },
+    "param.all": {
+      "comment": "The agent API parameter “all” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every match"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alla träffar"
+          }
+        }
+      }
+    },
+    "param.allowPaid": {
+      "comment": "The agent API parameter “allowPaid” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paid allowed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "betalt tillåtet"
+          }
+        }
+      }
+    },
+    "param.allowUnknownPrice": {
+      "comment": "The agent API parameter “allowUnknownPrice” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown price allowed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "okänt pris tillåtet"
+          }
+        }
+      }
+    },
+    "param.amount": {
+      "comment": "The agent API parameter “amount” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amount"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mängd"
+          }
+        }
+      }
+    },
+    "param.at": {
+      "comment": "The agent API parameter “at” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vid"
+          }
+        }
+      }
+    },
+    "param.attack": {
+      "comment": "The agent API parameter “attack” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attack"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "attack"
+          }
+        }
+      }
+    },
+    "param.attest": {
+      "comment": "The agent API parameter “attest” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "whose voice"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vems röst"
+          }
+        }
+      }
+    },
+    "param.azimuth": {
+      "comment": "The agent API parameter “azimuth” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "place"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "placering"
+          }
+        }
+      }
+    },
+    "param.beats": {
+      "comment": "The agent API parameter “beats” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beats per bar"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slag per takt"
+          }
+        }
+      }
+    },
+    "param.bitDepth": {
+      "comment": "The agent API parameter “bitDepth” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bit depth"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bitdjup"
+          }
+        }
+      }
+    },
+    "param.bitRate": {
+      "comment": "The agent API parameter “bitRate” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bit rate"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bithastighet"
+          }
+        }
+      }
+    },
+    "param.bpm": {
+      "comment": "The agent API parameter “bpm” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
+        }
+      }
+    },
+    "param.bridge": {
+      "comment": "The agent API parameter “bridge” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pauses between"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pauser emellan"
+          }
+        }
+      }
+    },
+    "param.bus": {
+      "comment": "The agent API parameter “bus” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bus"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "buss"
+          }
+        }
+      }
+    },
+    "param.by": {
+      "comment": "The agent API parameter “by” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "places"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "steg"
+          }
+        }
+      }
+    },
+    "param.bypass": {
+      "comment": "The agent API parameter “bypass” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bypass"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förbigå"
+          }
+        }
+      }
+    },
+    "param.ceiling": {
+      "comment": "The agent API parameter “ceiling” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ceiling"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tak"
+          }
+        }
+      }
+    },
+    "param.chapters": {
+      "comment": "The agent API parameter “chapters” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chapters"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kapitel"
+          }
+        }
+      }
+    },
+    "param.clip": {
+      "comment": "The agent API parameter “clip” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clip"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "klipp"
+          }
+        }
+      }
+    },
+    "param.clips": {
+      "comment": "The agent API parameter “clips” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clips"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "klipp"
+          }
+        }
+      }
+    },
+    "param.compensate": {
+      "comment": "The agent API parameter “compensate” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "compensate"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kompensera"
+          }
+        }
+      }
+    },
+    "param.consent": {
+      "comment": "The agent API parameter “consent” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "consent"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "samtycke"
+          }
+        }
+      }
+    },
+    "param.cursor": {
+      "comment": "The agent API parameter “cursor” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "page"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sida"
+          }
+        }
+      }
+    },
+    "param.db": {
+      "comment": "The agent API parameter “db” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dB"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dB"
+          }
+        }
+      }
+    },
+    "param.delay": {
+      "comment": "The agent API parameter “delay” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delay"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fördröjning"
+          }
+        }
+      }
+    },
+    "param.description": {
+      "comment": "The agent API parameter “description” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "description"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beskrivning"
+          }
+        }
+      }
+    },
+    "param.dither": {
+      "comment": "The agent API parameter “dither” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dither"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dither"
+          }
+        }
+      }
+    },
+    "param.duration": {
+      "comment": "The agent API parameter “duration” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "length"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "längd"
+          }
+        }
+      }
+    },
+    "param.elevation": {
+      "comment": "The agent API parameter “elevation” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "height"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "höjd"
+          }
+        }
+      }
+    },
+    "param.enabled": {
+      "comment": "The agent API parameter “enabled” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "på"
+          }
+        }
+      }
+    },
+    "param.end": {
+      "comment": "The agent API parameter “end” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "end"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slut"
+          }
+        }
+      }
+    },
+    "param.engine": {
+      "comment": "The agent API parameter “engine” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "engine"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "motor"
+          }
+        }
+      }
+    },
+    "param.fadeIn": {
+      "comment": "The agent API parameter “fadeIn” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fade-in"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intoning"
+          }
+        }
+      }
+    },
+    "param.fadeOut": {
+      "comment": "The agent API parameter “fadeOut” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fade-out"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uttoning"
+          }
+        }
+      }
+    },
+    "param.feedback": {
+      "comment": "The agent API parameter “feedback” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feedback"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "återkoppling"
+          }
+        }
+      }
+    },
+    "param.field": {
+      "comment": "The agent API parameter “field” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "field order"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fältordning"
+          }
+        }
+      }
+    },
+    "param.files": {
+      "comment": "The agent API parameter “files” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "files"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "filer"
+          }
+        }
+      }
+    },
+    "param.folder": {
+      "comment": "The agent API parameter “folder” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folder"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mapp"
+          }
+        }
+      }
+    },
+    "param.force": {
+      "comment": "The agent API parameter “force” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all again"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alla igen"
+          }
+        }
+      }
+    },
+    "param.format": {
+      "comment": "The agent API parameter “format” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "format"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "format"
+          }
+        }
+      }
+    },
+    "param.from": {
+      "comment": "The agent API parameter “from” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "från"
+          }
+        }
+      }
+    },
+    "param.gainDB": {
+      "comment": "The agent API parameter “gainDB” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gain"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förstärkning"
+          }
+        }
+      }
+    },
+    "param.group": {
+      "comment": "The agent API parameter “group” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "group"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "grupp"
+          }
+        }
+      }
+    },
+    "param.high": {
+      "comment": "The agent API parameter “high” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "high"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "övre"
+          }
+        }
+      }
+    },
+    "param.hold": {
+      "comment": "The agent API parameter “hold” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hold"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "håll"
+          }
+        }
+      }
+    },
+    "param.humFrequency": {
+      "comment": "The agent API parameter “humFrequency” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hum frequency"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brumfrekvens"
+          }
+        }
+      }
+    },
+    "param.index": {
+      "comment": "The agent API parameter “index” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "place"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plats"
+          }
+        }
+      }
+    },
+    "param.insert": {
+      "comment": "The agent API parameter “insert” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugin"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugin"
+          }
+        }
+      }
+    },
+    "param.instrumental": {
+      "comment": "The agent API parameter “instrumental” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "instrumental"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "instrumental"
+          }
+        }
+      }
+    },
+    "param.keep": {
+      "comment": "The agent API parameter “keep” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keep"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "behåll"
+          }
+        }
+      }
+    },
+    "param.keepOriginal": {
+      "comment": "The agent API parameter “keepOriginal” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keep the original"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "behåll originalet"
+          }
+        }
+      }
+    },
+    "param.key": {
+      "comment": "The agent API parameter “key” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "key"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tonart"
+          }
+        }
+      }
+    },
+    "param.kind": {
+      "comment": "The agent API parameter “kind” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kind"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sort"
+          }
+        }
+      }
+    },
+    "param.language": {
+      "comment": "The agent API parameter “language” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "language"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "språk"
+          }
+        }
+      }
+    },
+    "param.layout": {
+      "comment": "The agent API parameter “layout” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "layout"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "layout"
+          }
+        }
+      }
+    },
+    "param.level": {
+      "comment": "The agent API parameter “level” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "level"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nivå"
+          }
+        }
+      }
+    },
+    "param.limit": {
+      "comment": "The agent API parameter “limit” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limit"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "begränsa"
+          }
+        }
+      }
+    },
+    "param.limiter": {
+      "comment": "The agent API parameter “limiter” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "limiter"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "begränsare"
+          }
+        }
+      }
+    },
+    "param.locked": {
+      "comment": "The agent API parameter “locked” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "locked"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "låst"
+          }
+        }
+      }
+    },
+    "param.lookahead": {
+      "comment": "The agent API parameter “lookahead” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lookahead"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förhandsblick"
+          }
+        }
+      }
+    },
+    "param.loop": {
+      "comment": "The agent API parameter “loop” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "loop"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slinga"
+          }
+        }
+      }
+    },
+    "param.low": {
+      "comment": "The agent API parameter “low” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "low"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nedre"
+          }
+        }
+      }
+    },
+    "param.lyrics": {
+      "comment": "The agent API parameter “lyrics” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lyrics"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text"
+          }
+        }
+      }
+    },
+    "param.marker": {
+      "comment": "The agent API parameter “marker” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "marker"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "markör"
+          }
+        }
+      }
+    },
+    "param.maxDelay": {
+      "comment": "The agent API parameter “maxDelay” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "largest delay"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "största fördröjning"
+          }
+        }
+      }
+    },
+    "param.maxGain": {
+      "comment": "The agent API parameter “maxGain” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "largest change"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "största ändring"
+          }
+        }
+      }
+    },
+    "param.maxSpeakers": {
+      "comment": "The agent API parameter “maxSpeakers” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at most"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "högst"
+          }
+        }
+      }
+    },
+    "param.members": {
+      "comment": "The agent API parameter “members” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "members"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "medlemmar"
+          }
+        }
+      }
+    },
+    "param.method": {
+      "comment": "The agent API parameter “method” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "method"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "metod"
+          }
+        }
+      }
+    },
+    "param.minSpeakers": {
+      "comment": "The agent API parameter “minSpeakers” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at least"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minst"
+          }
+        }
+      }
+    },
+    "param.mix": {
+      "comment": "The agent API parameter “mix” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mix"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mix"
+          }
+        }
+      }
+    },
+    "param.mode": {
+      "comment": "The agent API parameter “mode” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mode"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "läge"
+          }
+        }
+      }
+    },
+    "param.model": {
+      "comment": "The agent API parameter “model” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "model"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modell"
+          }
+        }
+      }
+    },
+    "param.multiply": {
+      "comment": "The agent API parameter “multiply” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "multiply"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "multiplicera"
+          }
+        }
+      }
+    },
+    "param.muted": {
+      "comment": "The agent API parameter “muted” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "muted"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tystad"
+          }
+        }
+      }
+    },
+    "param.name": {
+      "comment": "The agent API parameter “name” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "namn"
+          }
+        }
+      }
+    },
+    "param.nameSpeakers": {
+      "comment": "The agent API parameter “nameSpeakers” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name the speakers"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "namnge talarna"
+          }
+        }
+      }
+    },
+    "param.node": {
+      "comment": "The agent API parameter “node” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "step"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "steg"
+          }
+        }
+      }
+    },
+    "param.occurrence": {
+      "comment": "The agent API parameter “occurrence” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "match"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "träff"
+          }
+        }
+      }
+    },
+    "param.order": {
+      "comment": "The agent API parameter “order” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "order"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ordning"
+          }
+        }
+      }
+    },
+    "param.output": {
+      "comment": "The agent API parameter “output” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "output"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "utgång"
+          }
+        }
+      }
+    },
+    "param.overwrite": {
+      "comment": "The agent API parameter “overwrite” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "overwrite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skriv över"
+          }
+        }
+      }
+    },
+    "param.pan": {
+      "comment": "The agent API parameter “pan” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pan"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "panorering"
+          }
+        }
+      }
+    },
+    "param.param": {
+      "comment": "The agent API parameter “param” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "what it moves"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vad den flyttar"
+          }
+        }
+      }
+    },
+    "param.parameter": {
+      "comment": "The agent API parameter “parameter” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parameter"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "parameter"
+          }
+        }
+      }
+    },
+    "param.path": {
+      "comment": "The agent API parameter “path” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fil"
+          }
+        }
+      }
+    },
+    "param.pitch": {
+      "comment": "The agent API parameter “pitch” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "front"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "front"
+          }
+        }
+      }
+    },
+    "param.placed": {
+      "comment": "The agent API parameter “placed” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "placed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "placerad"
+          }
+        }
+      }
+    },
+    "param.plugin": {
+      "comment": "The agent API parameter “plugin” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugin"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plugin"
+          }
+        }
+      }
+    },
+    "param.points": {
+      "comment": "The agent API parameter “points” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "points"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "punkter"
+          }
+        }
+      }
+    },
+    "param.position": {
+      "comment": "The agent API parameter “position” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "position"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "position"
+          }
+        }
+      }
+    },
+    "param.ppm": {
+      "comment": "The agent API parameter “ppm” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "drift"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "drift"
+          }
+        }
+      }
+    },
+    "param.pre": {
+      "comment": "The agent API parameter “pre” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pre-fader"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "före reglaget"
+          }
+        }
+      }
+    },
+    "param.preset": {
+      "comment": "The agent API parameter “preset” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preset"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förinställning"
+          }
+        }
+      }
+    },
+    "param.query": {
+      "comment": "The agent API parameter “query” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "search"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sök"
+          }
+        }
+      }
+    },
+    "param.radius": {
+      "comment": "The agent API parameter “radius” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "radius"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "radie"
+          }
+        }
+      }
+    },
+    "param.radiusTime": {
+      "comment": "The agent API parameter “radiusTime” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time radius"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tidsradie"
+          }
+        }
+      }
+    },
+    "param.rate": {
+      "comment": "The agent API parameter “rate” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frame rate"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bildfrekvens"
+          }
+        }
+      }
+    },
+    "param.reference": {
+      "comment": "The agent API parameter “reference” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reference"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "referens"
+          }
+        }
+      }
+    },
+    "param.release": {
+      "comment": "The agent API parameter “release” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "release"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "återgång"
+          }
+        }
+      }
+    },
+    "param.remove": {
+      "comment": "The agent API parameter “remove” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "remove"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ta bort"
+          }
+        }
+      }
+    },
+    "param.replace": {
+      "comment": "The agent API parameter “replace” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replace"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ersätt"
+          }
+        }
+      }
+    },
+    "param.reroute": {
+      "comment": "The agent API parameter “reroute” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reroute"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "led om"
+          }
+        }
+      }
+    },
+    "param.roll": {
+      "comment": "The agent API parameter “roll” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "side"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sida"
+          }
+        }
+      }
+    },
+    "param.samples": {
+      "comment": "The agent API parameter “samples” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "samples"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prov"
+          }
+        }
+      }
+    },
+    "param.sections": {
+      "comment": "The agent API parameter “sections” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sections"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "delar"
+          }
+        }
+      }
+    },
+    "param.sensitivity": {
+      "comment": "The agent API parameter “sensitivity” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sensitivity"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "känslighet"
+          }
+        }
+      }
+    },
+    "param.shape": {
+      "comment": "The agent API parameter “shape” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shape"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "form"
+          }
+        }
+      }
+    },
+    "param.song": {
+      "comment": "The agent API parameter “song” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "song"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "låt"
+          }
+        }
+      }
+    },
+    "param.speaker": {
+      "comment": "The agent API parameter “speaker” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "speaker"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "talare"
+          }
+        }
+      }
+    },
+    "param.speakers": {
+      "comment": "The agent API parameter “speakers” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "speakers"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "talare"
+          }
+        }
+      }
+    },
+    "param.splitTrack": {
+      "comment": "The agent API parameter “splitTrack” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "track to split"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spår att dela"
+          }
+        }
+      }
+    },
+    "param.stack": {
+      "comment": "The agent API parameter “stack” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stack"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stapla"
+          }
+        }
+      }
+    },
+    "param.start": {
+      "comment": "The agent API parameter “start” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "början"
+          }
+        }
+      }
+    },
+    "param.strip": {
+      "comment": "The agent API parameter “strip” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "strip"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kanal"
+          }
+        }
+      }
+    },
+    "param.style": {
+      "comment": "The agent API parameter “style” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "style"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stil"
+          }
+        }
+      }
+    },
+    "param.suffix": {
+      "comment": "The agent API parameter “suffix” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "suffix"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tillägg"
+          }
+        }
+      }
+    },
+    "param.tail": {
+      "comment": "The agent API parameter “tail” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tail"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "svans"
+          }
+        }
+      }
+    },
+    "param.take": {
+      "comment": "The agent API parameter “take” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "take"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tagning"
+          }
+        }
+      }
+    },
+    "param.target": {
+      "comment": "The agent API parameter “target” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "target"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mål"
+          }
+        }
+      }
+    },
+    "param.targetLUFS": {
+      "comment": "The agent API parameter “targetLUFS” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "target loudness"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "målnivå"
+          }
+        }
+      }
+    },
+    "param.tempo": {
+      "comment": "The agent API parameter “tempo” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo"
+          }
+        }
+      }
+    },
+    "param.text": {
+      "comment": "The agent API parameter “text” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text"
+          }
+        }
+      }
+    },
+    "param.threshold": {
+      "comment": "The agent API parameter “threshold” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "threshold"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tröskel"
+          }
+        }
+      }
+    },
+    "param.timecode": {
+      "comment": "The agent API parameter “timecode” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "timecode"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tidskod"
+          }
+        }
+      }
+    },
+    "param.title": {
+      "comment": "The agent API parameter “title” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "title"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "titel"
+          }
+        }
+      }
+    },
+    "param.to": {
+      "comment": "The agent API parameter “to” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "till"
+          }
+        }
+      }
+    },
+    "param.track": {
+      "comment": "The agent API parameter “track” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "track"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spår"
+          }
+        }
+      }
+    },
+    "param.trackId": {
+      "comment": "The agent API parameter “trackId” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "track"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spår"
+          }
+        }
+      }
+    },
+    "param.tracks": {
+      "comment": "The agent API parameter “tracks” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tracks"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spår"
+          }
+        }
+      }
+    },
+    "param.turned": {
+      "comment": "The agent API parameter “turned” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turned"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vriden"
+          }
+        }
+      }
+    },
+    "param.under": {
+      "comment": "The agent API parameter “under” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under"
+          }
+        }
+      }
+    },
+    "param.unit": {
+      "comment": "The agent API parameter “unit” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "beat unit"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "slagenhet"
+          }
+        }
+      }
+    },
+    "param.value": {
+      "comment": "The agent API parameter “value” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "value"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "värde"
+          }
+        }
+      }
+    },
+    "param.value.no": {
+      "comment": "A yes-or-no setting of a step in the assistant’s plan, when it is off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nej"
+          }
+        }
+      }
+    },
+    "param.value.seconds": {
+      "comment": "A number of seconds in a step of the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        }
+      }
+    },
+    "param.value.yes": {
+      "comment": "A yes-or-no setting of a step in the assistant’s plan, when it is on.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yes"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ja"
+          }
+        }
+      }
+    },
+    "param.vca": {
+      "comment": "The agent API parameter “vca” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VCA group"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VCA-grupp"
+          }
+        }
+      }
+    },
+    "param.voice": {
+      "comment": "The agent API parameter “voice” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voice"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "röst"
+          }
+        }
+      }
+    },
+    "param.width": {
+      "comment": "The agent API parameter “width” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "width"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bredd"
+          }
+        }
+      }
+    },
+    "param.window": {
+      "comment": "The agent API parameter “window” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "window"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fönster"
+          }
+        }
+      }
+    },
+    "param.word": {
+      "comment": "The agent API parameter “word” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "word"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ord"
+          }
+        }
+      }
+    },
+    "param.words": {
+      "comment": "The agent API parameter “words” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "words"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ord"
+          }
+        }
+      }
+    },
+    "param.yaw": {
+      "comment": "The agent API parameter “yaw” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turn"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vridning"
+          }
+        }
+      }
+    },
     "peaks.over": {
       "comment": "Added to a status line after Normalize, Gain or Echo when the true peak went over full scale. %@ is the true peak in dBTP, with its sign.",
       "extractionState": "manual",
@@ -26827,6 +29491,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pluginer – %@"
+          }
+        }
+      }
+    },
+    "preset.apple_podcasts": {
+      "comment": "A loudness preset, in the Audio menu and the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Podcasts (−16 LUFS, −1 dBTP)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Podcasts (−16 LUFS, −1 dBTP)"
+          }
+        }
+      }
+    },
+    "preset.atsc_a85": {
+      "comment": "A loudness preset, in the Audio menu and the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ATSC A/85 broadcast (−24 LUFS, −2 dBTP)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ATSC A/85 för sändning (−24 LUFS, −2 dBTP)"
+          }
+        }
+      }
+    },
+    "preset.ebu_r128": {
+      "comment": "A loudness preset, in the Audio menu and the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EBU R 128 broadcast (−23 LUFS, −1 dBTP)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EBU R 128 för sändning (−23 LUFS, −1 dBTP)"
+          }
+        }
+      }
+    },
+    "preset.spotify": {
+      "comment": "A loudness preset, in the Audio menu and the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify (−14 LUFS, −1 dBTP)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify (−14 LUFS, −1 dBTP)"
+          }
+        }
+      }
+    },
+    "preset.youtube": {
+      "comment": "A loudness preset, in the Audio menu and the assistant’s plan.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube (−14 LUFS, −1 dBTP)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube (−14 LUFS, −1 dBTP)"
           }
         }
       }

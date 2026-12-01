@@ -268,13 +268,20 @@ final class AssistantModel {
         }
         let title = L10n.operation(s.op)
         // In the order the operation lists them ("start 2, end 4"), then any it doesn't, by name.
-        let order = (Operations.named(s.op)?.params ?? []).map(\.name)
+        let spec = Operations.named(s.op) ?? Operations.endpoints.first { $0.name == s.op }
+        let order = (spec?.params ?? []).map(\.name)
         let rank = { (k: String) in order.firstIndex(of: k) ?? order.count }
+        // Each by its name in the window's language, seconds with their unit, a preset by its title, yes and no in words.
+        let kinds = Dictionary((spec?.params ?? []).map { ($0.name, $0.kind) }, uniquingKeysWith: { a, _ in a })
         let params = s.params.sorted { (rank($0.key), $0.key) < (rank($1.key), $1.key) }.compactMap { k, v -> String? in
+            let name = L10n.parameter(k)
             if k == "tracks", let ids = v.strings {
-                return "tracks " + ids.compactMap { id in session.project.tracks.first { $0.id.uuidString == id }?.name }.joined(separator: ", ")
+                return name + " " + ids.compactMap { id in session.project.tracks.first { $0.id.uuidString == id }?.name }.joined(separator: ", ")
             }
-            return "\(k) \(v.display)"
+            if k == "preset", s.op == "loudness_preset", let p = v.string.flatMap(LoudnessPreset.init(rawValue:)) { return L10n.preset(p) }
+            if case .bool(let b) = v { return name + " " + (b ? L10n.text("param.value.yes") : L10n.text("param.value.no")) }
+            if kinds[k] == .seconds, case .number = v { return name + " " + L10n.text("param.value.seconds", v.display) }
+            return "\(name) \(v.display)"
         }
         return params.isEmpty ? title : "\(title): \(params.joined(separator: ", "))"
     }

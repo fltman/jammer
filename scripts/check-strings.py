@@ -187,7 +187,10 @@ def check(root, require=None):
         if key not in strings: faults.append(f'the operation {name} has no title in the catalogue ({key})')
         elif not have or have[0][1] != title: faults.append(f'{key}: the catalogue says "{have[0][1] if have else ""}" where the schema says "{title}"')
     op_keys = {f'op.{n}.title' for n in ops}
-    for key in sorted(set(strings) - set(used) - set(keyed) - set(said) - op_keys): faults.append(f'{key} is in the catalogue and nothing uses it')
+    # A step's parameters and the loudness presets are looked up by name (L10n.parameter, L10n.preset, PlanImpact);
+    # AssistantPlanNamesTests holds them to the schema and the presets, one key each and no other.
+    named = {k for k in strings if k.startswith(('param.', 'preset.')) and not k.startswith('param.value.')}
+    for key in sorted(set(strings) - set(used) - set(keyed) - set(said) - op_keys - named): faults.append(f'{key} is in the catalogue and nothing uses it')
     # Files whose texts have all been moved.
     moved = os.path.join(root, 'scripts', 'l10n-moved.txt')
     if os.path.exists(moved):
