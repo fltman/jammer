@@ -116,7 +116,11 @@ final class EditorSession {
     @ObservationIgnored var readsFromPackage: URL?
     @ObservationIgnored var isRestricted = false
     @ObservationIgnored var askedAboutOutside = false
-    @ObservationIgnored private(set) var plan: RenderPlan
+    /// A new plan (an edit, solo, plugins) ends a Play Around Selection: what it previewed is no longer the document.
+    @ObservationIgnored private(set) var plan: RenderPlan { didSet { if around != nil { stop() } } }
+    /// While Transport › Play Around Selection plays: the preview, and where its frames are on the timeline.
+    @ObservationIgnored private(set) var around: PlayAround?
+    var isPlayingAround: Bool { isPlaying && around != nil }
     /// The units playing the tracks' inserts. Exports and measurements make their own.
     @ObservationIgnored private(set) var inserts: InsertHost
     /// Safe mode: every plugin loads in Apple's host process instead of Jämmer's (tried 2026-11-15:
@@ -1062,12 +1066,41 @@ final class EditorSession {
         }
     }
 
+    /// Transport › Play Around Selection: two seconds before the selection, the join Delete would make, two seconds
+    /// after, on every track, without changing the document. Pressed again while it plays, it stops.
+    func playAround() {
+        if isPlayingAround { stop(); return }
+        guard recording == nil, let sel = selection, let a = PlayAround(project.listening(solo: solo), selection: sel) else { return }
+        if isPlaying { stop() }
+        do {
+            underrunsAtStart = output.underruns
+            output.setPlan(PlanCompiler.compile(a.preview, pool: pool, inserts: inserts, limiters: limiters))
+            around = a
+            try output.play(from: 0)
+            isPlaying = true
+            NotificationCenter.default.post(name: PulsingGlow.transportChanged, object: nil)
+            playhead = a.start
+            startTimer()
+        } catch {
+            around = nil
+            output.setPlan(plan)
+            status = L10n.error(error)
+        }
+    }
+
     func stop() {
         endAllPasses()
         output.stop()
         isPlaying = false
         NotificationCenter.default.post(name: PulsingGlow.transportChanged, object: nil)
-        playhead = output.playhead
+        if around != nil {
+            // Back to the document, the playhead where the selection starts (the selection is still there).
+            around = nil
+            output.setPlan(plan)
+            playhead = selection?.lowerBound ?? playhead
+        } else {
+            playhead = output.playhead
+        }
         timer?.invalidate()
         timer = nil
         // Let the device sleep a moment later (restarting it costs a little latency).
@@ -1078,6 +1111,8 @@ final class EditorSession {
     }
 
     func seek(_ frame: Frame) {
+        // A seek during Play Around Selection leaves the preview: the document plays on from where it was clicked.
+        if around != nil { around = nil; output.setPlan(plan) }
         playhead = max(0, min(frame, project.length))
         if isPlaying { try? output.play(from: playhead) }
     }
@@ -1087,7 +1122,7 @@ final class EditorSession {
         timer = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.playhead = self.output.playhead
+                self.playhead = self.around.map { $0.documentFrame(self.output.playhead) } ?? self.output.playhead
                 if !self.output.isPlaying { self.stop() }
             }
         }

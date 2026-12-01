@@ -78,6 +78,8 @@ Edits act on all tracks at once, like a waveform editor.
 
 Playback starts at the selection if there is one, otherwise at the playhead, and stops at the end. If you edit while playing, you hear the change straight away. The volume slider in the transport bar only affects playback in Jämmer, not exports.
 
+*New in 0.6.0:* **Transport › Play Around Selection** lets you hear a cut before you make it. It plays the two seconds before the selection, skips the selection as **Edit › Delete** would (on every track, with the join's short fades), and plays the two seconds after; the playhead jumps over the selection at the join. Nothing in the document changes. Choose it again (it reads **Stop** while it plays), or press Space, to stop early; when it ends, the playhead is back at the start of the selection. The timeline's right-click menu has it too.
+
 While it plays, the timeline follows the playhead a page at a time, at most twice a second (once a second with Reduce Motion), so the picture never flickers. Zoomed in so far that following would need more pages than that, the view stays where it is and says **Following paused at this zoom**; zoom out, or stop, and it follows again.
 
 Jämmer plays through the Mac's current output device and follows it when you switch in Control Center or System Settings. If the device runs at another sample rate than the project, Jämmer converts while it plays and leaves the device's setting alone. Exports are always at the project's rate and aren't affected.

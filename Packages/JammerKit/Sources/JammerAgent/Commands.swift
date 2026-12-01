@@ -296,6 +296,7 @@ public enum Commands {
 
         // Transport
         add("transport.play", .transport, 0, key("transport.play"), key: "p", [.option], agent: .route("POST", doc + "/play"))
+        add("transport.playAround", .transport, 0, key("transport.playAround"), agent: .route("POST", doc + "/play"), contexts: [.timeline])
         // Recording: the armed tracks record from the playhead; again to stop (App/Recording.swift).
         add("transport.record", .transport, 0, key("record.record"), key: "r", agent: .none(.microphone))
         add("transport.goToStart", .transport, 0, key("transport.goToStart"), agent: op("set_playhead"))

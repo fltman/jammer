@@ -880,6 +880,17 @@ enum AgentRouter {
                     throw APIError.notAvailable("The document's window isn't visible, so Jämmer won't play. Ask the user to bring it forward.")
                 }
                 let obj = try json(r)
+                if obj["around"] as? Bool == true {
+                    // Play Around Selection: the join a delete of the range (start and end, else the selection) would make.
+                    if let a = obj["start"] as? Double, let b = obj["end"] as? Double {
+                        guard b > a else { throw APIError.badRequest("end must be after start.") }
+                        session.selection = session.project.frames(a)..<session.project.frames(b)
+                    }
+                    guard session.selection != nil else { throw APIError.badRequest("Play around needs a range: start and end, or a selection.") }
+                    session.playAround()
+                    guard session.isPlayingAround else { throw APIError.unprocessable("nothing_to_play", "There is nothing to delete in that range, so there is no join to play.") }
+                    return .json(["playing": true, "around": true, "playhead": seconds(session, session.playhead)])
+                }
                 session.play(from: (obj["at"] as? Double).map { session.project.frames($0) })
                 return .json(["playing": true, "playhead": seconds(session, session.playhead)])
             #if DEBUG

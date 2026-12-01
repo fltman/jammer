@@ -42258,6 +42258,24 @@
         }
       }
     },
+    "transport.playAround": {
+      "comment": "Transport menu: plays 2 s before the selection, skips it as Delete would, and 2 s after.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play Around Selection"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela runt markeringen"
+          }
+        }
+      }
+    },
     "transport.playhead.ax": {
       "comment": "Spoken label of the time at the playhead.",
       "extractionState": "manual",

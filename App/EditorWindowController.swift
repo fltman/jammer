@@ -212,6 +212,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     // MARK: Actions (reached through the responder chain)
 
     @objc func togglePlayback(_ sender: Any?) { session.togglePlay() }
+    /// Transport › Play Around Selection; again (or Space) stops it.
+    @objc func playAroundSelection(_ sender: Any?) { session.playAround() }
     @objc func goToStart(_ sender: Any?) { session.seek(0) }
     @objc func zoomIn(_ sender: Any?) { timeline.zoom(by: 2) }
     @objc func zoomOut(_ sender: Any?) { timeline.zoom(by: 0.5) }
@@ -1157,6 +1159,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case "transport.play":
             item?.title = session.isPlaying ? L10n.text("transport.stop") : L10n.text("transport.play")
             return needs(hasAudio, L10n.text("reason.noAudio"))
+        case "transport.playAround":
+            item?.title = session.isPlayingAround ? L10n.text("transport.stop") : L10n.text("transport.playAround")
+            return session.isPlayingAround ? (true, nil) : needs(session.selection != nil && session.recording == nil, selection)
         case "edit.cut", "edit.copy", "edit.delete", "audio.fadeIn", "audio.fadeOut", "audio.silence", "audio.crop", "view.zoomToSelection",
              "repair.attenuateFrequencies", "edit.deselectAll":
             return needs(session.selection != nil, selection)
