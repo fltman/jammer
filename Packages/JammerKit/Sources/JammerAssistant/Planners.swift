@@ -142,24 +142,13 @@ public struct OnDevicePlanner: AssistantPlanner {
     }
 }
 
-/// A model on OpenRouter (or a compatible endpoint) with the user's own key, through
-/// tool calling. Paid: the app shows the price and asks before every request.
-public struct OpenRouterPlanner: AssistantPlanner {
-    public var endpoint: URL
+/// The Chat Completions request with tools, as OpenRouter first took it, and the reading of its answer: what every
+/// planner that speaks it shares (CloudPlanner for OpenRouter, Berget, Grunden and Google's route; the models on
+/// this Mac). It sends nothing itself; the requests, and what a missing key says, are the planners' own.
+public struct OpenRouterPlanner {
     public var model: String
-    public var key: @Sendable () -> String?
-    public var session: URLSession
 
-    public init(endpoint: URL = URL(string: "https://openrouter.ai/api/v1")!, model: String,
-                key: @escaping @Sendable () -> String?, session: URLSession? = nil) {
-        self.endpoint = endpoint
-        self.model = model
-        self.key = key
-        self.session = session ?? LocalSession.session(for: endpoint)   // a server on this Mac: nothing cached (COMFORT.md 620092e)
-    }
-
-    public var id: String { "openrouter:\(model)" }
-    public var paid: Bool { true }
+    public init(model: String) { self.model = model }
 
     /// One tool call as a step. Jämmer's own operations go through the same reading of values as the
     /// on-device model's answers (track numbers to ids, clock times, ranges); a sibling's are passed as they came.
@@ -192,24 +181,6 @@ public struct OpenRouterPlanner: AssistantPlanner {
         return ["model": model, "tool_choice": "auto", "tools": Self.tools(actions),
                 "messages": [["role": "system", "content": system],
                              ["role": "user", "content": AssistantPrompt.prompt(goal: goal, context: context, history: history)]]]
-    }
-
-    public func plan(goal: String, context: AssistantContext, history: [(user: String, reply: String)],
-                     actions: [AssistantAction]) async throws -> AssistantPlan {
-        if let reply = PlanParser.guardrail(goal) { return AssistantPlan(reply: reply, steps: []) }
-        guard let key = key(), !key.isEmpty else { throw AssistantError.noKey }
-        var req = URLRequest(url: endpoint.appending(path: "chat/completions"))
-        req.timeoutInterval = 30 // offline or stalled: an error in the panel, never a hang
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("https://jammer.brattoo.com", forHTTPHeaderField: "HTTP-Referer")
-        req.setValue("Jammer", forHTTPHeaderField: "X-Title")
-        req.httpBody = try JSONSerialization.data(withJSONObject: requestBody(goal: goal, context: context, history: history, actions: actions))
-        let (data, response) = try await KeyedRequest.data(for: req, session: session)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw AssistantError.http(status, String(decoding: data.prefix(300), as: UTF8.self)) }
-        return PlanParser.augment(goal: goal, plan: try Self.decode(data, actions: actions, context: context))
     }
 
     static func decode(_ data: Data, actions: [AssistantAction], context: AssistantContext? = nil) throws -> AssistantPlan {
@@ -264,7 +235,7 @@ public struct LocalServerPlanner: AssistantPlanner {
     }
 
     public func requestBody(goal: String, context: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction]) -> [String: Any] {
-        var body = OpenRouterPlanner(endpoint: endpoint, model: model, key: { nil }).requestBody(goal: goal, context: context, history: history, actions: actions)
+        var body = OpenRouterPlanner(model: model).requestBody(goal: goal, context: context, history: history, actions: actions)
         body["tool_choice"] = nil
         body["stream"] = false
         return body
@@ -323,7 +294,7 @@ public struct OllamaPlanner: AssistantPlanner {
     public var paid: Bool { false }
 
     public func requestBody(goal: String, context c: AssistantContext, history: [(user: String, reply: String)], actions: [AssistantAction], thinks: Bool) -> [String: Any] {
-        var body = OpenRouterPlanner(model: model, key: { nil }).requestBody(goal: goal, context: c, history: history, actions: actions)
+        var body = OpenRouterPlanner(model: model).requestBody(goal: goal, context: c, history: history, actions: actions)
         body["tool_choice"] = nil
         body["stream"] = false
         body["options"] = ["num_ctx": context, "temperature": 0] as [String: Any]

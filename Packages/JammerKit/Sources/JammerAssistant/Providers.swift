@@ -191,7 +191,7 @@ public struct CloudPlanner: AssistantPlanner {
         let user = AssistantPrompt.prompt(goal: goal, context: context, history: history)
         switch provider.shape {
         case .chatCompletions:
-            var body = OpenRouterPlanner(endpoint: provider.endpoint, model: model, key: { nil }).requestBody(goal: goal, context: context, history: history, actions: actions)
+            var body = OpenRouterPlanner(model: model).requestBody(goal: goal, context: context, history: history, actions: actions)
             if let reasoningEffort { body["reasoning_effort"] = reasoningEffort }
             return ("chat/completions", body)
         case .responses:

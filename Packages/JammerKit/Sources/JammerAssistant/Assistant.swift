@@ -424,7 +424,6 @@ public enum AssistantError: Error, LocalizedError, Equatable, KeyedFailure {
     case provider(String, Int, String)
     /// No key for this provider in the Keychain.
     case missingKey(String)
-    case noKey
     case http(Int, String)
     case badResponse
 
@@ -436,7 +435,6 @@ public enum AssistantError: Error, LocalizedError, Equatable, KeyedFailure {
         // The provider's own words are its own.
         case .provider(let name, let status, let said): Said("error.assistant.provider", "%1$@ answered %2$@: %3$@", name, "\(status)", said)
         case .missingKey(let name): Said("error.assistant.missingKey", "Add your %@ key in the assistant's settings to use it.", name)
-        case .noKey: Said("error.assistant.noKey", "Add your OpenRouter key in Settings to use a cloud model.")
         case .http(let c, let m): Said("error.assistant.http", "The model service answered %1$@: %2$@", "\(c)", m)
         case .badResponse: Said("error.assistant.badResponse", "The model's answer couldn't be read.")
         }

@@ -177,13 +177,14 @@ struct AssistantTests {
         #expect(shorter > 1.8 && shorter < 2.2, "shortened by \(shorter) s")
     }
 
-    @Test("OpenRouter: tools from the registry, tool calls become steps, cost is read; no key, no call")
+    @Test("OpenRouter, as the app asks it (CloudPlanner): tools from the registry, tool calls become steps, cost is read; no key, no call")
     func openRouter() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockModelService.self]
         let session = URLSession(configuration: config)
         MockModelService.reply = Data(#"{"choices":[{"message":{"content":"Jag normaliserar.","tool_calls":[{"function":{"name":"normalize","arguments":"{\"target\":\"loudness\",\"level\":-16}"}},{"function":{"name":"nope","arguments":"{}"}}]}}],"usage":{"cost":0.0012}}"#.utf8)
-        let planner = OpenRouterPlanner(endpoint: URL(string: "https://mock.local/api/v1")!, model: "test/model", key: { "sk-test" }, session: session)
+        let openRouter = TextProvider.named("openrouter")!
+        let planner = CloudPlanner(provider: openRouter, model: "test/model", key: { "sk-test" }, session: session)
         let (p, _) = project()
         let plan = try await planner.plan(goal: "normalisera till -16 LUFS", context: AssistantContext(project: p, selection: nil, playhead: 0), history: [], actions: actions)
         // A normalize to a loudness is followed by Jämmer's limit at −1 dBTP (clip J1, 2026-11-30).
@@ -193,8 +194,10 @@ struct AssistantTests {
         #expect(tools.count == actions.count)
         let names = tools.compactMap { ($0["function"] as? [String: Any])?["name"] as? String }
         #expect(names.allSatisfy { $0.range(of: "^[a-zA-Z0-9_-]{1,64}$", options: .regularExpression) != nil })
-        let noKey = OpenRouterPlanner(model: "x", key: { nil }, session: session)
-        await #expect(throws: AssistantError.noKey) { try await noKey.plan(goal: "normalize to -16 LUFS", context: AssistantContext(project: p, selection: nil, playhead: 0), history: [], actions: actions) }
+        MockModelService.lastBody = [:]
+        let noKey = CloudPlanner(provider: openRouter, model: "x", key: { nil }, session: session)
+        await #expect(throws: AssistantError.missingKey("OpenRouter")) { try await noKey.plan(goal: "normalize to -16 LUFS", context: AssistantContext(project: p, selection: nil, playhead: 0), history: [], actions: actions) }
+        #expect(MockModelService.lastBody.isEmpty, "no request without a key")
         #expect(planner.paid && !OnDevicePlanner().paid)
     }
 

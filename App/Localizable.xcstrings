@@ -7130,23 +7130,6 @@
         }
       }
     },
-    "error.assistant.noKey": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add your OpenRouter key in Settings to use a cloud model."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till din OpenRouter-nyckel i Inställningar för att använda en molnmodell."
-          }
-        }
-      }
-    },
     "error.assistant.ollamaDown": {
       "extractionState": "manual",
       "localizations": {
