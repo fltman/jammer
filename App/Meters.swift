@@ -14,7 +14,8 @@ final class StripMeters {
     typealias Level = MeterBallistics.Level
     private(set) var levels: [UUID: Level] = [:]
     /// Where the mix first reaches full scale on the timeline (the timeline's clip light, Flimmer's K5): found in the
-    /// background 1.5 s after the document last changed, with a plan of its own and never by playing. nil: nowhere.
+    /// background 1.5 s after the document last changed, with a plan of its own and never by playing, rendering only
+    /// what changed since the last look (ClipScan). nil: nowhere.
     private(set) var clipAt: Frame?
     @ObservationIgnored private var scannedVersion = -1
     @ObservationIgnored private var changedVersion = -1
@@ -24,6 +25,8 @@ final class StripMeters {
     @ObservationIgnored private var lastTick = Date()
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private weak var session: EditorSession?
+    /// What the look for full scale found, piece by piece, so that an edit renders only what it changed (ClipScan).
+    @ObservationIgnored private let clipScan = ClipScan()
 
     static let floor = MeterBallistics.floor
 
@@ -51,12 +54,12 @@ final class StripMeters {
         }
         guard changedVersion != scannedVersion, scan == nil, !session.isPlaying, Date().timeIntervalSince(changedAt) > 1.5 else { return }
         let version = changedVersion, project = session.project, pool = session.pool, safe = EditorSession.pluginSafeMode
-        let stop = JobRegistry.StopFlag()
+        let stop = JobRegistry.StopFlag(), clipScan = clipScan
         scan = Task { [weak self] in
             let found = await withTaskCancellationHandler {
                 await Task.detached(priority: .utility) { () -> Frame? in
                     let plan = PlanCompiler.mixBlocking(project, pool: pool, outOfProcess: safe)
-                    return plan.firstOver(0..<project.length, cancelled: { stop.isSet })
+                    return clipScan.firstOver(project, plan: plan, cancelled: { stop.isSet })
                 }.value
             } onCancel: { stop.set() }
             guard let self, !Task.isCancelled, self.changedVersion == version else { return }
@@ -100,6 +103,17 @@ final class StripMeters {
     }
 }
 
+/// A strip's meter that reads its own level. The meters change 30 times a second while the sound plays; read in the
+/// view around them (a track's header, a mixer strip), they made all of it be worked out again every time, with its
+/// sliders and buttons (the performance pass, 2026-11-30: a seventh of the main thread while playing).
+struct StripMeter: View {
+    let meters: StripMeters
+    let id: UUID
+    var vertical = false
+
+    var body: some View { MeterBar(level: meters.level(id), vertical: vertical) { meters.clearClip(id) } }
+}
+
 /// A meter: a bar from −60 to 0 dBFS (green, yellow from −12, red from −3), the held peak as a line, and the clip
 /// light, which a click puts out.
 struct MeterBar: View {
@@ -107,29 +121,33 @@ struct MeterBar: View {
     var vertical = false
     let clear: () -> Void
 
+    /// Green to 80 %, yellow to 95 %, red above, over the whole length (so the bar shows the colours it has reached).
+    private static let gradient = Gradient(stops: [.init(color: .green, location: 0), .init(color: .green, location: 0.8),
+                                                   .init(color: .yellow, location: 0.8), .init(color: .yellow, location: 0.95),
+                                                   .init(color: .red, location: 0.95)])
+
     private func fraction(_ db: Double) -> CGFloat { db == -.infinity ? 0 : CGFloat(max(0, min(1, (db - StripMeters.floor) / -StripMeters.floor))) }
 
     var body: some View {
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 3))
         layout {
             if vertical { light }
-            GeometryReader { g in
-                let len = vertical ? g.size.height : g.size.width
-                ZStack(alignment: vertical ? .bottom : .leading) {
-                    Rectangle().fill(Color.white.opacity(0.08))
-                    Rectangle()
-                        .fill(LinearGradient(stops: [.init(color: .green, location: 0), .init(color: .green, location: 0.8),
-                                                     .init(color: .yellow, location: 0.8), .init(color: .yellow, location: 0.95),
-                                                     .init(color: .red, location: 0.95)],
-                                             startPoint: vertical ? .bottom : .leading, endPoint: vertical ? .top : .trailing))
-                        .mask(alignment: vertical ? .bottom : .leading) {
-                            Rectangle().frame(width: vertical ? nil : len * fraction(level.db), height: vertical ? len * fraction(level.db) : nil)
-                        }
-                    if level.held > StripMeters.floor {
-                        Rectangle().fill(Color.white.opacity(0.8))
-                            .frame(width: vertical ? nil : 1, height: vertical ? 1 : nil)
-                            .offset(x: vertical ? 0 : len * fraction(level.held) - 1, y: vertical ? -(len * fraction(level.held) - 1) : 0)
-                    }
+            // Drawn, not laid out: a Canvas's size doesn't follow the level, so a meter that moves 30 times a second
+            // doesn't lay out the track header or the strip around it again (the performance pass, 2026-12-01).
+            Canvas { ctx, size in
+                let len = vertical ? size.height : size.width
+                let whole = CGRect(origin: .zero, size: size)
+                ctx.fill(Path(whole), with: .color(.white.opacity(0.08)))
+                let lit = len * fraction(level.db)
+                if lit > 0 {
+                    let bar = vertical ? CGRect(x: 0, y: size.height - lit, width: size.width, height: lit) : CGRect(x: 0, y: 0, width: lit, height: size.height)
+                    ctx.fill(Path(bar), with: .linearGradient(Self.gradient, startPoint: vertical ? CGPoint(x: 0, y: size.height) : .zero,
+                                                               endPoint: vertical ? .zero : CGPoint(x: size.width, y: 0)))
+                }
+                if level.held > StripMeters.floor {
+                    let at = len * fraction(level.held) - 1
+                    let tick = vertical ? CGRect(x: 0, y: size.height - at - 1, width: size.width, height: 1) : CGRect(x: at, y: 0, width: 1, height: size.height)
+                    ctx.fill(Path(tick), with: .color(.white.opacity(0.8)))
                 }
             }
             if !vertical { light }

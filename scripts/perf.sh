@@ -34,6 +34,11 @@ if [[ -n "${PERF_FRESH:-}" || ! -f "$out/Perf.jammer/project.json" ]]; then
   fi
   JAMMER_PERF_DIR="$out" scripts/test.sh --filter PerfMaterialTests | grep "PERF" || true
 fi
+# And a short document: the first 90 s of the first voice.
+[[ -f "$out/short.wav" && -z "${PERF_FRESH:-}" ]] || ffmpeg -v error -y -i "$out/voice-a.wav" -t 90 -c:a pcm_s16le "$out/short.wav"
+
+# The clip light's look for full scale without the app, in Release: the whole mix against ClipScan.
+JAMMER_PERF_DIR="$out" scripts/test.sh -c release -Xswiftc -enable-testing --filter "PerfMaterialTests/clipLight" 2>&1 | grep "PERF" || true
 
 "$tools/with-build-lock.sh" jammer --wait "${BUILD_WAIT:-3600}" -- \
   xcodebuild -project Jammer.xcodeproj -scheme Jammer -configuration Release -derivedDataPath build/dd-perf \

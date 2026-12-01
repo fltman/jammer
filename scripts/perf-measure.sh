@@ -16,7 +16,6 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 P=$JAMMER_PID B=http://127.0.0.1:$JAMMER_PORT/api/v1 H='X-Jammer-Agent: 1'
 keys=$root/build/tools/keys front=$root/build/tools/front
 app=$(ps -o comm= -p $P); app=${app%/Contents/MacOS/*}
-bid=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
 : > "$out"
 row() { printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" | tee -a "$out"; }
 json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); $1"; }
@@ -32,7 +31,8 @@ row "Memory, no document" "$(footprint_mb)"
 
 open_project() {   # $1 cold|warm
   local t0=$EPOCHREALTIME id=""
-  open -b "$bid" "$dir/Perf.jammer"
+  # By this copy's own path: by its bundle id, Launch Services may start another copy with the same id.
+  open -a "$app" "$dir/Perf.jammer"
   while [[ -z "$id" ]]; do id=$(curl -s "$B/documents" | json "print(next((x['id'] for x in d['documents']), ''))" 2>/dev/null); [[ -n "$id" ]] || sleep 0.05; done
   row "Open ($1)" "$(since $t0)" "until the API lists the document"
   local peaks_cpu=""; [[ $1 == cold ]] && { cpu 10 > "$out.cpu" & }
@@ -95,4 +95,19 @@ curl -s -X DELETE -H "$H" "$B/documents/$D" >/dev/null; sleep 3
 row "Memory after closing it" "$(footprint_mb)"
 open_project warm
 curl -s -X DELETE -H "$H" "$B/documents/$D" >/dev/null
+
+# A short document beside it (90 s on one track): what playing and an edit cost where the length doesn't count.
+if [[ -f "$dir/short.wav" ]]; then
+  sleep 2
+  S=$(post -H 'Content-Type: audio/wav' --data-binary @"$dir/short.wav" "$B/documents?name=Short" | json "print(d['document']['id'])")
+  sleep 3
+  "$front" $P 5 >/dev/null
+  post -o /dev/null -H 'Content-Type: application/json' -d '{"steps":[{"op":"delete","params":{"start":30,"end":30.3}}]}' "$B/documents/$S/steps"
+  row "Short document: CPU in the 10 s after an edit" "$(cpu 10)" "90 s, one track"
+  post -o /dev/null -H 'Content-Type: application/json' -d '{"steps":[{"op":"set_master","params":{"gainDB":-40}}]}' "$B/documents/$S/steps"
+  post -o /dev/null -H 'Content-Type: application/json' -d '{"at":5}' "$B/documents/$S/play"
+  row "Short document: CPU, playback" "$(cpu 10)"
+  post -o /dev/null "$B/documents/$S/stop"
+  post -o /dev/null "$B/documents/$S/undo"; post -o /dev/null "$B/documents/$S/undo"
+fi
 exit 0

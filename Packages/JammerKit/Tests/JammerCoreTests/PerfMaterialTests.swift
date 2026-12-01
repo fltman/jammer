@@ -74,4 +74,38 @@ struct PerfMaterialTests {
         let back = try ProjectPackage.decode(Data(contentsOf: package.appending(path: ProjectPackage.manifestName)))
         #expect(back.placedWords().count == words)
     }
+
+    /// The clip light's look for full scale on Perf.jammer, without the app: rendering the whole mix against ClipScan,
+    /// after Remove Fillers and after one more small edit. Run it in Release for the numbers (scripts/perf.sh does).
+    @Test("The clip light after Remove Fillers and after a small edit: the whole mix against ClipScan")
+    func clipLight() throws {
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["JAMMER_PERF_DIR"]!)
+        let package = dir.appending(path: "Perf.jammer")
+        var p = ProjectPackage.resolvedInPackage(try ProjectPackage.decode(Data(contentsOf: package.appending(path: ProjectPackage.manifestName))), package: package)
+        let pool = SourcePool()
+        func seconds(_ body: () -> Void) -> Double { let t = ContinuousClock.now; body(); let d = ContinuousClock.now - t; return Double(d.components.attoseconds) / 1e18 + Double(d.components.seconds) }
+        let scan = ClipScan()
+        func look(_ what: String) {
+            let plan = PlanCompiler.mixBlocking(p, pool: pool)
+            var whole: Frame?, scanned: Frame?
+            let tWhole = seconds { whole = plan.firstOver(0..<p.length) }
+            let tScan = seconds { scanned = scan.firstOver(p, plan: plan) }
+            print(String(format: "PERF  clip light, %@: whole mix %.2f s, ClipScan %.2f s (%.1f %% of the frames rendered)", what, tWhole, tScan,
+                         100 * Double(scan.rendered) / Double(max(1, p.length))))
+            #expect(scanned == whole, "\(what)")
+        }
+        look("first look")
+        let fillers = Set(p.placedWords().filter { Project.fillerWords.contains($0.word.text) }.map(\.word.id))
+        try p.deleteWords(fillers)
+        look("after Remove Fillers (\(fillers.count) words)")
+        let one = p.placedWords()[p.placedWords().count / 3].word.id
+        try p.deleteWords([one])
+        look("after deleting one word")
+        // 10 dB quieter: nowhere full scale, so every look goes to the end.
+        for i in p.tracks.indices { p.tracks[i].gainDB -= 10 }
+        look("10 dB quieter, nowhere full scale")
+        let another = p.placedWords()[p.placedWords().count / 2].word.id
+        try p.deleteWords([another])
+        look("quieter, after deleting one word")
+    }
 }

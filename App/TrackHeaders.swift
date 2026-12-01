@@ -162,7 +162,7 @@ private struct TrackHeader: View {
                               reset: { if track.gainDB != 0 { set(["gainDB": .number(0)]) } })
                     .foregroundStyle(.secondary)
             }
-            MeterBar(level: session.meters.level(track.id)) { session.meters.clearClip(track.id) }.frame(height: 6)
+            StripMeter(meters: session.meters, id: track.id).frame(height: 6)
             if height >= 74 {
                 ResettableSlider(value: Binding(get: { level ?? track.gainDB }, set: { level = ($0 * 2).rounded() / 2 }), in: -60...12, reset: 0, label: L10n.text("trackHeader.level.ax", track.name), valueText: L10n.number(level ?? track.gainDB, 1) + " dB") { editing in
                     if !editing, let v = level { if v != track.gainDB { set(["gainDB": .number(v)]) }; level = nil }

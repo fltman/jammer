@@ -1349,29 +1349,15 @@ struct TransportBar: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("transport.recording")
             }
-            Text(formatTime(session.project.seconds(session.playhead)))
-                .font(.system(.title3, design: .monospaced).weight(.medium))
-                .foregroundStyle(Theme.neonColor)
-                .shadow(color: Theme.neonColor.opacity(0.5), radius: 6)
-                // The time is never the one that gives way when the row is tight (the timecode beside it took its room).
-                .lineLimit(1).fixedSize().layoutPriority(3)
-                .accessibilityLabel(L10n.text("transport.playhead.ax"))
+            // What follows the playhead is in views of their own, so that only they change with every frame while the
+            // sound plays, not the whole bar with its buttons (the performance pass, 2026-11-30).
+            PlayheadTime(session: session).layoutPriority(3)
             Text("/ \(formatTime(session.duration))").font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
             // The picture's timecode at the playhead, when the document has one.
             if let tc = session.project.timecode {
-                Text(tc.timecode(at: session.playhead, sampleRate: session.project.sampleRate).text)
-                    .font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
-                    .lineLimit(1).fixedSize().layoutPriority(2)
-                    .accessibilityLabel(L10n.text("transport.timecode.label"))
-                    .accessibilityValue(tc.timecode(at: session.playhead, sampleRate: session.project.sampleRate).text)
-                    .accessibilityIdentifier("transport.timecode")
-                    .help(L10n.text("transport.timecode.help", tc.rate.rawValue, tc.start.text))
+                PlayheadTimecode(session: session, tc: tc).layoutPriority(2)
             }
-            Text(session.project.musicalPosition(at: session.playhead).description)
-                .font(.system(.callout, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .help(L10n.text("transport.position.help"))
-                .accessibilityLabel(L10n.text("transport.position.ax"))
+            PlayheadPosition(session: session)
             Spacer()
             HStack(spacing: 6) {
                 Button { timeline.zoom(by: 0.5) } label: { Label(L10n.text("view.zoomOut"), systemImage: "minus.magnifyingglass").labelStyle(.iconOnly) }
@@ -1458,6 +1444,100 @@ struct JobLine: View {
     }
 }
 
+/// Text that changes with every frame while the sound plays, drawn over a placeholder as wide as it can get (`widest`,
+/// its digits as zeros in a monospaced font): what is laid out is the placeholder, which stays the same, so the bar
+/// around it isn't laid out again 30 times a second, only the text drawn (the performance pass, 2026-12-01).
+private struct SteadyWidth<Live: View>: View {
+    let widest: String
+    @ViewBuilder let live: () -> Live
+    var body: some View {
+        Text(verbatim: String(widest.map { $0.isNumber ? "0" : $0 }))
+            .hidden()
+            .overlay(alignment: .leading) { live().fixedSize() }
+    }
+}
+
+/// The time at the playhead, the bar's large one.
+private struct PlayheadTime: View {
+    let session: EditorSession
+    var body: some View {
+        SteadyWidth(widest: formatTime(session.project.seconds(session.project.length))) { PlayheadTimeText(session: session) }
+            .font(.system(.title3, design: .monospaced).weight(.medium))
+            .foregroundStyle(Theme.neonColor)
+            .shadow(color: Theme.neonColor.opacity(0.5), radius: 6)
+            // The time is never the one that gives way when the row is tight (the timecode beside it took its room).
+            .lineLimit(1).fixedSize()
+    }
+}
+
+private struct PlayheadTimeText: View {
+    let session: EditorSession
+    var body: some View {
+        Text(formatTime(session.project.seconds(session.playhead)))
+            .accessibilityLabel(L10n.text("transport.playhead.ax"))
+    }
+}
+
+/// The picture's timecode at the playhead.
+private struct PlayheadTimecode: View {
+    let session: EditorSession
+    let tc: TimecodeSettings
+    var body: some View {
+        SteadyWidth(widest: tc.timecode(at: session.project.length, sampleRate: session.project.sampleRate).text) {
+            PlayheadTimecodeText(session: session, tc: tc)
+        }
+        .font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
+        .lineLimit(1).fixedSize()
+        .help(L10n.text("transport.timecode.help", tc.rate.rawValue, tc.start.text))
+    }
+}
+
+private struct PlayheadTimecodeText: View {
+    let session: EditorSession
+    let tc: TimecodeSettings
+    var body: some View {
+        let text = tc.timecode(at: session.playhead, sampleRate: session.project.sampleRate).text
+        Text(text)
+            .accessibilityLabel(L10n.text("transport.timecode.label"))
+            .accessibilityValue(text)
+            .accessibilityIdentifier("transport.timecode")
+    }
+}
+
+/// Bar, beat and tick at the playhead.
+private struct PlayheadPosition: View {
+    let session: EditorSession
+    var body: some View {
+        // Room for a two-digit beat (a meter of 10 or more) beyond the last bar's.
+        SteadyWidth(widest: session.project.musicalPosition(at: session.project.length).description + "0") {
+            PlayheadPositionText(session: session)
+        }
+        .font(.system(.callout, design: .monospaced))
+        .foregroundStyle(.secondary)
+        .help(L10n.text("transport.position.help"))
+    }
+}
+
+private struct PlayheadPositionText: View {
+    let session: EditorSession
+    var body: some View {
+        Text(session.project.musicalPosition(at: session.playhead).description)
+            .accessibilityLabel(L10n.text("transport.position.ax"))
+    }
+}
+
+/// The tempo at the playhead, in a view of its own: only a tempo that changes reads the playhead, so playing doesn't
+/// work out the status bar again 30 times a second (the performance pass, 2026-12-01).
+private struct StatusTempo: View {
+    let session: EditorSession
+    var body: some View {
+        let tempo = session.project.tempo
+        let c = tempo.isConstant ? tempo.change(at: 0) : tempo.change(at: session.playhead)
+        let bpm = c.bpm.formatted(.number.precision(.fractionLength(0...2)))
+        Text(tempo.isConstant ? L10n.text("status.tempo", bpm, c.meter.description) : L10n.text("status.tempo.map", bpm, c.meter.description))
+    }
+}
+
 struct StatusBar: View {
     let session: EditorSession
 
@@ -1505,8 +1585,7 @@ struct StatusBar: View {
             Button {
                 NSApp.sendAction(#selector(EditorWindowController.setTempo(_:)), to: nil, from: nil)
             } label: {
-                let c = session.project.tempo.change(at: session.playhead)
-                Text(session.project.tempo.isConstant ? L10n.text("status.tempo", c.bpm.formatted(.number.precision(.fractionLength(0...2))), c.meter.description) : L10n.text("status.tempo.map", c.bpm.formatted(.number.precision(.fractionLength(0...2))), c.meter.description))
+                StatusTempo(session: session)
             }
             .buttonStyle(.plain)
             .help(L10n.text("status.tempo.help"))

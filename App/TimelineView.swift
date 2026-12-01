@@ -147,11 +147,17 @@ final class TimelineView: NSView {
 
     override func layout() {
         super.layout()
+        let lanesBefore = viewport.lanes
         updateLanes()
         let wasUnset = viewport.width < 10 || viewport.width == 800
         viewport.width = bounds.width
-        if wasUnset { zoomToFit() } else { refresh(waveform: true) }
+        // Drawn again only when its size or its lanes changed: the window lays out its views at every change of the
+        // SwiftUI around it (the meters, the clock, 30–60 times a second while playing), and the timeline was drawn
+        // again every time, 23 times a second with nothing in it changed (the performance pass, 2026-11-30).
+        if wasUnset { zoomToFit() } else if bounds.size != laidOutSize || viewport.lanes != lanesBefore { refresh(waveform: true) }
+        laidOutSize = bounds.size
     }
+    private var laidOutSize: NSSize = .zero
 
     func zoomToFit() {
         let length = max(Double(session.project.length), session.project.sampleRate)

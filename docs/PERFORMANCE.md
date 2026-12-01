@@ -72,14 +72,62 @@ also when stopped early, 300 times; three faults planted one at a time (an off-b
 mono loop, a clip skipped) each made it fail. The loudness references (EBU Tech 3341/3342, ffmpeg's ebur128) and the
 null tests are unchanged and green. Thread Sanitizer finds nothing in rendering ahead.
 
+## The clip light and the window while playing (the second round, 2026-12-01)
+
+**The clip light's look for full scale** rendered the whole mix again 1.5 s after every change. ClipScan now cuts
+the timeline where the clips that sound change, and remembers each piece by what it is made of (which clips, at
+which places in their sources, in which order) rather than where it is: a ripple edit moves what comes after it,
+but what moved sounds the same, so only the pieces around the cuts are rendered again. It applies to a mix that
+keeps no state from sample to sample (no plugins, no limiter on the master, no automation, no frozen or turning
+track); any other mix, and any change of a fader, pan or bus, is rendered whole as before. Measured without the app
+in Release (PerfMaterialTests.clipLight, on Perf.jammer):
+
+| Look | Whole mix | ClipScan | Rendered |
+|---|---|---|---|
+| The first one | 1.21 s | 1.07 s | 67.5 % (stops at the first full scale, at 1:20:59) |
+| After Remove Fillers (515 words) | 1.29 s | 0.10 s | 1.7 % |
+| After deleting one more word | 1.30 s | 0.00 s | 0.0 % |
+| 10 dB quieter, nowhere full scale (a fader: everything again) | 1.92 s | 1.87 s | 100 % |
+| Then after deleting one word | 1.99 s | 0.00 s | 0.0 % |
+
+`ClipScanTests` holds it to rendering the whole mix after each of thirty edits (ripple cuts, a fade, a fader down
+and up, a track moved), and to a piece being new when a fade covers it or a track is moved against the others;
+three faults planted one at a time (the alignment left out of what a piece is remembered by, a fade remembered, a
+fader left out of the mix's signature) each made it fail.
+
+**The window while playing** was drawn again far more than what moved. The Debug build's counts while playing the
+two-hour document: the timeline's overlay, its automation lanes and its strip lanes were each drawn 23 times a
+second, though only the playhead moved (a layer of its own, moved 45 times a second). The window laid out its
+views at every change of the SwiftUI around the timeline, and the timeline drew itself again at every layout, with
+nothing in it changed; it now does only when its size or its lanes change (2 a second while playing). Then the
+Time Profiler: half of the main thread's time went to SwiftUI laying out rows again, because what changes with every
+frame was read where a whole row depends on it. Every track's header, with its sliders and buttons, was worked out
+again 30 times a second because its meter was read in it, and the status bar because its tempo read the playhead
+(for a tempo that never changes); the meters, the transport bar's time, timecode and bar position, and the tempo are
+now views of their own. A meter's bar is drawn in a Canvas, whose size doesn't follow the level, and the time texts
+are drawn over a placeholder as wide as they can get, so neither lays out the row around it again. The main thread's
+layout went from 46 % of its time to 25 %.
+
+CPU while playing, measured as the app's CPU time over 15 s of playback (`ps`), three runs of each build taken in
+turn (the Mac's own state moves these figures more than one build from the other: one earlier pair ran at 8 % for
+both, so only runs taken side by side are compared):
+
+| Playing | Before (main at c251ab5) | After | |
+|---|---|---|---|
+| Two hours, four tracks, the whole document in view | 20.9, 22.8, 20.5 % (mean 21.4) | 15.6, 17.7, 17.3 % (mean 16.9) | −21 % |
+| A short document (90 s, one track) | 18.1, 16.6, 14.4 % (mean 16.4) | 13.9, 15.1, 14.8 % (mean 14.6) | −11 % |
+| CPU in the 10 s after an edit, two hours | mean 12 %, peak 85 % | mean 3 %, peak 10 % | the clip light (above) |
+| CPU in the 10 s after an edit, short | mean 2 %, peak 3 % | mean 1 %, peak 2 % | |
+
+What is left while playing is SwiftUI working out the meters and the time texts 30 times a second and Core
+Animation sending them on (no underruns either way). Meters drawn by Core Animation layers of their own, outside
+SwiftUI, would take most of the rest; that is a larger change and not made here.
+
 ## Open
 
-- **Playback costs about 15 % of a core, nearly all of it the window** (SwiftUI updating and drawing with the
-  playhead), not the sound: the engine's thread is about 5 %. A short one-track document costs 12 %, so it hardly
-  grows with the length. Not changed here.
-- **The clip light renders the whole mix again 1.5 s after each change** (in the background, at low priority,
-  stopped by the next change, and stopping where it first finds full scale). Faster now, but in a long document
-  without clipping it still reads every file once per change. A bound from the peak indexes could skip what cannot
-  reach full scale; not done.
+- **The meters and the time while playing** are still worked out by SwiftUI 30 times a second (above); layers of
+  their own would take most of what playing costs now.
+- **The clip light, the first time and after a fader**, still renders the whole mix (or up to where it first
+  finds full scale); a bound from the peak indexes could skip what cannot reach it.
 - **Peaks from a disk that has to be read** were not measured (the system's file cache can't be emptied without an
   administrator); STRESS.md has an external disk at 40 MB/s.

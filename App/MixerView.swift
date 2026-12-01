@@ -287,7 +287,7 @@ private struct MasterStrip: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Text(L10n.text("strip.master")).frame(width: 150, alignment: .leading)
-                MeterBar(level: meters.level(Master.id)) { meters.clearClip(Master.id) }.frame(width: 110, height: 8)
+                StripMeter(meters: meters, id: Master.id).frame(width: 110, height: 8)
                 ResettableSlider(value: $level, in: -60...12, reset: 0, label: L10n.text("mixer.master.level.ax"), valueText: MixerStrip.levelText(level), onEditingChanged: { editing in
                     dragging = editing
                     if !editing, level != master.gainDB { change(["gainDB": .number((level * 10).rounded() / 10)]) }
@@ -491,7 +491,7 @@ struct MixerStrip: View {
     private var controls: some View {
         HStack(spacing: 10) {
             Text(name).lineLimit(1).truncationMode(.middle).frame(width: 150, alignment: .leading)
-            MeterBar(level: session.meters.level(id)) { session.meters.clearClip(id) }.frame(width: 110, height: 8)
+            StripMeter(meters: session.meters, id: id).frame(width: 110, height: 8)
             Toggle(L10n.text("mixer.mute"), isOn: Binding(get: { muted }, set: { change(["muted": .bool($0)]) }))
                 .toggleStyle(.checkbox)
                 .fixedSize()
