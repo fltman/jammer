@@ -175,7 +175,9 @@ struct PaidSettings: View {
         .frame(width: 560)
         .frame(maxHeight: .infinity, alignment: .top)
         // The window is kept between showings, and an answer may be given while it is open.
-        .onAppear { bergetSaved = Keychain.get("berget") != nil; sunoSignedIn = SunoConnection.isSignedIn }
+        .onAppear { refreshKeys(); sunoSignedIn = SunoConnection.isSignedIn }
+        // A key saved or removed elsewhere (Berget's in a document's assistant settings) while this is open.
+        .onReceive(NotificationCenter.default.publisher(for: Keychain.changed)) { _ in refreshKeys() }
         .onReceive(NotificationCenter.default.publisher(for: SunoConnection.changed)) { _ in sunoSignedIn = SunoConnection.isSignedIn }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             let now = UnknownPrice.accepted
@@ -191,6 +193,11 @@ struct PaidSettings: View {
             sunoWaiting = false
             sunoSignedIn = SunoConnection.isSignedIn
         }
+    }
+
+    private func refreshKeys() {
+        elevenSaved = Keychain.get("elevenlabs") != nil
+        bergetSaved = Keychain.get("berget") != nil
     }
 
     private func saveBergetKey() {

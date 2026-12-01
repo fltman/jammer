@@ -8,6 +8,12 @@ import SwiftUI
 
 /// The user's own keys, in the Keychain only.
 enum Keychain {
+    /// Posted on the main thread when a key is saved or removed, with the account as `userInfo["account"]`, so that
+    /// what stays open while a key is saved elsewhere looks again at once (the series' COMFORT 81): Settings › Paid
+    /// Services, when Berget's key is saved in a document's assistant settings. (Those settings are a popover, which
+    /// closes when Settings comes forward and reads the Keychain again when it opens: they need no signal.)
+    static let changed = Notification.Name("JammerKeychainChanged")
+
     /// The app's bundle id, so debug builds keep their keys apart (com.brattoo.jammer.debug).
     static let service = Bundle.main.bundleIdentifier ?? "com.brattoo.jammer"
 
@@ -32,6 +38,10 @@ enum Keychain {
     }
 
     static func set(_ account: String, _ value: String?) {
+        defer {
+            let post = { NotificationCenter.default.post(name: changed, object: nil, userInfo: ["account": account]) }
+            if Thread.isMainThread { post() } else { DispatchQueue.main.async(execute: post) }
+        }
         #if DEBUG
         if memoryOnly { memoryLock.withLock { memory[account] = (value?.isEmpty ?? true) ? nil : value }; return }
         #endif
@@ -623,6 +633,7 @@ struct AssistantView: View {
                 }
                 if let note = model.listNote { StateLine(kind: .error, text: note) }
                 SecureField(Keychain.get(p.id) == nil ? L10n.text("assistant.key", p.name) : L10n.text("assistant.key.saved"), text: $key)
+                    .accessibilityIdentifier("assistant.key")
                 Text(L10n.text("assistant.key.text", p.note))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

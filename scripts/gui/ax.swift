@@ -6,6 +6,9 @@
 //   sheet-count <name part>              sheets on the first window whose title contains it
 //   press-button <name part> <n>         presses the n-th (1-based) button of that window
 //   focused-description                  the AXDescription of the focused element
+//   texts <name part>                    every static text and field placeholder in that window and its sheets
+//   press <name part> <label> [n]        presses the n-th (default first) element there whose title or description is the label
+//   focus-field <name part> <identifier> puts the keyboard in the field with that accessibility identifier
 //   raise <name part>                    brings the first window whose title contains it to the front of the app's
 // Built by scripts/build-gui-tools.sh.
 import ApplicationServices
@@ -51,6 +54,45 @@ case "raise":
 case "focused-description":
     guard let f = attr(app, kAXFocusedUIElementAttribute) else { exit(1) }
     print((attr(f as! AXUIElement, kAXDescriptionAttribute) as? String) ?? "")
+case "texts":
+    // Every static text's value and every field's placeholder in the window, its sheets included, one a line.
+    guard a.count > 3, let w = window(a[3]) else { exit(1) }
+    var lines: [String] = []
+    func walk(_ e: AXUIElement, _ depth: Int) {
+        guard depth < 40 else { return }
+        let role = (attr(e, kAXRoleAttribute) as? String) ?? ""
+        if role == kAXStaticTextRole, let v = attr(e, kAXValueAttribute) as? String, !v.isEmpty { lines.append(v) }
+        if role == kAXTextFieldRole, let p = attr(e, kAXPlaceholderValueAttribute) as? String, !p.isEmpty { lines.append("[field] " + p) }
+        for c in children(e) { walk(c, depth + 1) }
+    }
+    walk(w, 0)
+    print(lines.joined(separator: "\n"))
+case "press":
+    // press <name part> <label> [n]: presses the n-th (1-based, default the first) element in the window (sheets and
+    // toolbar included) whose title or description is the label.
+    guard a.count > 4, let w = window(a[3]) else { exit(1) }
+    var found: [AXUIElement] = []
+    func find(_ e: AXUIElement, _ depth: Int) {
+        guard depth < 40 else { return }
+        if (attr(e, kAXTitleAttribute) as? String) == a[4] || (attr(e, kAXDescriptionAttribute) as? String) == a[4] { found.append(e) }
+        for c in children(e) { find(c, depth + 1) }
+    }
+    find(w, 0)
+    let n = a.count > 5 ? (Int(a[5]) ?? 1) : 1
+    guard found.indices.contains(n - 1) else { exit(1) }
+    let e = found[n - 1]
+    exit(AXUIElementPerformAction(e, kAXPressAction as CFString) == .success ? 0 : 1)
+case "focus-field":
+    // focus-field <name part> <identifier>: puts the keyboard in the field with that accessibility identifier.
+    guard a.count > 4, let w = window(a[3]) else { exit(1) }
+    func find(_ e: AXUIElement, _ depth: Int) -> AXUIElement? {
+        guard depth < 40 else { return nil }
+        if (attr(e, kAXIdentifierAttribute) as? String) == a[4] { return e }
+        for c in children(e) { if let f = find(c, depth + 1) { return f } }
+        return nil
+    }
+    guard let e = find(w, 0) else { exit(1) }
+    exit(AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success ? 0 : 1)
 default:
     print("ax: unknown command \(a[2])"); exit(2)
 }
