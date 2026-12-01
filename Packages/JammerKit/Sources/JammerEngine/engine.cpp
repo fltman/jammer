@@ -237,7 +237,9 @@ void Engine::run() {
             streaming = false;
         }
         if (!streaming) {
-            if (ackSeq.load(std::memory_order_acquire) != workerSeq) {
+            // Nothing is rendered before the first play: the first park drops it all anyway, and a level under a hand
+            // set before play would be reported as put on for blocks no one hears (docs/STRESS.md, "Known cases").
+            if (workerSeq == 0 || ackSeq.load(std::memory_order_acquire) != workerSeq) {
                 std::this_thread::sleep_for(std::chrono::microseconds(500));
                 continue;
             }

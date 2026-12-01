@@ -417,6 +417,32 @@ struct RingLengthTests {
         #expect(applied.first?.0 == 0 && applied.first?.1 == 0 && applied.dropFirst().allSatisfy { $0.1 == -6 })
         #expect(zip(applied, applied.dropFirst()).allSatisfy { $0.0 < $1.0 } && (applied.last?.0 ?? 0) >= Int64(count))
     }
+
+    /// The cause of the known case above (docs/STRESS.md): the worker used to fill the ring as soon as it ran, before
+    /// any play, and a worker that first ran after a trim was set put the trim on blocks that play's park then dropped,
+    /// so frame 0 was reported twice.
+    @Test("Nothing is rendered before the first play: the ring stays empty, and a level under a hand set before play is put on from play only")
+    func nothingBeforePlay() async throws {
+        let frames = 20_000
+        let signal = [Float](repeating: 0.25, count: frames * 2)
+        let src = jm_source_create_memory(signal, Int64(frames), 2)
+        defer { jm_source_release(src) }
+        let plan = jm_plan_create(2, 48_000)
+        defer { jm_plan_release(plan) }
+        let t = jm_plan_add_track(plan, 1, false)
+        jm_plan_add_clip(plan, t, jm_plan_add_source(plan, src), 0, 0, Int64(frames), 1, 0, 0, JM_FADE_LINEAR)
+        jm_plan_set_track_live(plan, t, true)
+        jm_plan_finalize(plan)
+        let engine = jm_engine_create(2, 48_000, 4_096)
+        defer { jm_engine_destroy(engine) }
+        jm_engine_set_plan(engine, plan)
+        jm_engine_set_live_gain(engine, 0, 0, -6, true, jm_plan_serial(plan))
+        // Long enough for any worker to have filled the ring.
+        try await Task.sleep(for: .milliseconds(50))
+        var kinds = [Int32](repeating: 0, count: 64), indices = kinds, at = [Int64](repeating: 0, count: 64), db = [Float](repeating: 0, count: 64)
+        #expect(jm_engine_buffered(engine) == 0, "rendered before play: \(jm_engine_buffered(engine)) frames")
+        #expect(jm_engine_take_applied(engine, &kinds, &indices, &at, &db, 64) == 0, "a trim was put on before play")
+    }
 }
 
 @Suite("Engine: a document wider than the device, folded down at the output", .timeLimit(.minutes(2)))
