@@ -23,7 +23,8 @@ main as it stood at f8c2669 (with 344b904), on branch `release/0.6.0`, on Anders
 | Notarised | Accepted, submission f9988244-afcd-40e4-a665-20667c8c2a73; stapled; Gatekeeper "Notarized Developer ID"; `Jämmer-0.6.0.zip`, 26,062,102 bytes, sha256 8e89d70f87269c5f43fc921b7f77ae7d85c357e9839aa34d4375045cf24a3bfc |
 | Appcast | 0.6.0 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.5.3, 0.5.2, 0.5.1, 0.5.0 and 0.1.0 exactly as published |
 | The folder to publish | `build/publish-0.6.0`: `appcast.xml`, `releases/Jämmer-0.6.0.zip`, `releases/notes/0.6.0.en.html` and `.sv.html`, and `site/` built from `release/0.6.0` with `--prod --strict` (no warnings; Jämmer's site 59 files) |
-| Published, tagged, pushed | by the coordinating session |
+| Published | by the coordinating session, on Anders's word: jammer.brattoo.com with all 63 files identical, the appcast with 0.6.0 first and the zip at its length |
+| Pushed | tag `v0.6.0` on 06f04ad and branch `release/0.6.0`, and the GitHub release with the zip; main fast-forwarded to the release branch here, not pushed |
 
 ## Release 0.5.3, 2026-12-01
 
