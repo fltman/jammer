@@ -51,7 +51,7 @@ struct ModelDownloadSheet: View {
 
     @ViewBuilder private func link(_ url: String, title: String? = nil) -> some View {
         if let u = URL(string: url), u.scheme == "https" {
-            Link(title ?? url, destination: u).lineLimit(1).truncationMode(.middle)
+            Link(title ?? url, destination: u).foregroundStyle(Theme.neonColor).lineLimit(1).truncationMode(.middle)
         } else {
             Text(title ?? url)
         }

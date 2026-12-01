@@ -81,6 +81,9 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The app's accent, the icon's turquoise (#2ef2d8; #088272 in a light appearance, for contrast on white): every
+        # standard control takes it instead of the system's blue (scripts/accent-shots.sh, AccentColorTests).
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # The helper script runs swift build in the package, outside the script sandbox.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # Features that a build can leave out (Config/Features.xcconfig).

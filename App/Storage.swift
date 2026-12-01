@@ -194,7 +194,7 @@ struct StorageView: View {
                 if choosable, !files.isEmpty {
                     Spacer()
                     Button(chosen.count == files.count ? L10n.text("storage.chooseNone") : L10n.text("storage.chooseAll")) { chosen = chosen.count == files.count ? [] : Set(files.map(\.name)) }
-                        .buttonStyle(.link)
+                        .buttonStyle(.neonLink)
                 }
             }
             Text(what).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

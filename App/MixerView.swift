@@ -453,7 +453,7 @@ struct MixerStrip: View {
                          : inserts.map { $0.bypass ? L10n.text("mixer.insert.bypassed", $0.name) : $0.name }.joined(separator: " → "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                     Button(inserts.isEmpty ? L10n.text("mixer.inserts.add") : L10n.text("mixer.inserts.edit"), action: plugins)
-                        .buttonStyle(.link).font(.caption)
+                        .buttonStyle(.neonLink).font(.caption)
                         .help(L10n.text("mixer.inserts.help", name))
                         .accessibilityLabel(L10n.text("mixer.inserts.ax", name))
                         .accessibilityIdentifier("mixer.strip.plugins")

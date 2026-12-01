@@ -16,6 +16,22 @@ enum Theme {
     static var inkColor: Color { Color(nsColor: ink) }
 }
 
+/// A button that reads as a link, in Jämmer's colour: SwiftUI's own `.link` style draws the system's link blue whatever
+/// the app's accent (the mixer's "Add Plugin…" was blue until bluescan found it; AccentColorTests holds the sources to it).
+struct NeonLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Theme.neonColor)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .pointerStyle(.link)
+    }
+}
+
+extension ButtonStyle where Self == NeonLinkStyle {
+    static var neonLink: NeonLinkStyle { NeonLinkStyle() }
+}
+
 /// Seconds as h:mm:ss.mmm (or m:ss.mmm under an hour).
 func formatTime(_ seconds: Double, millis: Bool = true) -> String {
     // Round to whole milliseconds first, so 3.4 s shows as 0:03.400, not 0:03.399.
