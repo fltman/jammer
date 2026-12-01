@@ -2,6 +2,10 @@
 
 Not a list of commits: what behaves differently from before, for a user, an agent, or a file. Newest first.
 
+## 2026-12-01
+
+- **An M4A with chapters is written to its end.** Every export whose last chapter ran longer than a few seconds (in practice every podcast with chapters) waited forever: the writer takes no more audio a few seconds into a chapter until it knows where the chapter ends, and the chapters' track was closed only after all the audio. It is now closed as soon as the last chapter is in.
+
 ## 2026-11-30
 
 - **Long documents are faster** (docs/PERFORMANCE.md, a two-hour podcast on four tracks): Measure Loudness and Normalize take 3.3 s instead of 7–8 s, Remove Fillers 0.16 s instead of 0.53 s and its undo 0.08 s instead of 0.93 s, and the window no longer stops for most of a second after each edit while the transcript is built again. The renderer reads ahead instead of 512 frames at a time, skips the clips that have ended, and renders the next block while the last one is measured or written; no sample changes.
