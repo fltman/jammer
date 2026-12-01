@@ -12,6 +12,14 @@ import Foundation
 /// after it, but what moved sounds the same, so only the pieces around the cut are rendered again. Anything else
 /// changed in the mix (a fader, a pan, a bus) and everything is rendered again; so is every mix with a state, the
 /// whole of it, as before.
+///
+/// Before a piece is rendered, its sources' peaks bound it (the performance pass, round three, 2026-12-01): through the
+/// mixer each track's sound reaches the output at most at its fader, pan, sends and buses' gains multiplied along every
+/// way out, summed; a clip at most at its own gain (a fade only lowers it); so a piece is at most the sum, over the
+/// clips that sound in it, of that reach times the clip's gain times the highest sample of its source in that stretch.
+/// Under full scale by a margin, the piece can't reach it and isn't rendered: the first look at a long document, and
+/// the look after a fader, render only where the mix comes near full scale. A mix the bound can't follow simply (more
+/// than two channels, sound fields, a source at another rate or of more channels) renders as before.
 public final class ClipScan: @unchecked Sendable {
     /// Pieces are at most this long, on the first clip's source frames: what is rendered again around a cut.
     public static let tile: Frame = 16_384
@@ -23,7 +31,12 @@ public final class ClipScan: @unchecked Sendable {
     }
     /// A piece: the clips that sound, in the order the engine adds them, and the stretch of the first one's source.
     struct Key: Hashable { let parts: [Part]; let from: Frame, to: Frame }
-    struct Piece { let range: Range<Frame>; let key: Key? }
+    /// One clip in a piece: its track, its source, its gain and the stretch of its source that sounds there.
+    struct Span { let track: Int, source: UUID, gainDB: Double, frames: Range<Frame> }
+    struct Piece { let range: Range<Frame>; let key: Key?; var spans: [Span] = [] }
+    /// What a bound must stay under for a piece to count as clean without rendering it: the float sums and a fade's
+    /// sine can come out a little over what the bound says.
+    static let margin = 0.99
 
     private let lock = NSLock()
     private var signature: Data?
@@ -41,8 +54,9 @@ public final class ClipScan: @unchecked Sendable {
     }
 
     /// The first frame of `project` (as `plan` renders it) whose sample reaches full scale, or nil; nil also when
-    /// `cancelled` says so.
-    public func firstOver(_ project: Project, plan: RenderPlan, cancelled: () -> Bool = { false }) -> Frame? {
+    /// `cancelled` says so. `peaks`: the sources' peak indexes, which spare what can't reach full scale (a source
+    /// without one is rendered).
+    public func firstOver(_ project: Project, plan: RenderPlan, peaks: [UUID: PeakIndex] = [:], cancelled: () -> Bool = { false }) -> Frame? {
         lock.withLock {
             guard Self.applies(project) else {
                 known = [:]
@@ -54,7 +68,8 @@ public final class ClipScan: @unchecked Sendable {
             if sig != signature { known = [:]; signature = sig }
             if known.count > 500_000 { known = [:] }
             rendered = 0
-            return scan(Self.pieces(project), plan: plan, cancelled: cancelled)
+            let bound = Self.reach(project).map { Bound(reach: $0, peaks: peaks) }
+            return scan(Self.pieces(project), plan: plan, bound: bound, cancelled: cancelled)
         }
     }
 
@@ -102,8 +117,13 @@ public final class ClipScan: @unchecked Sendable {
             }
             guard !active.isEmpty else { continue }
             let clips = active.map { entries[$0] }
+            /// The clips' spans over the timeline's stretch `x..<y` inside this one.
+            func spans(_ x: Frame, _ y: Frame) -> [Span] {
+                clips.map { Span(track: $0.track, source: $0.clip.sourceID, gainDB: $0.clip.gainDB,
+                                 frames: ($0.clip.sourceStart + (x - $0.clip.start))..<($0.clip.sourceStart + (y - $0.clip.start))) }
+            }
             let fading = clips.contains { b < $0.clip.start + $0.clip.fadeIn || b >= $0.clip.end - $0.clip.fadeOut }
-            if fading { out.append(Piece(range: b..<e, key: nil)); continue }
+            if fading { out.append(Piece(range: b..<e, key: nil, spans: spans(b, e))); continue }
             let first = clips[0].clip
             let anchor = first.sourceStart + (b - first.start)
             let parts = clips.map { Part(track: $0.track, source: $0.clip.sourceID, gainDB: $0.clip.gainDB,
@@ -112,7 +132,8 @@ public final class ClipScan: @unchecked Sendable {
             let to = anchor + (e - b)
             while from < to {
                 let end = min(to, (from / tile + 1) * tile)
-                out.append(Piece(range: (b + from - anchor)..<(b + end - anchor), key: Key(parts: parts, from: from, to: end)))
+                let range = (b + from - anchor)..<(b + end - anchor)
+                out.append(Piece(range: range, key: Key(parts: parts, from: from, to: end), spans: spans(range.lowerBound, range.upperBound)))
                 from = end
             }
         }
@@ -121,7 +142,9 @@ public final class ClipScan: @unchecked Sendable {
 
     /// Goes through the pieces in order: what is known is taken as it is, what isn't is rendered (neighbours that
     /// touch, in one go) and remembered. Stops at the first sample at full scale.
-    private func scan(_ pieces: [Piece], plan: RenderPlan, cancelled: () -> Bool) -> Frame? {
+    private func scan(_ pieces: [Piece], plan: RenderPlan, bound: Bound?, cancelled: () -> Bool) -> Frame? {
+        /// Whether a piece not known yet can't reach full scale, by its sources' peaks.
+        func under(_ piece: Piece) -> Bool { bound.map { $0.most(piece.spans) < Self.margin } ?? false }
         var i = 0
         while i < pieces.count {
             if let key = pieces[i].key, let found = known[key] {
@@ -129,10 +152,15 @@ public final class ClipScan: @unchecked Sendable {
                 i += 1
                 continue
             }
+            if under(pieces[i]) {
+                if let key = pieces[i].key { known[key] = .some(nil) }
+                i += 1
+                continue
+            }
             // A run of pieces not known, each touching the one before.
             var j = i + 1
             while j < pieces.count, pieces[j].range.lowerBound == pieces[j - 1].range.upperBound,
-                  pieces[j].key.map({ known[$0] == nil }) ?? true { j += 1 }
+                  pieces[j].key.map({ known[$0] == nil }) ?? true, !under(pieces[j]) { j += 1 }
             switch render(pieces[i..<j], plan: plan, cancelled: cancelled) {
             case .over(let at): return at
             case .stopped: return nil
@@ -140,6 +168,70 @@ public final class ClipScan: @unchecked Sendable {
             }
         }
         return nil
+    }
+
+    /// The most a sample of each track can be at the output, as a multiple of the sample: every way from the track to
+    /// the master (its fader and pan, its sends, the buses' faders, pans and sends after it, the master's gain) with
+    /// their gains multiplied, summed. A mute is left out (it can only lower it). nil when the mix does more than gains
+    /// do: more than two channels, a sound field or a turn, a source at another rate or with more channels than the
+    /// document (those go through matrices or a resampler).
+    static func reach(_ p: Project) -> [Double]? {
+        guard p.channels <= 2, !p.usesFields, p.tracks.allSatisfy({ $0.position == nil }),
+              p.buses.allSatisfy({ $0.azimuth == nil && $0.rotation == nil }),
+              p.sources.allSatisfy({ $0.info.sampleRate == p.sampleRate && $0.info.channels <= p.channels }) else { return nil }
+        let master = dbToGain(p.master.gainDB)
+        func pan(_ v: Double) -> Double { p.channels == 2 ? Double(max(Mixer.panGains(v).left, Mixer.panGains(v).right)) : 1 }
+        var busReach: [UUID: Double] = [:]
+        var visiting = Set<UUID>()
+        func bus(_ id: UUID) -> Double {
+            if let r = busReach[id] { return r }
+            guard let b = p.buses.first(where: { $0.id == id }), visiting.insert(id).inserted else { return master }
+            let fader = dbToGain(p.heard(gainDB: b.gainDB, muted: false, vca: b.vca).gainDB) * pan(b.pan)
+            var r = fader * (b.output.map(bus) ?? master)
+            for send in b.sends { r += dbToGain(send.gainDB) * (send.pre ? 1 : fader) * bus(send.to) }
+            visiting.remove(id)
+            busReach[id] = r
+            return r
+        }
+        return p.tracks.map { t in
+            let fader = dbToGain(p.heard(gainDB: t.gainDB, muted: false, vca: t.vca).gainDB) * pan(t.pan)
+            var r = fader * (t.output.map(bus) ?? master)
+            for send in t.sends { r += dbToGain(send.gainDB) * (send.pre ? 1 : fader) * bus(send.to) }
+            return r
+        }
+    }
+
+    /// The bound on a piece: each clip's reach, gain and highest source sample, summed, over each stretch of
+    /// `step` frames of it, and the highest of those sums. (Over the whole piece at once the voices' loudest moments
+    /// were added as if they came together, and the first look rendered 40 % of a podcast to find full scale at 67 %.)
+    struct Bound {
+        let reach: [Double]
+        let peaks: [UUID: PeakIndex]
+        static let step: Frame = 2_048
+        func most(_ spans: [Span]) -> Double {
+            guard let length = spans.first.map({ $0.frames.count }) else { return 0 }
+            var weights: [(PeakIndex, Double, Frame)] = []
+            for s in spans {
+                guard s.track < reach.count, let index = peaks[s.source], s.frames.lowerBound >= 0, s.frames.upperBound <= index.frames else { return .infinity }
+                weights.append((index, reach[s.track] * dbToGain(s.gainDB), s.frames.lowerBound))
+            }
+            var highest = 0.0, at: Frame = 0
+            while at < Frame(length) {
+                let n = min(Self.step, Frame(length) - at)
+                var sum = 0.0
+                for (index, weight, from) in weights {
+                    var high: Float = 0
+                    for ch in 0..<index.channels {
+                        guard let (lo, hi) = index.minMax(channel: ch, (from + at)..<(from + at + n)) else { return .infinity }
+                        high = max(high, abs(lo), abs(hi))
+                    }
+                    sum += weight * Double(high)
+                }
+                highest = max(highest, sum)
+                at += n
+            }
+            return highest
+        }
     }
 
     private enum Outcome { case clean, over(Frame), stopped }

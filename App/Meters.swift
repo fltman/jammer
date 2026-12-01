@@ -71,13 +71,13 @@ final class StripMeters {
             scan = nil
         }
         guard changedVersion != scannedVersion, scan == nil, !session.isPlaying, Date().timeIntervalSince(changedAt) > 1.5 else { return }
-        let version = changedVersion, project = session.project, pool = session.pool, safe = EditorSession.pluginSafeMode
+        let version = changedVersion, project = session.project, pool = session.pool, safe = EditorSession.pluginSafeMode, peaks = session.peaks
         let stop = JobRegistry.StopFlag(), clipScan = clipScan
         scan = Task { [weak self] in
             let found = await withTaskCancellationHandler {
                 await Task.detached(priority: .utility) { () -> Frame? in
                     let plan = PlanCompiler.mixBlocking(project, pool: pool, outOfProcess: safe)
-                    return clipScan.firstOver(project, plan: plan, cancelled: { stop.isSet })
+                    return clipScan.firstOver(project, plan: plan, peaks: peaks, cancelled: { stop.isSet })
                 }.value
             } onCancel: { stop.set() }
             guard let self, !Task.isCancelled, self.changedVersion == version else { return }

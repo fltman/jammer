@@ -97,4 +97,92 @@ struct ClipScanTests {
         p.tracks[1].clips[0].start += 300   // the second voice 300 frames later: the spikes no longer meet
         check("moved", false)
     }
+
+    /// The sources' peak indexes, as the app has them.
+    static func peaks(_ p: Project, _ pool: SourcePool) -> [UUID: PeakIndex] {
+        Dictionary(uniqueKeysWithValues: p.sources.map { r in
+            (r.id, PeakIndex.build(reading: { at, n in pool.read(r, from: at, count: n) }, channels: r.info.channels, frames: r.info.frames)!)
+        })
+    }
+
+    @Test("With the sources' peaks, the first look and the look after a fader render only around where the mix comes near full scale")
+    func bounded() throws {
+        var (p, pool) = Self.project(spikes: [1_300_000])
+        let peaks = Self.peaks(p, pool)
+        let scan = ClipScan()
+        var (expected, plan) = Self.whole(p, pool)
+        #expect(expected != nil, "the case is as meant: the spikes reach full scale")
+        #expect(scan.firstOver(p, plan: plan, peaks: peaks) == expected)
+        #expect(scan.rendered < p.length / 20, "the first look rendered \(scan.rendered) of \(p.length) frames")
+        // A fader: everything is new to the scan, and the bound still spares what can't reach full scale.
+        p.tracks[0].gainDB = -6
+        (expected, plan) = Self.whole(p, pool)
+        #expect(scan.firstOver(p, plan: plan, peaks: peaks) == expected)
+        #expect(scan.rendered < p.length / 20, "after a fader \(scan.rendered) of \(p.length) frames")
+        // Without peaks it is as before: everything up to full scale, or all of it.
+        let plain = ClipScan()
+        #expect(plain.firstOver(p, plan: plan) == expected && plain.rendered > p.length / 2)
+    }
+
+    @Test("With the sources' peaks, the same answer as rendering it all in forty random mixes: mono and stereo, buses in a chain, sends before and after the fader, pans, a VCA, the master's gain, fades")
+    func boundedRandom() throws {
+        var seed: UInt64 = 11
+        func random(_ n: Int) -> Int { seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407; return Int(seed >> 33) % n }
+        func db(_ lo: Int, _ hi: Int) -> Double { Double(lo + random(hi - lo + 1)) / 2 }
+        let frames = 240_000   // 5 s
+        var over = 0, clean = 0, spared = 0
+        for round in 0..<40 {
+            let channels = 1 + random(2)
+            let pool = SourcePool()
+            var refs: [SourceRef] = []
+            for s in 0..<3 {
+                let ch = channels == 2 && random(2) == 0 ? 2 : 1
+                var samples = noise(count: frames * ch, seed: UInt64(100 * round + s)).map { $0 * 0.15 }
+                for _ in 0..<random(4) { samples[random(samples.count)] = Float(30 + random(70)) / 100 }
+                let info = AudioFileInfo(container: .wav, sampleFormat: .float32, bigEndian: false, channels: ch, sampleRate: Self.sr,
+                                         channelMask: nil, dataOffset: 0, frames: Int64(frames), chunks: [], bext: nil, ixml: nil, markers: [])
+                let ref = SourceRef(name: "s\(s)", path: "/dev/null", info: info)
+                pool.register(ref.id, memory: samples, channels: ch)
+                refs.append(ref)
+            }
+            var p = Project(sampleRate: Self.sr, channels: channels, tracks: [], sources: refs)
+            for b in 0..<random(3) {
+                var bus = try p.addBus(name: "b\(b)", output: p.buses.last.flatMap { random(2) == 0 ? $0.id : nil })
+                bus.gainDB = db(-12, 6); bus.pan = Double(random(21) - 10) / 10
+                if let i = p.buses.firstIndex(where: { $0.id == bus.id }) { p.buses[i].gainDB = bus.gainDB; p.buses[i].pan = bus.pan }
+            }
+            let vca = random(2) == 0 ? try p.addVCA(name: "v").id as UUID? : nil
+            if let vca { try p.setVCA(vca, gainDB: db(-12, 6)) }
+            for t in 0..<3 {
+                var track = Track(name: "t\(t)", gainDB: db(-24, 12))
+                track.pan = Double(random(21) - 10) / 10
+                if !p.buses.isEmpty, random(2) == 0 { track.output = p.buses[random(p.buses.count)].id }
+                if !p.buses.isEmpty, random(2) == 0 { track.sends = [Send(to: p.buses[random(p.buses.count)].id, gainDB: db(-24, 0), pre: random(2) == 0)] }
+                if t == 0 { track.vca = vca }
+                for _ in 0..<(1 + random(2)) {
+                    let src = refs[random(3)], len = Frame(24_000 + random(frames / 2)), from = Frame(random(frames - Int(len)))
+                    var c = Clip(sourceID: src.id, sourceStart: from, start: Frame(random(frames)), length: len, gainDB: db(-12, 6))
+                    if random(3) == 0 { c.fadeIn = Frame(random(Int(len) / 2)) }
+                    if random(3) == 0 { c.fadeOut = Frame(random(Int(len) / 2)) }
+                    if random(4) == 0 { c.fadeShape = .linear }
+                    track.clips.append(c)
+                }
+                p.tracks.append(track)
+            }
+            // The master set so that the mix's highest sample lands just over or just under full scale (or a little
+            // further off): where a bound that leaves out a gain would let a piece through that reaches it.
+            let rendered = PlanCompiler.mixBlocking(p, pool: pool).render(from: 0, frames: Int(p.length))
+            let high = Double(rendered.map(abs).max() ?? 0)
+            guard high > 0 else { continue }
+            let target = [1.001, 0.999, 1.03, 0.97][round % 4]
+            p.master.gainDB = 20 * log10(target / high)
+            #expect(ClipScan.applies(p) && ClipScan.reach(p) != nil, "round \(round): a mix the bound follows")
+            let (expected, plan) = Self.whole(p, pool)
+            let scan = ClipScan()
+            #expect(scan.firstOver(p, plan: plan, peaks: Self.peaks(p, pool)) == expected, "round \(round)")
+            if expected == nil { clean += 1; if scan.rendered < p.length / 2 { spared += 1 } } else { over += 1 }
+        }
+        #expect(over >= 15 && clean >= 15, "both kinds of mix came up: \(over) over, \(clean) clean")
+        #expect(spared >= 1, "the bound spared some of the clean mixes (\(spared) of \(clean))")
+    }
 }

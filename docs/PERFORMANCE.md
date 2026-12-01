@@ -133,9 +133,33 @@ each in turn, pictured while playing in the track headers and the mixer (they lo
 From the start of the second round to here, playing two hours went from about 21 % of a core to about 13 % in runs
 taken side by side. What is left is the time texts, the playhead and Core Animation sending it all on.
 
+## The clip light the first time and after a fader (the third round, 2026-12-01)
+
+What ClipScan had not seen (the first look, and every look after a fader, a pan or a bus) it still rendered from
+the start up to the first full scale, or all of it. Now each piece is first bounded by its sources' peak indexes,
+which the waveforms already have: through a mix without state a track's sound reaches the output at most at its
+fader, pan, sends and buses' gains multiplied along every way out and summed, a clip at most at its gain (a fade
+only lowers it), so a piece is at most the sum over its clips of that times the highest source sample there. The
+sum is taken over each 2048 frames of the piece (over a whole 16 384-frame piece at once, the voices' loudest moments
+were added as if they came together, and the first look still rendered 40 %), and a piece under 0.99 of full scale
+is clean without being rendered. A mix the bound can't follow simply (more than two channels, sound fields, a source
+at another rate or with more channels than the document) renders as before. Measured in Release, side by side in
+each of three runs (PerfMaterialTests.clipLight on Perf.jammer: the whole mix, ClipScan without the peaks, which is
+the code as it was, and ClipScan with them; both must find the frame the whole mix finds, and did in every look):
+
+| Look | Whole mix | ClipScan as before | With the peaks |
+|---|---|---|---|
+| The first one (full scale at 1:20:59) | 1.00, 1.31, 1.09 s | 0.96, 1.32, 0.97 s (67.5 % rendered) | 0.30, 0.41, 0.32 s (18.1 %) |
+| After a fader (1 dB down) | 0.97, 1.01, 1.07 s | 0.91, 0.95, 1.04 s (67.5 %) | 0.25, 0.30, 0.28 s (15.2 %) |
+| After Remove Fillers (515 words) | 0.95, 1.12, 0.98 s | 0.90, 1.03, 0.92 s (67.4 %) | 0.29, 0.31, 0.30 s (17.9 %) |
+| 10 dB quieter, nowhere full scale | 1.56, 1.62, 1.57 s | 1.81, 1.85, 1.85 s (100 %) | 0.02, 0.02, 0.02 s (0.0 %) |
+
+(After Remove Fillers both scans render again here because the fader before it changed the mix.) `ClipScanTests`
+holds it to the whole mix in forty random mixes (mono and stereo, buses in a chain, sends before and after the
+fader, pans, a VCA, fades), each with its master set so that its highest sample lands just over or just under full
+scale; two faults planted one at a time (the master's gain, a track's sends, left out of the bound) each made it fail.
+
 ## Open
 
-- **The clip light, the first time and after a fader**, still renders the whole mix (or up to where it first
-  finds full scale); a bound from the peak indexes could skip what cannot reach it.
 - **Peaks from a disk that has to be read** were not measured (the system's file cache can't be emptied without an
   administrator); STRESS.md has an external disk at 40 MB/s.

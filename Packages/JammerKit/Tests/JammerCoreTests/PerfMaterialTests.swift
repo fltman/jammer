@@ -84,17 +84,28 @@ struct PerfMaterialTests {
         var p = ProjectPackage.resolvedInPackage(try ProjectPackage.decode(Data(contentsOf: package.appending(path: ProjectPackage.manifestName))), package: package)
         let pool = SourcePool()
         func seconds(_ body: () -> Void) -> Double { let t = ContinuousClock.now; body(); let d = ContinuousClock.now - t; return Double(d.components.attoseconds) / 1e18 + Double(d.components.seconds) }
-        let scan = ClipScan()
+        // The sources' peaks, as the app has them before it looks (built here, not timed).
+        let peaks = Dictionary(uniqueKeysWithValues: p.sources.map { r in
+            (r.id, PeakIndex.build(reading: { at, n in pool.read(r, from: at, count: n) }, channels: r.info.channels, frames: r.info.frames)!)
+        })
+        // Side by side in one run: the whole mix, ClipScan as it was (no peaks: the same code as before the bound),
+        // and ClipScan with the peaks; both must find the frame the whole mix finds.
+        let plain = ClipScan(), scan = ClipScan()
         func look(_ what: String) {
             let plan = PlanCompiler.mixBlocking(p, pool: pool)
-            var whole: Frame?, scanned: Frame?
+            var whole: Frame?, before: Frame?, scanned: Frame?
             let tWhole = seconds { whole = plan.firstOver(0..<p.length) }
-            let tScan = seconds { scanned = scan.firstOver(p, plan: plan) }
-            print(String(format: "PERF  clip light, %@: whole mix %.2f s, ClipScan %.2f s (%.1f %% of the frames rendered)", what, tWhole, tScan,
-                         100 * Double(scan.rendered) / Double(max(1, p.length))))
-            #expect(scanned == whole, "\(what)")
+            let tBefore = seconds { before = plain.firstOver(p, plan: plan) }
+            let tScan = seconds { scanned = scan.firstOver(p, plan: plan, peaks: peaks) }
+            func share(_ s: ClipScan) -> Double { 100 * Double(s.rendered) / Double(max(1, p.length)) }
+            print(String(format: "PERF  clip light, %@: whole mix %.2f s, ClipScan %.2f s (%.1f %% rendered), with peaks %.2f s (%.1f %% rendered)",
+                         what, tWhole, tBefore, share(plain), tScan, share(scan)))
+            #expect(before == whole && scanned == whole, "\(what): \(String(describing: whole)), \(String(describing: before)), \(String(describing: scanned))")
         }
         look("first look")
+        p.tracks[0].gainDB -= 1
+        look("after a fader (1 dB down)")
+        p.tracks[0].gainDB += 1
         let fillers = Set(p.placedWords().filter { Project.fillerWords.contains($0.word.text) }.map(\.word.id))
         try p.deleteWords(fillers)
         look("after Remove Fillers (\(fillers.count) words)")
