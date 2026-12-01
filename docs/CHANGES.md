@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-12-01
 
+- **Find Speakers no longer grows the app by about 600 MB each time it runs** (on 90 s; more on longer audio). The voiceprints it makes for voice profiles kept everything each run's embeddings made, until Jämmer quit; four runs took it from 180 MB to 2.2 GB. Since 0.5.0.
 - **Long documents, the second round** (docs/PERFORMANCE.md): after an edit in a two-hour document the clip light looks again only at what the edit changed (a mean of 3 % of a core in the 10 s after, from 12 %, and no second at nearly a whole core), and playing it costs about a fifth less CPU (17 % of a core instead of 21 %): the meters and the time no longer lay out the rows around them 30 times a second.
 - **Settings › Paid Services follows a key saved elsewhere.** Berget's key saved in a document's assistant settings while Settings was open still showed as missing there (and one removed as saved) until Settings was opened again; it now changes at once, ElevenLabs' too.
 - **An M4A with chapters is written to its end** (in 0.5.2 too). Every export whose last chapter ran longer than a few seconds (in practice every podcast with chapters) waited forever: the writer takes no more audio a few seconds into a chapter until it knows where the chapter ends, and the chapters' track was closed only after all the audio. It is now closed as soon as the last chapter is in.

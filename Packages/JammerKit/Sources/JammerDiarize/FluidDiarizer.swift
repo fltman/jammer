@@ -50,12 +50,10 @@ public final class FluidDiarizer: SpeakerDiarizer, @unchecked Sendable {
     /// The Community-1 embedding model (WeSpeaker) on each speaker's spans, without segmenting or clustering
     /// again (FluidAudio's `embedSpans`). Spans shorter than 0.5 s are left out: too little voice to say much.
     public func voiceprints(mono16k: [Float], spans: [String: [Range<Double>]]) async throws -> [String: [Float]]? {
-        let manager: OfflineDiarizerManager = lock.withLock {
-            if let m = managers["voiceprints"] { return m }
-            let m = OfflineDiarizerManager(config: .default)
-            managers["voiceprints"] = m
-            return m
-        }
+        // A manager of its own for each call, let go after it: a kept one held on to what each call's embeddings
+        // made, about 600 MB for each Find Speakers on 90 s, freed only with the manager (COMFORT 80, 2026-12-01;
+        // DiarizeMemoryTests). Loading the models again costs a fraction of a second.
+        let manager = OfflineDiarizerManager(config: .default)
         ModelRegistry.baseURL = source.absoluteString.hasSuffix("/") ? String(source.absoluteString.dropLast()) : source.absoluteString
         // Only a model installed through `install` (checked file by file) is used; prepareModels would fetch one unchecked.
         guard isInstalled else { throw DiarizationError.model(Self.notInstalled) }
@@ -107,3 +105,4 @@ public final class FluidDiarizer: SpeakerDiarizer, @unchecked Sendable {
         return result.segments.map { DiarizedSegment(speaker: $0.speakerId, start: Double($0.startTimeSeconds), end: Double($0.endTimeSeconds)) }
     }
 }
+
