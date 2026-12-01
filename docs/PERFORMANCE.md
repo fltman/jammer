@@ -119,14 +119,22 @@ both, so only runs taken side by side are compared):
 | CPU in the 10 s after an edit, two hours | mean 12 %, peak 85 % | mean 3 %, peak 10 % | the clip light (above) |
 | CPU in the 10 s after an edit, short | mean 2 %, peak 3 % | mean 1 %, peak 2 % | |
 
-What is left while playing is SwiftUI working out the meters and the time texts 30 times a second and Core
-Animation sending them on (no underruns either way). Meters drawn by Core Animation layers of their own, outside
-SwiftUI, would take most of the rest; that is a larger change and not made here.
+Then the meters themselves left SwiftUI: each is a view of Core Animation layers (MeterLayerView: a ground, a
+gradient bar under a mask, the held peak's line and the clip light), and StripMeters hands a changed level straight
+to the meters on screen, so nothing in SwiftUI depends on a level any more. Where a level is drawn is
+MeterBallistics.drawn, held by MeterDrawnTests. Measured the same way against main with the steps above, three runs
+each in turn, pictured while playing in the track headers and the mixer (they look as before):
+
+| Playing | Before (main at f48147e) | After | |
+|---|---|---|---|
+| Two hours, four tracks | 17.2, 19.6, 17.4 % (mean 18.1) | 14.0, 12.1, 12.3 % (mean 12.8) | −29 % |
+| A short document (90 s, one track) | 14.1, 13.8, 14.5 % (mean 14.1) | 12.1, 13.9, 11.5 % (mean 12.5) | −11 % |
+
+From the start of the second round to here, playing two hours went from about 21 % of a core to about 13 % in runs
+taken side by side. What is left is the time texts, the playhead and Core Animation sending it all on.
 
 ## Open
 
-- **The meters and the time while playing** are still worked out by SwiftUI 30 times a second (above); layers of
-  their own would take most of what playing costs now.
 - **The clip light, the first time and after a fader**, still renders the whole mix (or up to where it first
   finds full scale); a bound from the peak indexes could skip what cannot reach it.
 - **Peaks from a disk that has to be read** were not measured (the system's file cache can't be emptied without an
