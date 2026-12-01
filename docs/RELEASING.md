@@ -19,7 +19,22 @@ Prepared at the coordinator's word, for Anders to say when: nothing is signed, n
 | Release notes | `docs/release-notes/0.6.0.en.md` and `.sv.md`: Suno, the echo in the window, the peaks, the assistant, what was fixed, for agents |
 | Pre-commit | green (840 tests) on c2d05a5, the whole suite, through `scripts/merge-checked.sh` |
 | The build switches | `scripts/check-release-switches.sh` (six Release builds, unsigned), 2026-11-30: every switch reaches the Release build both ways (reverb code 1/0/1, spectral freeform 1/0, CLAP helpers 0/2 and 0 as the file says), no debug-only argument in it |
-| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 6 (5 went to 0.5.2) in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 7 (5 went to 0.5.2, 6 to 0.5.3) in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+
+## Release 0.5.3, 2026-12-01
+
+0.5.2 and af2218e's Find Speakers memory fix (FluidDiarizer.swift and DiarizeMemoryTests, nothing else), on branch `release/0.5.3` from tag v0.5.2, on Anders's "0.5.3 nu" in the coordinating session and his yes to signing and notarising in this window:
+
+| Step | Result |
+|---|---|
+| Pre-commit | green (794 tests, the whole suite) on c4944da, the commit built |
+| The build switches | `scripts/check-release-switches.sh`: every switch both ways, no debug-only argument |
+| In Release | DiarizeMemoryTests on the installed model, six rounds of Find Speakers with voiceprints on 90 s: 775 937 937 938 938 938 MB, no growth after the second |
+| Built and signed | Developer ID Application: Brattoo AB (V783A2L763), hardened runtime, no get-task-allow; 0.5.3 (6) |
+| Notarised | Accepted, submission 1d98f257-3b3f-47b7-85b5-e26ddde3df1d; stapled; `Jämmer-0.5.3.zip`, 25,522,393 bytes, sha256 baef18e34a8a9df9a9bb31bea5245592536e4e8bf712c1ddb8d66a240a44e65f |
+| Appcast | 0.5.3 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.5.2, 0.5.1, 0.5.0 and 0.1.0 as published |
+| Published | by the coordinating session: the site built from `release/0.5.3`, 59 files identical, the appcast with 0.5.3 first and the zip at its length |
+| Pushed | branch `release/0.5.3` and tag `v0.5.3` on c4944da, and the GitHub release; main itself not pushed. The release branch isn't in main's history: its notes came over as a commit of their own |
 
 ## Release 0.5.2, 2026-12-01
 
