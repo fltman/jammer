@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-12-01
 
+- **0.5.3: Find Speakers no longer holds on to memory after each run.** The voiceprints it makes for voice profiles kept about 600 MB for each run on 90 s (more on longer audio) until Jämmer quit; they now let it go when the run is done.
 - **0.5.2: an M4A with chapters is written to its end.** Export to M4A (AAC or ALAC) with chapters waited forever when the last chapter ran longer than a few seconds; the chapters' track is now closed as soon as the last chapter is in, and the file is finished with the chapters where they were put.
 
 ## 2026-11-28
