@@ -5,7 +5,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 ## 2026-12-01
 
 - **Settings › Paid Services follows a key saved elsewhere.** Berget's key saved in a document's assistant settings while Settings was open still showed as missing there (and one removed as saved) until Settings was opened again; it now changes at once, ElevenLabs' too.
-- **An M4A with chapters is written to its end.** Every export whose last chapter ran longer than a few seconds (in practice every podcast with chapters) waited forever: the writer takes no more audio a few seconds into a chapter until it knows where the chapter ends, and the chapters' track was closed only after all the audio. It is now closed as soon as the last chapter is in.
+- **An M4A with chapters is written to its end** (in 0.5.2 too). Every export whose last chapter ran longer than a few seconds (in practice every podcast with chapters) waited forever: the writer takes no more audio a few seconds into a chapter until it knows where the chapter ends, and the chapters' track was closed only after all the audio. It is now closed as soon as the last chapter is in.
 
 ## 2026-11-30
 

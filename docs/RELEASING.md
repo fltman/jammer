@@ -19,7 +19,22 @@ Prepared at the coordinator's word, for Anders to say when: nothing is signed, n
 | Release notes | `docs/release-notes/0.6.0.en.md` and `.sv.md`: Suno, the echo in the window, the peaks, the assistant, what was fixed, for agents |
 | Pre-commit | green (840 tests) on c2d05a5, the whole suite, through `scripts/merge-checked.sh` |
 | The build switches | `scripts/check-release-switches.sh` (six Release builds, unsigned), 2026-11-30: every switch reaches the Release build both ways (reverb code 1/0/1, spectral freeform 1/0, CLAP helpers 0/2 and 0 as the file says), no debug-only argument in it |
-| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 5 in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+| Left for Anders's word | `MARKETING_VERSION` 0.6.0 and `CURRENT_PROJECT_VERSION` 6 (5 went to 0.5.2) in `project.yml`; `"version"` in `site/app.json`; "(not in a release yet)" in `docs/CHANGES.md` turned into 0.6.0; then steps 2–5 above (signing, notarising, the appcast's new item first, the site), the tag and the push |
+
+## Release 0.5.2, 2026-12-01
+
+0.5.1 and c251ab5's M4A chapter fix (M4AChapters.swift and ChapterExportTests, nothing else), on branch `release/0.5.2` from tag v0.5.1, on Anders's "0.5.2 nu" in the coordinating session and his yes to signing and notarising in this window:
+
+| Step | Result |
+|---|---|
+| Pre-commit | green (793 tests, the whole suite) on a139dd2, the commit built |
+| The build switches | `scripts/check-release-switches.sh`: every switch both ways, no debug-only argument |
+| In Release | ChapterExportTests (ten minutes, ten chapters, AAC and ALAC) green in a Release build of the package |
+| Built and signed | Developer ID Application: Brattoo AB (V783A2L763), hardened runtime, no get-task-allow; 0.5.2 (5) |
+| Notarised | Accepted, submission 0e6a6be4-47c9-4bf9-b751-d081af3b7e9d; stapled; `Jämmer-0.5.2.zip`, 25,522,298 bytes, sha256 b5627e0bd9bb28701b0d52964fba1962a8d2e60b175312e482a33dfb746efb6b |
+| Appcast | 0.5.2 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.5.1, 0.5.0 and 0.1.0 as published |
+| Published | by the coordinating session: the site built from `release/0.5.2` (nothing of 0.6.0 on it), 59 files identical, the appcast with 0.5.2 first and the zip at its length |
+| Pushed | branch `release/0.5.2` and tag `v0.5.2` on a139dd2, and the GitHub release with the zip; main itself not pushed. The release branch isn't in main's history: its notes and CHANGES line were brought over as a commit of their own |
 
 ## Release 0.5.1, 2026-11-28
 
