@@ -42204,6 +42204,24 @@
         }
       }
     },
+    "transport.loop": {
+      "comment": "Transport menu: plays the selection over and over until stopped.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop Selection"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela markeringen i slinga"
+          }
+        }
+      }
+    },
     "transport.nextMarker": {
       "comment": "Transport menu.",
       "extractionState": "manual",

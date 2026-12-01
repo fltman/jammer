@@ -119,9 +119,18 @@ public final class AudioOutput {
     public var continued: Int64 { jm_engine_continued(engine) }
     public func takePeak(channel: Int) -> Float { jm_engine_take_peak(engine, Int32(channel)) }
 
-    public func play(from frame: Frame) throws {
+    /// The range playing over and over (Transport › Loop Selection), kept so that a change of device goes on looping.
+    public private(set) var loop: Range<Frame>?
+
+    /// From `frame`; with `loop`, that range over and over with no gap where it goes round, until stopped.
+    public func play(from frame: Frame, loop: Range<Frame>? = nil) throws {
         try startDevice()
-        jm_engine_play(engine, frame)
+        self.loop = loop?.isEmpty == false ? loop : nil
+        start(at: frame)
+    }
+
+    private func start(at frame: Frame) {
+        if let loop { jm_engine_play_loop(engine, frame, loop.lowerBound, loop.upperBound) } else { jm_engine_play(engine, frame) }
     }
 
     public func stop() {
@@ -253,7 +262,7 @@ public final class AudioOutput {
         tearDown()
         if wasRunning {
             try? startDevice()
-            if wasPlaying { jm_engine_play(engine, at) }
+            if wasPlaying { start(at: at) }
         }
         onDeviceChange?()
     }

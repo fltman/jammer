@@ -81,8 +81,12 @@ public:
 
     bool ok() const { return converter_ != nullptr; }
 
-    void seek(int64_t frame) {
+    /// From `frame`; with `loopEnd > loopStart`, the converter is fed loopStart..<loopEnd over and over, one
+    /// unbroken stream, so the device hears no gap where it goes round.
+    void seek(int64_t frame, int64_t loopStart = 0, int64_t loopEnd = 0) {
         frame_ = frame;
+        loopStart_ = loopStart;
+        loopEnd_ = loopEnd;
         AudioConverterReset(converter_);
     }
 
@@ -103,7 +107,11 @@ public:
 private:
     static OSStatus fill(AudioConverterRef, UInt32 *packets, AudioBufferList *data, AudioStreamPacketDescription **, void *user) {
         auto *self = static_cast<Resampler *>(user);
-        const int64_t n = std::min<int64_t>(int64_t(*packets), kBlock);
+        int64_t n = std::min<int64_t>(int64_t(*packets), kBlock);
+        if (self->loopEnd_ > self->loopStart_) {
+            if (self->frame_ >= self->loopEnd_) self->frame_ = self->loopStart_;
+            n = std::min<int64_t>(n, self->loopEnd_ - self->frame_);
+        }
         if (self->plan_ && self->plan_->finalized) self->renderer_.render(*self->plan_, self->frame_, n, self->input_.data());
         else std::fill(self->input_.begin(), self->input_.end(), 0.0f);
         self->frame_ += n;
@@ -121,6 +129,7 @@ private:
     std::vector<float> input_;
     const Plan *plan_ = nullptr;
     int64_t frame_ = 0;
+    int64_t loopStart_ = 0, loopEnd_ = 0;
 };
 
 struct Engine {
@@ -137,11 +146,16 @@ struct Engine {
     // Transport requests (any thread → worker).
     std::atomic<uint64_t> requestSeq{0};
     std::atomic<int64_t> requestFrame{0};
+    /// A range to play over and over (end > start), or none; stored before `requestSeq` with the frame.
+    std::atomic<int64_t> requestLoopStart{0};
+    std::atomic<int64_t> requestLoopEnd{0};
     std::atomic<bool> playing{false};
 
     // Worker → audio thread.
     std::atomic<uint64_t> parkedSeq{0};
     std::atomic<int64_t> parkedStart{0};
+    std::atomic<int64_t> parkedLoopStart{0};
+    std::atomic<int64_t> parkedLoopEnd{0};
     std::atomic<int64_t> endFrame{0};
 
     // Audio thread → others.
@@ -182,6 +196,7 @@ struct Engine {
     int64_t rtConsumed = 0; // device frames since rtBase
     double rtRatio = 1.0;
     bool rtStarted = false;
+    int64_t rtLoopStart = 0, rtLoopEnd = 0; // a loop: no end, and the playhead goes round inside it
 
     // Plan handoff (UI ↔ worker; the worker isn't realtime, so a mutex is fine).
     std::mutex planMutex;
@@ -203,6 +218,7 @@ void Engine::run() {
     std::unique_ptr<Resampler> resampler;
     uint64_t workerSeq = 0;
     int64_t renderFrame = 0;
+    int64_t loopStart = 0, loopEnd = 0; // looping when end > start: the render goes back to start at end
     double parkRate = 0;
     bool streaming = false;
     std::shared_ptr<Plan> last;
@@ -214,6 +230,8 @@ void Engine::run() {
             parkRate = r > 0 ? r : sampleRate;
             parkedRatio.store(sampleRate / parkRate, std::memory_order_relaxed);
             parkedStart.store(requestFrame.load(std::memory_order_acquire), std::memory_order_relaxed);
+            parkedLoopStart.store(requestLoopStart.load(std::memory_order_acquire), std::memory_order_relaxed);
+            parkedLoopEnd.store(requestLoopEnd.load(std::memory_order_acquire), std::memory_order_relaxed);
             parkedSeq.store(seq, std::memory_order_release);
             workerSeq = seq;
             streaming = false;
@@ -224,6 +242,9 @@ void Engine::run() {
                 continue;
             }
             renderFrame = parkedStart.load(std::memory_order_relaxed);
+            loopStart = parkedLoopStart.load(std::memory_order_relaxed);
+            loopEnd = parkedLoopEnd.load(std::memory_order_relaxed);
+            if (loopEnd > loopStart && (renderFrame < loopStart || renderFrame >= loopEnd)) renderFrame = loopStart;
             if (parkRate == sampleRate) {
                 resampler.reset();
             } else {
@@ -233,7 +254,7 @@ void Engine::run() {
                     resamplerRate = parkRate;
                     if (!resampler->ok()) resampler.reset();
                 }
-                if (resampler) resampler->seek(renderFrame);
+                if (resampler) resampler->seek(renderFrame, loopStart, loopEnd);
             }
             streaming = true;
         }
@@ -263,6 +284,9 @@ void Engine::run() {
             std::this_thread::sleep_for(brief ? std::chrono::microseconds(300) : std::chrono::microseconds(1000));
             continue;
         }
+        // A loop: up to its end, then from its start again. The renderer starts afresh there, as a render from the
+        // loop's start does, so each time round is that render.
+        if (!resampler && loopEnd > loopStart) n = std::min<int64_t>(n, loopEnd - renderFrame);
         if (resampler) {
             n = resampler->render(current, n, block.data());
             if (n <= 0) continue;
@@ -280,6 +304,7 @@ void Engine::run() {
         writePos.store(w + uint64_t(n), std::memory_order_release);
         renderedSinceAck.fetch_add(uint64_t(n), std::memory_order_relaxed);
         renderFrame += n;
+        if (loopEnd > loopStart && renderFrame >= loopEnd) renderFrame = loopStart;
     }
 }
 
@@ -299,6 +324,8 @@ void pull(Engine &e, const Out *outs, int32_t count, int32_t frames) JM_NONBLOCK
         e.rtRatio = e.parkedRatio.load(std::memory_order_relaxed);
         e.rtConsumed = 0;
         e.rtStarted = false;
+        e.rtLoopStart = e.parkedLoopStart.load(std::memory_order_relaxed);
+        e.rtLoopEnd = e.parkedLoopEnd.load(std::memory_order_relaxed);
         e.rtSeq = parked;
         e.renderedSinceAck.store(0, std::memory_order_relaxed);
         e.playhead.store(e.rtBase, std::memory_order_relaxed);
@@ -310,7 +337,8 @@ void pull(Engine &e, const Out *outs, int32_t count, int32_t frames) JM_NONBLOCK
         const uint64_t r = e.readPos.load(std::memory_order_relaxed);
         const uint64_t avail = e.writePos.load(std::memory_order_acquire) - r;
         n = int64_t(std::min<uint64_t>(avail, uint64_t(frames)));
-        const int64_t end = e.endFrame.load(std::memory_order_relaxed);
+        const bool looping = e.rtLoopEnd > e.rtLoopStart;
+        const int64_t end = looping ? 0 : e.endFrame.load(std::memory_order_relaxed);
         const bool exact = e.rtRatio == 1.0;
         // Device frames left before the end of the plan.
         int64_t left = 0;
@@ -356,7 +384,8 @@ void pull(Engine &e, const Out *outs, int32_t count, int32_t frames) JM_NONBLOCK
         for (int32_t ch = 0; ch < ec && ch < kMaxChannels; ++ch) raise_peak(e.peaks[ch], peaks[ch]);
         e.readPos.store(r + uint64_t(n), std::memory_order_release);
         e.rtConsumed += n;
-        const int64_t head = exact ? e.rtBase + e.rtConsumed : e.rtBase + int64_t(double(e.rtConsumed) * e.rtRatio);
+        int64_t head = exact ? e.rtBase + e.rtConsumed : e.rtBase + int64_t(double(e.rtConsumed) * e.rtRatio);
+        if (looping && head >= e.rtLoopEnd) head = e.rtLoopStart + (head - e.rtLoopEnd) % (e.rtLoopEnd - e.rtLoopStart);
         e.playhead.store(end > 0 && head > end ? end : head, std::memory_order_relaxed);
         if (n > 0) e.rtStarted = true;
         if (end > 0 && n >= left) {
@@ -411,8 +440,14 @@ void jm_engine_set_plan(jm_engine *engine, jm_plan *plan) {
     engine->e.plan = std::move(p);
 }
 
-void jm_engine_play(jm_engine *engine, int64_t frame) {
+void jm_engine_play(jm_engine *engine, int64_t frame) { jm_engine_play_loop(engine, frame, 0, 0); }
+
+void jm_engine_play_loop(jm_engine *engine, int64_t frame, int64_t loop_start, int64_t loop_end) {
     Engine &e = engine->e;
+    const bool loop = loop_start >= 0 && loop_end > loop_start;
+    e.requestLoopStart.store(loop ? loop_start : 0, std::memory_order_release);
+    e.requestLoopEnd.store(loop ? loop_end : 0, std::memory_order_release);
+    if (loop && (frame < loop_start || frame >= loop_end)) frame = loop_start;
     e.requestFrame.store(std::max<int64_t>(0, frame), std::memory_order_release);
     e.requestSeq.fetch_add(1, std::memory_order_acq_rel);
     e.playing.store(true, std::memory_order_release);

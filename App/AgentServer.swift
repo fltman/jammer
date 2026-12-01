@@ -891,6 +891,17 @@ enum AgentRouter {
                     guard session.isPlayingAround else { throw APIError.unprocessable("nothing_to_play", "There is nothing to delete in that range, so there is no join to play.") }
                     return .json(["playing": true, "around": true, "playhead": seconds(session, session.playhead)])
                 }
+                if obj["loop"] as? Bool == true {
+                    // Loop Selection: the range (start and end, else the selection) over and over until stopped.
+                    if let a = obj["start"] as? Double, let b = obj["end"] as? Double {
+                        guard b > a else { throw APIError.badRequest("end must be after start.") }
+                        session.selection = session.project.frames(a)..<session.project.frames(b)
+                    }
+                    guard session.selection != nil else { throw APIError.badRequest("A loop needs a range: start and end, or a selection.") }
+                    session.loopSelection()
+                    guard session.isLooping else { throw APIError.unprocessable("nothing_to_play", "That range has nothing of the document in it to loop.") }
+                    return .json(["playing": true, "loop": true, "playhead": seconds(session, session.playhead)])
+                }
                 session.play(from: (obj["at"] as? Double).map { session.project.frames($0) })
                 return .json(["playing": true, "playhead": seconds(session, session.playhead)])
             #if DEBUG

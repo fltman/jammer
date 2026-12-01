@@ -134,6 +134,7 @@ enum CommandCenter {
         case "speech.deleteVoice": return (#selector(W.deleteClonedVoice(_:)), nil)
         case "transport.play": return (#selector(W.togglePlayback(_:)), nil)
         case "transport.playAround": return (#selector(W.playAroundSelection(_:)), nil)
+        case "transport.loop": return (#selector(W.loopSelection(_:)), nil)
         case "transport.goToStart": return (#selector(W.goToStart(_:)), nil)
         case "transport.goToEnd": return (#selector(W.goToEnd(_:)), nil)
         case "transport.previousMarker": return (#selector(W.previousMarker(_:)), nil)

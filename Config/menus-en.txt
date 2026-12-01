@@ -172,6 +172,7 @@ Speech › Overdub…
 Speech › Delete Cloned Voice…	
 Transport › Play	⌥⌘P
 Transport › Play Around Selection	
+Transport › Loop Selection	⌘L
 Transport › Record	⌘R
 Transport › Go to Start	
 Transport › Go to End	

@@ -121,6 +121,9 @@ final class EditorSession {
     /// While Transport › Play Around Selection plays: the preview, and where its frames are on the timeline.
     @ObservationIgnored private(set) var around: PlayAround?
     var isPlayingAround: Bool { isPlaying && around != nil }
+    /// Transport › Loop Selection: the range playing over and over.
+    private(set) var looping: Range<Frame>?
+    var isLooping: Bool { isPlaying && looping != nil }
     /// The units playing the tracks' inserts. Exports and measurements make their own.
     @ObservationIgnored private(set) var inserts: InsertHost
     /// Safe mode: every plugin loads in Apple's host process instead of Jämmer's (tried 2026-11-15:
@@ -1050,6 +1053,7 @@ final class EditorSession {
         var start = frame ?? (selection?.lowerBound ?? playhead)
         // From the end, playing starts again from the start; recording there goes on from where it is.
         if start >= project.length, recording == nil { start = 0 }
+        looping = nil
         do {
             underrunsAtStart = output.underruns
             #if DEBUG
@@ -1088,8 +1092,28 @@ final class EditorSession {
         }
     }
 
+    /// Transport › Loop Selection: the selection over and over, with no gap where it goes round, each time as it sounds
+    /// played from its start; edits and levels are heard as it goes. Pressed again (or Space), it stops where it is.
+    func loopSelection() {
+        if isLooping { stop(); return }
+        guard recording == nil, let sel = selection?.clamped(to: 0..<project.length), !sel.isEmpty else { return }
+        if isPlaying { stop() }
+        do {
+            underrunsAtStart = output.underruns
+            try output.play(from: sel.lowerBound, loop: sel)
+            looping = sel
+            isPlaying = true
+            NotificationCenter.default.post(name: PulsingGlow.transportChanged, object: nil)
+            playhead = sel.lowerBound
+            startTimer()
+        } catch {
+            status = L10n.error(error)
+        }
+    }
+
     func stop() {
         endAllPasses()
+        looping = nil
         output.stop()
         isPlaying = false
         NotificationCenter.default.post(name: PulsingGlow.transportChanged, object: nil)
@@ -1114,6 +1138,11 @@ final class EditorSession {
         // A seek during Play Around Selection leaves the preview: the document plays on from where it was clicked.
         if around != nil { around = nil; output.setPlan(plan) }
         playhead = max(0, min(frame, project.length))
+        // While looping: a click inside the loop goes on looping from there; outside it, the document plays on from it.
+        if let l = looping {
+            if l.contains(playhead), isPlaying { try? output.play(from: playhead, loop: l); return }
+            looping = nil
+        }
         if isPlaying { try? output.play(from: playhead) }
     }
 

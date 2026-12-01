@@ -255,6 +255,11 @@ void jm_engine_destroy(jm_engine *_Nullable engine);
 void jm_engine_set_plan(jm_engine *_Nonnull engine, jm_plan *_Nullable plan);
 /// Starts (or restarts) playback at `frame`. Audio already rendered ahead is discarded.
 void jm_engine_play(jm_engine *_Nonnull engine, int64_t frame);
+/// Starts (or restarts) playback at `frame` and plays loop_start..<loop_end over and over, with no gap where it goes
+/// round, until stopped: each time round is what a render of the range from its start would be (Transport › Loop
+/// Selection). The playhead stays inside the range; a `frame` outside it starts at loop_start. An empty range plays
+/// as jm_engine_play.
+void jm_engine_play_loop(jm_engine *_Nonnull engine, int64_t frame, int64_t loop_start, int64_t loop_end);
 void jm_engine_stop(jm_engine *_Nonnull engine);
 bool jm_engine_is_playing(const jm_engine *_Nonnull engine);
 /// The timeline frame the device has played up to.
