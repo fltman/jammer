@@ -133,6 +133,12 @@ struct UnknownParameterTests {
         }
         // A route that isn't there is left to the dispatcher's 404.
         #expect(throws: Never.self) { try AgentAPI.checkParameters(method: "GET", path: ["api", "v1", "nothing"], query: ["x"], body: Data()) }
+        // Play takes what the guide says it takes: Play Around Selection and Loop Selection with their range (the app
+        // refused "around" with 400 before this was written down here).
+        let play = ["api", "v1", "documents", "D", "play"]
+        for body in [#"{"around":true,"start":10,"end":11}"#, #"{"loop":true,"start":10,"end":10.25}"#, #"{"at":3}"#] {
+            #expect(throws: Never.self, "\(body)") { try AgentAPI.checkParameters(method: "POST", path: play, query: [], body: Data(body.utf8)) }
+        }
     }
 
     @Test("Beside op and params a step has nothing; a batch's export and its jobs have only what they take")

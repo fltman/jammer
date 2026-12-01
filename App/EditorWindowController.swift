@@ -1162,10 +1162,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             item?.title = session.isPlaying ? L10n.text("transport.stop") : L10n.text("transport.play")
             return needs(hasAudio, L10n.text("reason.noAudio"))
         case "transport.playAround":
-            item?.title = session.isPlayingAround ? L10n.text("transport.stop") : L10n.text("transport.playAround")
+            // Its own name with a check mark while it plays (Play is the one that reads Stop); chosen again, it stops.
+            item?.state = session.isPlayingAround ? .on : .off
             return session.isPlayingAround ? (true, nil) : needs(session.selection != nil && session.recording == nil, selection)
         case "transport.loop":
-            item?.title = session.isLooping ? L10n.text("transport.stop") : L10n.text("transport.loop")
+            item?.state = session.isLooping ? .on : .off
             return session.isLooping ? (true, nil) : needs(session.selection != nil && session.recording == nil, selection)
         case "edit.cut", "edit.copy", "edit.delete", "audio.fadeIn", "audio.fadeOut", "audio.silence", "audio.crop", "view.zoomToSelection",
              "repair.attenuateFrequencies", "edit.deselectAll":
