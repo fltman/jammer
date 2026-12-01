@@ -13,10 +13,10 @@ struct EditTests {
 
     private func frames(_ range: Range<Int>) -> [Float] { Array(signal[(range.lowerBound * 2)..<(range.upperBound * 2)]) }
 
-    @Test("Delete with ripple closes the gap, bit-exactly")
+    @Test("Delete with ripple closes the gap, bit-exactly (without the join fades; JoinFadeTests has them)")
     func delete() throws {
         var (p, pool) = memoryProject(signal)
-        try p.delete(10_000..<20_000)
+        try p.delete(10_000..<20_000, fades: false)
         #expect(p.length == 38_000)
         #expect(rendered(p, pool) == frames(0..<10_000) + frames(20_000..<48_000))
     }

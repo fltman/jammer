@@ -18,6 +18,8 @@ You can copy in one project and paste in another.
 
 Markers inside a deleted range are removed; markers after it move with the audio.
 
+*New in 0.6.0:* where a delete cuts through audio (**Edit › Delete**, **Edit › Remove Filler Words**, deleting words in the transcript, or an agent's or the assistant's delete), the two sides of the join fade over 5 ms, so the join doesn't click when the waveform wasn't at zero there. Nothing else changes: an edge that was already there keeps its sound, and Undo brings back the project as it was. **Cut** and **Crop to Selection** keep their edges as they are, so audio cut and pasted back meets again exactly, and a cropped selection is kept sample for sample.
+
 ## Handles and tools
 
 The pointer shows what a press will grab: an I-beam selects, ↔ grabs an edge, an open hand grabs a marker.

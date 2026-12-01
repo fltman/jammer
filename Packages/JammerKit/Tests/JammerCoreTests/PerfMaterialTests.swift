@@ -75,6 +75,40 @@ struct PerfMaterialTests {
         #expect(back.placedWords().count == words)
     }
 
+    /// Remove Fillers on Perf.jammer with and without the join fades (`Project.delete`'s `fades`), side by side: how
+    /// many joins click (JoinJumps), and that the time it takes stays the same. The voices are shaped pink noise, so
+    /// a cut away from zero jumps as in speech.
+    @Test("Remove Fillers' joins with and without the fades: clicks counted at every join")
+    func joins() throws {
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["JAMMER_PERF_DIR"]!)
+        let package = dir.appending(path: "Perf.jammer")
+        let p = ProjectPackage.resolvedInPackage(try ProjectPackage.decode(Data(contentsOf: package.appending(path: ProjectPackage.manifestName))), package: package)
+        let pool = SourcePool()
+        let fillers = Set(p.placedWords().filter { Project.fillerWords.contains($0.word.text) }.map(\.word.id))
+        let ranges = p.ranges(ofWords: fillers)
+        var removed: Frame = 0
+        let joins = ranges.map { r -> Frame in defer { removed += Frame(r.count) }; return r.lowerBound - removed }
+        func seconds(_ body: () throws -> Void) rethrows -> Double { let t = ContinuousClock.now; try body(); let d = ContinuousClock.now - t; return Double(d.components.attoseconds) / 1e18 + Double(d.components.seconds) }
+        var hard = p, faded = p
+        let tHard = try seconds { try hard.deleteWords(fillers, fades: false) }
+        let tFaded = try seconds { try faded.deleteWords(fillers) }
+        // Each join with a stretch around it, rendered from each version.
+        func ratios(_ q: Project) -> [Double] {
+            let plan = PlanCompiler.mixBlocking(q, pool: pool)
+            return joins.flatMap { j -> [Double] in
+                let from = max(0, j - 4_096)
+                let mix = plan.render(from: from, frames: 8_192)
+                return JoinJumps.ratios(mix, channels: q.channels, joins: [j - from])
+            }
+        }
+        let a = ratios(hard), b = ratios(faded)
+        func clicks(_ r: [Double]) -> Int { r.filter { $0 >= JoinJumps.click }.count }
+        func median(_ r: [Double]) -> Double { let s = r.sorted(); return s.isEmpty ? 0 : s[s.count / 2] }
+        print(String(format: "PERF  joins after Remove Fillers (%d words, %d joins): without fades %d click (median step %.1f× the steps around it, highest %.1f×), %.3f s; with fades %d (median %.1f×, highest %.1f×), %.3f s",
+                     fillers.count, joins.count, clicks(a), median(a), a.max() ?? 0, tHard, clicks(b), median(b), b.max() ?? 0, tFaded))
+        #expect(clicks(b) == 0 && clicks(a) > joins.count / 4)
+    }
+
     /// The clip light's look for full scale on Perf.jammer, without the app: rendering the whole mix against ClipScan,
     /// after Remove Fillers and after one more small edit. Run it in Release for the numbers (scripts/perf.sh does).
     @Test("The clip light after Remove Fillers and after a small edit: the whole mix against ClipScan")

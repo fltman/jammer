@@ -184,14 +184,14 @@ extension Project {
         transcripts.contains { t in t.words.contains { ids.contains($0.id) && ($0.untimed == true || t.textOnly == true) } }
     }
 
-    public mutating func deleteWords(_ ids: Set<UUID>, bridge: Frame = 0) throws {
+    public mutating func deleteWords(_ ids: Set<UUID>, bridge: Frame = 0, fades: Bool = true) throws {
         // The words of such a transcript are only spread over the stretch they were heard in: cutting
         // by them would cut somewhere else than the word.
         guard !areTextOnly(ids) else { throw TranscriptError.textOnly }
         let ranges = self.ranges(ofWords: ids, bridge: bridge)
         guard !ranges.isEmpty else { throw TranscriptError.noWords }
         // Back to front, so earlier ranges stay where they are.
-        for r in ranges.reversed() { try delete(r) }
+        for r in ranges.reversed() { try delete(r, fades: fades) }
     }
 
     /// Corrects a word's text. The audio doesn't change.

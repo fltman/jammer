@@ -225,6 +225,7 @@ Glimmer and Flimmer call Jämmer the same way you do (see their own guides). The
 
 ## Changes
 
+- 2026-12-01: `delete` and `delete_words` (and so the removal of filler words) fade the two sides of each join they make through audio over 5 ms, so it doesn't click; nothing else changes. `cut` and `crop` keep their edges as they were.
 - 2026-11-30: `gain` (raising) and `echo` say `truePeakAfter` and `wouldClip`; `gain` takes `limit` (the limiter at −1 dBTP after the gain), as `normalize` does.
 - 2026-11-30: `level_speakers` (static mode) never takes a speaker's true peak over −1 dBTP: info `heldByPeak`, `shortMaxDB`, `truePeakAfter`; with `limit`, the full gains and the limiter at −1 dBTP after them (`reductionMaxDB`, `limitedSeconds`). In dynamic mode the ride is held the same way (`heldSeconds`, `heldMaxDB`, `truePeakAfter`).
 - 2026-11-30: `suno_stems`: Suno's own stems of a song (two or twelve parts), the first take on tracks of their own, the clip's track muted.

@@ -339,7 +339,8 @@ struct AutomationEditTests {
         func level(_ q: Project, _ frame: Frame) -> Double { q.lane(strip: t, param: .gain)!.value(at: frame)! }
         // Cut 0.15–0.26 s: on a slope at the start, a point inside, on a slope at the end.
         let cut = f(0.15)..<f(0.26)
-        try p.delete(cut)
+        // The level is what is measured here, so the join is left hard (the fades would lower it right at the cut).
+        try p.delete(cut, fades: false)
         let n = Frame(cut.count)
         // Just before the cut and just after it, the level is what it was there.
         #expect(abs(level(p, cut.lowerBound - 1) - level(before, cut.lowerBound - 1)) < 1e-9)

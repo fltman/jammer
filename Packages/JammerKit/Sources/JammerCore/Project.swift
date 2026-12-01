@@ -597,9 +597,20 @@ public struct Project: Codable, Equatable, Sendable {
         }
     }
 
+    /// How long the fade is on each side of a join a delete makes through audio (`delete`'s `fades`).
+    public static let joinFadeSeconds = 0.005
+
     /// Removes `range`; with `ripple`, everything after it moves left to close the gap.
-    public mutating func delete(_ range: Range<Frame>, ripple: Bool = true) throws {
+    ///
+    /// `fades` (the default): where the cut goes through a clip, the edges it leaves get a fade of 5 ms (less in a
+    /// clip shorter than twice that), so the join doesn't click: a waveform cut away from zero jumped there, heard
+    /// after Remove Fillers in a long podcast (the coordinator, 2026-12-01). Only the new edges are faded; an edge that
+    /// was already there and every other sample stay as they were, and undo is the project before, as always.
+    public mutating func delete(_ range: Range<Frame>, ripple: Bool = true, fades: Bool = true) throws {
         guard !range.isEmpty else { throw EditError.emptyRange }
+        // The tracks where the cut goes through a clip at its start and at its end (not along an edge already there).
+        func through(_ t: Frame) -> [Int] { fades ? tracks.indices.filter { i in tracks[i].clips.contains { $0.start < t && t < $0.end } } : [] }
+        let cutStart = through(range.lowerBound), cutEnd = through(range.upperBound)
         split(at: range.lowerBound)
         split(at: range.upperBound)
         let n = range.count
@@ -622,6 +633,20 @@ public struct Project: Codable, Equatable, Sendable {
             // Automation belongs to the timeline: when every track closes up, every lane does too.
             automation = automation.map { $0.closing(range) }
         }
+        let fade = max(1, Frame((sampleRate * Self.joinFadeSeconds).rounded()))
+        for i in cutStart {
+            if let k = tracks[i].clips.firstIndex(where: { $0.end == range.lowerBound && $0.fadeOut == 0 }) {
+                let c = tracks[i].clips[k]
+                tracks[i].clips[k].fadeOut = min(fade, c.length / 2, c.length - c.fadeIn)
+            }
+        }
+        let after = ripple ? range.lowerBound : range.upperBound
+        for i in cutEnd {
+            if let k = tracks[i].clips.firstIndex(where: { $0.start == after && $0.fadeIn == 0 }) {
+                let c = tracks[i].clips[k]
+                tracks[i].clips[k].fadeIn = min(fade, c.length / 2, c.length - c.fadeOut)
+            }
+        }
     }
 
     public func copy(_ range: Range<Frame>) throws -> ClipboardContent {
@@ -642,9 +667,10 @@ public struct Project: Codable, Equatable, Sendable {
                                 transcripts: transcripts.filter { used.contains($0.sourceID) })
     }
 
+    /// Cut leaves its edges as they were: what it took may be pasted back, and then the edges meet again bit for bit.
     public mutating func cut(_ range: Range<Frame>) throws -> ClipboardContent {
         let content = try copy(range)
-        try delete(range)
+        try delete(range, fades: false)
         return content
     }
 
@@ -683,8 +709,9 @@ public struct Project: Codable, Equatable, Sendable {
     public mutating func crop(to range: Range<Frame>) throws {
         guard !range.isEmpty else { throw EditError.emptyRange }
         let end = length
-        if range.upperBound < end { try delete(range.upperBound..<end) }
-        if range.lowerBound > 0 { try delete(0..<range.lowerBound) }
+        // No join is made, only the document's new ends: the selection is kept bit for bit.
+        if range.upperBound < end { try delete(range.upperBound..<end, fades: false) }
+        if range.lowerBound > 0 { try delete(0..<range.lowerBound, fades: false) }
     }
 
     /// Changes the gain of everything inside `range` by `dB`.

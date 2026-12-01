@@ -36,11 +36,13 @@ struct TranscriptTests {
         try p.deleteWords([words[3].id])
         #expect(p.transcriptText() == "w0 w1 w2 w4 w5 w6 w7 w8 w9")
         #expect(p.length == 480_000 - 24_000)
-        // Same as deleting the range by hand, bit for bit.
+        // Same as deleting the range by hand, bit for bit, the join's fades too.
         var (byHand, handPool, _) = project()
         try byHand.delete(144_000..<168_000)
         #expect(rendered(p, pool) == rendered(byHand, handPool))
-        #expect(Array(rendered(p, pool)[0..<(144_000 * 2)]) == Array(before[0..<(144_000 * 2)]))
+        // Before the cut, untouched up to the fade into the join (5 ms).
+        let fade = Int((48_000 * Project.joinFadeSeconds).rounded())
+        #expect(Array(rendered(p, pool)[0..<((144_000 - fade) * 2)]) == Array(before[0..<((144_000 - fade) * 2)]))
         // Words after the cut moved left with the audio.
         let w4Start: Frame? = p.placedWords().first { $0.word.text == "w4" }?.start
         let expected: Frame = 4 * 48_000 - 24_000
