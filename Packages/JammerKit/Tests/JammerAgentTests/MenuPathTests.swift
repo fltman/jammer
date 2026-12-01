@@ -63,4 +63,20 @@ struct MenuPathTests {
         }
         #expect(checked > 20, "the texts' menu paths were found (\(checked))")
     }
+
+    /// The omnibar's last row runs View › Ask the Assistant, so VoiceOver and the eye read the command's own name there:
+    /// "Ask the assistant: …" was a name no menu had (the accessibility pass, 2026-12-01, after Glimmer's 5d5cd28).
+    /// The menu item changes its title with the panel, so the kept menus can't hold it; the catalogue can.
+    @Test("The omnibar's row that asks the assistant starts with the menu item's name, in English and Swedish")
+    func omnibarAsk() throws {
+        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.repo.appending(path: "App/Localizable.xcstrings"))) as? [String: Any]
+        let strings = catalog?["strings"] as? [String: [String: Any]] ?? [:]
+        func value(_ key: String, _ lang: String) -> String? {
+            ((strings[key]?["localizations"] as? [String: Any])?[lang] as? [String: Any]).flatMap { ($0["stringUnit"] as? [String: Any])?["value"] as? String }
+        }
+        for lang in ["en", "sv"] {
+            let item = try #require(value("view.askAssistant", lang)), row = try #require(value("omnibar.ask", lang))
+            #expect(row.hasPrefix(item + ":"), "omnibar.ask (\(lang)) \"\(row)\" doesn't start with the menu item \"\(item)\"")
+        }
+    }
 }

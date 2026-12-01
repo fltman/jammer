@@ -852,6 +852,8 @@ final class TimelineOverlay: NSView {
         }
         if p.tracks.count > 1 { text += ", " + L10n.count("import.tracks", p.tracks.count) }
         if let timeline {
+            // Which view the lanes show, so View › Show Spectrogram is heard as well as seen (the accessibility pass, 2026-12-01).
+            if timeline.showsSpectrogram { text += ", " + L10n.text("timeline.ax.spectrogram") }
             let h = viewport.lanes.hidden(timeline.tracksInSelection)
             if h.above.count + h.below.count > 0 { text += ", " + L10n.count("timeline.hidden.ax", h.above.count + h.below.count) }
         }

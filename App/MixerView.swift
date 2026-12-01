@@ -525,7 +525,7 @@ struct MixerStrip: View {
             .frame(width: 150)
             // Typed into with a click, set back to 0 dB with a double-click (COMFORT 17, 65).
             EditableValue(text: Self.levelText(level), draftText: L10n.number(gainDB, 1), help: L10n.text("mixer.level.edit.help"),
-                          font: .body.monospacedDigit(), width: 72,
+                          label: L10n.text("value.edit.level.ax", name), font: .body.monospacedDigit(), width: 72,
                           commit: { typed in
                               guard let v = ValueEntry.decibels(typed) else { return false }
                               level = v
@@ -564,7 +564,7 @@ struct MixerStrip: View {
                     Text(L10n.text("mixer.pan.automated")).font(.caption).lineLimit(1).frame(width: 72, alignment: .leading)
                 } else {
                     EditableValue(text: Self.panText(position), draftText: String(Int((pan * 100).rounded())), help: L10n.text("mixer.pan.edit.help"),
-                                  font: .caption, width: 72,
+                                  label: L10n.text("value.edit.pan.ax", name), font: .caption, width: 72,
                                   commit: { typed in
                                       guard let v = ValueEntry.pan(typed) else { return false }
                                       position = v
@@ -576,7 +576,8 @@ struct MixerStrip: View {
                 }
                 }
                     .foregroundStyle(panAutomated ? Color.secondary : Color.primary)
-                    .help(panAutomated ? L10n.text("mixer.pan.automated.help") : "")
+                    // The value's own help when it can be typed into: an empty one here hid it (the accessibility pass, 2026-12-01).
+                    .help(panAutomated ? L10n.text("mixer.pan.automated.help") : L10n.text("mixer.pan.edit.help"))
             } else if field {
                 // A sound field turned round the listener: the slider turns it (to the left is to the left, as a place),
                 // the menu lifts its front or its side, or takes the turn away.

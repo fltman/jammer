@@ -100,8 +100,6 @@ Track › Layout › 7.1.4
 Track › Layout › Ambisonics (1st Order)	
 Track › Layout › Ambisonics (2nd Order)	
 Track › Layout › Ambisonics (3rd Order)	
-Track › Layout › Unmarked File: Sides First (ITU-R BS.2051)	
-Track › Layout › Unmarked File: Rears First (WAV Order)	
 Track › Mixer…	⌥⌘X
 Track › Plugins…	⌥⇧⌘P
 Track › Make a Song with Suno…	

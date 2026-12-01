@@ -131,6 +131,7 @@ struct VoiceProfileSheet: View {
                 }
             }
             TextField(L10n.text("voiceProfiles.sheet.name"), text: $name)
+                .accessibilityLabel(L10n.text("voiceProfiles.sheet.name"))
                 .focused($nameFocused)
                 .accessibilityIdentifier("voiceProfile.name")
             Text(L10n.text("voiceProfiles.sheet.whose")).font(.subheadline)

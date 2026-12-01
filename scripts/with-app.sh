@@ -91,9 +91,12 @@ report_warnings() {
 }
 trap cleanup EXIT INT TERM HUP
 export JAMMER_PID=$pid JAMMER_APP="${app%/Contents/MacOS/Jammer}"
+# The port is the test copy's own, by its pid: another Jämmer left running (a test copy whose check was stopped) has a
+# port of its own too, and a check that talked to it read an empty window while its documents opened in the other.
 for _ in {1..60}; do
+  kill -0 $pid 2>/dev/null || { echo "with-app: the test copy quit at launch (another copy with its bundle id still running?)." >&2; exit 1; }
   for p in 9003 {9301..9319}; do
-    if [[ "$(curl -s -m 1 "http://127.0.0.1:$p/api/v1/status" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["app"]["name"])' 2>/dev/null)" == "Jammer" ]]; then
+    if [[ "$(curl -s -m 1 "http://127.0.0.1:$p/api/v1/status" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["app"]["name"], d.get("pid"))' 2>/dev/null)" == "Jammer $pid" ]]; then
       export JAMMER_PORT=$p
       break 2
     fi

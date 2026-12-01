@@ -60,7 +60,10 @@ struct HistoryView: View {
             }
             List(rows, selection: $chosen) { r in
                 HStack(spacing: 6) {
+                    // The name on the step's text alone: on the row it went to each text, so the step was read twice and
+                    // its time not at all; as one element the row lost its role (the accessibility pass, 2026-12-01).
                     Text(r.action).fontWeight(r.current ? .semibold : .regular)
+                        .accessibilityLabel(r.current ? L10n.text("history.ax.current", r.action) : r.active ? r.action : L10n.text("history.ax.otherBranch", r.action))
                     Spacer()
                     Text(r.time, style: .time).font(.caption).foregroundStyle(.secondary)
                 }
@@ -68,7 +71,6 @@ struct HistoryView: View {
                 .foregroundStyle(r.current ? Theme.neonColor : (r.active ? Color.primary : Color.secondary))
                 .contentShape(.rect)
                 .help(L10n.text("history.row.help"))
-                .accessibilityLabel(r.current ? L10n.text("history.ax.current", r.action) : r.active ? r.action : L10n.text("history.ax.otherBranch", r.action))
             }
             .contextMenu(forSelectionType: UUID.self) { _ in } primaryAction: { ids in
                 if let id = ids.first { try? session.jump(to: id) }

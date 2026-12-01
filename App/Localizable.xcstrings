@@ -6462,6 +6462,24 @@
         }
       }
     },
+    "edit.correctWord.field.ax": {
+      "comment": "VoiceOver name of the field in Edit › Correct Word…, which holds the word's text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ord"
+          }
+        }
+      }
+    },
     "edit.correctWord.text": {
       "comment": "Command registry (comfort block).",
       "extractionState": "manual",
@@ -16942,6 +16960,24 @@
         }
       }
     },
+    "marker.rename.field.ax": {
+      "comment": "VoiceOver name of the field in Transport › Rename Marker….",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marker name"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markörens namn"
+          }
+        }
+      }
+    },
     "marker.rename.title": {
       "comment": "Timeline handles.",
       "extractionState": "manual",
@@ -21239,7 +21275,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask the assistant: “%@”"
+            "value": "Ask the Assistant: “%@”"
           }
         },
         "sv": {
@@ -37096,6 +37132,24 @@
         }
       }
     },
+    "timeline.ax.spectrogram": {
+      "comment": "Spoken in the timeline's value when the lanes show the spectrogram instead of the waveform.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spectrogram"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spektrogram"
+          }
+        }
+      }
+    },
     "timeline.drag.fade": {
       "comment": "Timeline handles.",
       "extractionState": "manual",
@@ -37758,6 +37812,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Byt namn på spåret…"
+          }
+        }
+      }
+    },
+    "track.rename.field.ax": {
+      "comment": "VoiceOver name of the field in Track › Rename….",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track name"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spårets namn"
           }
         }
       }
@@ -39104,6 +39176,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transkriberar åt %@…"
+          }
+        }
+      }
+    },
+    "value.edit.level.ax": {
+      "comment": "VoiceOver name of a level's value beside its fader, which opens a field to type a level. %@ is the track or bus.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the level of %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv in nivån för %@"
+          }
+        }
+      }
+    },
+    "value.edit.pan.ax": {
+      "comment": "VoiceOver name of a pan's value beside its slider, which opens a field to type a pan. %@ is the track or bus.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type the pan of %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv in panoreringen för %@"
+          }
+        }
+      }
+    },
+    "value.edit.reset.ax": {
+      "comment": "VoiceOver action on a typed value: sets the default back, as a double-click does.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställ"
           }
         }
       }

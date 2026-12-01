@@ -845,6 +845,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         guard let window, let m = session.markerInFocus else { return }
         let field = NSTextField(string: m.name)
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
+        field.setAccessibilityLabel(L10n.text("marker.rename.field.ax"))
         let alert = NSAlert()
         alert.messageText = L10n.text("marker.rename.title")
         alert.accessoryView = field

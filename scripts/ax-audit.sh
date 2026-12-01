@@ -1,7 +1,9 @@
 #!/bin/zsh
 # Reads Jämmer through the accessibility API with content in place, the way VoiceOver meets it:
 # the splash, a document with tracks and a plugin, the assistant with an answer, a plan, a refusal
-# and a note, the transcript with words, and every sheet with something in it. After each state the
+# and a note, the transcript with words, every sheet with something in it, the mixer, History, the
+# spectrogram, automation lanes, the assistant's settings, Echo, Limit Peaks, Set Tempo, the three
+# export panels, each Settings pane and the menu bar (run once with JAMMER_LANG=en and once with sv). After each state the
 # app has to be alive (a view that crashes when an assistive technology reads it is the worst
 # finding there is) and axaudit lists what has no name.
 #
@@ -33,6 +35,10 @@ for t in front keys ax; do [[ -x "$gt/$t" ]] || { echo "$(basename "$0"): build 
 front() { "$gt/front" $P 5 >/dev/null || { echo "$(basename "$0"): the test copy isn't in front; stopping before a key goes elsewhere." >&2; exit 1; }; sleep 0.3; }
 key() { "$gt/keys" $P "$@" || { echo "$(basename "$0"): the test copy isn't in front; stopping before a key goes elsewhere." >&2; exit 1; }; sleep 0.3; }
 raise() { front; "$gt/ax" $P raise "$1"; sleep 0.4; }
+# Closes the window whose title contains $1, when there is one (⌘W after raising it, so it is that window that closes).
+closewin() { "$gt/ax" $P window-frame "$1" >/dev/null && { raise "$1"; key cmd w; sleep 0.6; }; }
+# Cancels a save panel by its Cancel button: Esc in its name field doesn't always reach the panel.
+cancel() { front; "$gt/ax" $P press Reading "$(t button.cancel)" || key code 53; sleep 1; }
 # Menus by their keys in the string catalogue, never by their words: the script works in either language.
 t() { "$root/scripts/l10n.sh" "$1"; }
 menu() { front; "$SM" --pid $P "$(t $1)" "$(t $2)" >/dev/null || echo "   (menu not pressed: $1 › $2)"; sleep 1; }
@@ -64,10 +70,12 @@ ask() {
 # One state: the listing, the count of unnamed controls, and whether the app is still there. $2 is a text
 # that belongs to just this state: unless the read found it, the state was not there and does not count
 # (an audit of a panel that never opened passes everything).
+# Flags after $2 go to axaudit (--menus for the menu bar). An empty $2 checks for no text: the menu bar isn't in the
+# windows axread reads, and axaudit's listing of it is the proof.
 audit() {
   states=$(( states + 1 ))
   local file="$out/$(printf '%02d' $states) $1.txt"
-  "$AX" --pid $P --all > "$file" 2>&1; local rc=$?
+  "$AX" --pid $P --all "${@[3,-1]}" > "$file" 2>&1; local rc=$?
   # Every element, static text and whole text ranges too, as an assistive technology reads them.
   "$AR" $P > "${file%.txt}.read.txt" 2>&1
   if ! tail -1 "${file%.txt}.read.txt" | grep -q '^READ '; then unread=$(( unread + 1 )); echo "UNREAD   $1: the read did not complete"; fi
@@ -158,6 +166,53 @@ if [[ -f "$speech" && -f "$music" ]]; then
   key text "fade"; sleep 1
   audit "omnibar with matches" omnibar.ask
   key code 53
+
+  # The main panels and windows, each opened from its menu, read, and put away so the next listing is its own.
+  menu menu.track audio.mixer; sleep 1.5
+  audit "mixer" mixer.intro
+  closewin "$(t mixer.title)"
+  menu menu.view view.history; sleep 1
+  audit "history" history.window.title
+  closewin "$(t history.window.title | sed 's/ *%@.*//')"
+  raise Reading
+  menu menu.view view.showSpectrogram; sleep 2
+  audit "spectrogram" timeline.ax.spectrogram
+  can menu.view view.showWaveform && menu menu.view view.showWaveform
+  front; "$SM" --pid $P "$(t menu.view)" "$(t menu.view.automation)" "$(t menu.view.automation.gain)" >/dev/null || echo "   (menu not pressed: automation lanes)"; sleep 1
+  audit "level automation lanes" automation.ax.group
+  front; "$SM" --pid $P "$(t menu.view)" "$(t menu.view.automation)" "$(t menu.view.automation.none)" >/dev/null; sleep 0.5
+  raise Reading
+  front; "$gt/ax" $P press Reading "$(t assistant.settings.ax)" || echo "   (the assistant's settings button wasn't pressed)"; sleep 1
+  audit "assistant settings" assistant.source.device.long
+  key code 53
+
+  # The sheets for one effect each, then the three save panels with what Jämmer adds to them.
+  raise Reading
+  menu menu.audio audio.echo; sleep 1
+  audit "Echo sheet" echo.title
+  key code 53
+  menu menu.audio audio.limit; sleep 1
+  audit "Limit Peaks sheet" limit.title
+  key code 53
+  menu menu.transport audio.setTempo; sleep 1
+  audit "Set Tempo sheet" tempo.text
+  key code 53
+  menu menu.file file.export; sleep 2
+  audit "Export Audio panel" export.sampleRate
+  cancel
+  menu menu.file file.exportTimeline; sleep 2
+  audit "Export Timeline panel" export.timeline.format
+  cancel
+  if can menu.file file.exportTranscript; then
+    menu menu.file file.exportTranscript; sleep 2
+    audit "Export Transcript panel" transcript.export.format
+    cancel
+  else
+    echo "skipped  Export Transcript: the menu item isn't enabled"
+  fi
+
+  # Suno without an account: its items are in the menu bar's listing below, off until an account is signed in in
+  # Settings › Paid Services, which is read with the other panes. Its sheets need that account.
 else
   echo "skipped  the document states: $speech or $music is missing"
 fi
@@ -202,6 +257,16 @@ if [[ -f "$data/link/clip.wav" ]]; then
 else
   echo "skipped  linked document: $data/link/clip.wav is missing"
 fi
+
+# Settings, each pane (the agent API opens Models; the tabs are pressed by name from there), then the menu bar.
+post -o /dev/null -H 'Content-Type: application/json' -d '{"pane":"models"}' "$B/settings/open"; sleep 1.5
+audit "Settings › Models" settings.models
+for pane in settings.agents:settings.agents.siblingTranscription paid.settings.tab:paid.suno.title voiceProfiles.settings.tab:voiceProfiles.settings.text; do
+  front; "$gt/ax" $P press "$(t settings.title)" "$(t ${pane%%:*})" || echo "   (the ${pane%%:*} tab wasn't pressed)"; sleep 1
+  audit "Settings › $(t ${pane%%:*})" ${pane#*:}
+done
+closewin "$(t settings.title)"
+audit "menu bar" "" --menus
 
 echo
 new=$(( $(crashes) - crashes0 ))

@@ -153,7 +153,7 @@ private struct TrackHeader: View {
                 .accessibilityLabel(lockLabel)
                 Spacer(minLength: 0)
                 EditableValue(text: L10n.number(level ?? track.gainDB, 1, sign: true) + " dB", draftText: L10n.number(track.gainDB, 1),
-                              help: L10n.text("mixer.level.edit.help"), width: 52,
+                              help: L10n.text("mixer.level.edit.help"), label: L10n.text("value.edit.level.ax", track.name), width: 52,
                               commit: { typed in
                                   guard let v = ValueEntry.decibels(typed) else { return false }
                                   if v != track.gainDB { set(["gainDB": .number(v)]) }
@@ -238,6 +238,8 @@ struct EditableValue: View {
     /// What the field starts with: the number alone.
     let draftText: String
     let help: String
+    /// Its name for VoiceOver ("Type the level of Voice"); the text is read as its value and the help as its hint.
+    var label: String = ""
     var font: Font = .system(size: 10, design: .monospaced)
     var width: CGFloat = 64
     /// The typed text, applied; false when it isn't a value (a beep, and the field stays).
@@ -264,6 +266,15 @@ struct EditableValue: View {
                 .onTapGesture(count: 2, perform: reset)
                 .onTapGesture { draft = draftText }
                 .help(help)
+                // A button to VoiceOver, as it is to the pointer: it was a static text that did something when clicked
+                // (the accessibility pass, 2026-12-01). Pressing it opens the field; Reset is the double-click.
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(label.isEmpty ? help : label)
+                .accessibilityValue(text)
+                .accessibilityHint(help)
+                .accessibilityAction { draft = draftText }
+                .accessibilityAction(named: Text(L10n.text("value.edit.reset.ax")), reset)
         }
     }
 }

@@ -633,6 +633,8 @@ struct AssistantView: View {
                 }
                 if let note = model.listNote { StateLine(kind: .error, text: note) }
                 SecureField(Keychain.get(p.id) == nil ? L10n.text("assistant.key", p.name) : L10n.text("assistant.key.saved"), text: $key)
+                    // A name of its own: the placeholder goes as soon as a key is typed (the accessibility pass, 2026-12-01).
+                    .accessibilityLabel(L10n.text("assistant.key", p.name))
                     .accessibilityIdentifier("assistant.key")
                 Text(L10n.text("assistant.key.text", p.note))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
