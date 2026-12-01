@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import JammerAgent
+import JammerAssistant
 import JammerCore
 
 /// A step of the assistant's plan names its settings and a loudness preset in the window's language: "Radera: början 2 s,
@@ -22,8 +23,11 @@ struct AssistantPlanNamesTests {
     @Test("Every parameter of every operation has a name in English and Swedish, and no name is for a parameter that isn't there")
     func parameters() throws {
         let strings = try Self.catalogue()
-        // The steps and the jobs a plan can name (transcribe, export, Suno…), the plugin scan among them.
-        let names = Set((Operations.all + Operations.fixedEndpoints + [Operations.scanEndpoint]).flatMap { $0.params.map(\.name) })
+        // The steps and the jobs a plan can name (transcribe, export, Suno…), the plugin scan among them, and the assistant's
+        // own actions (remove_silences' shortest pause: the site's picture of the plan read "min_length 1", 2026-12-01).
+        let operations: [String] = (Operations.all + Operations.fixedEndpoints + [Operations.scanEndpoint]).flatMap { $0.params.map(\.name) }
+        let own: [String] = AssistantCatalog.macros.flatMap { $0.params.map(\.name) }
+        let names = Set(operations + own)
         #expect(names.contains("start") && names.count > 100, "the schema's parameters were read (\(names.count))")
         for name in names.sorted() {
             let entry = strings["param.\(name)"]

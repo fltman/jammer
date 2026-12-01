@@ -26894,6 +26894,24 @@
         }
       }
     },
+    "param.min_length": {
+      "comment": "A step's setting in the assistant's plan: Remove Silences shortens pauses at least this long (\"shortest pause 1 s\").",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shortest pause"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kortaste paus"
+          }
+        }
+      }
+    },
     "param.mix": {
       "comment": "The agent API parameter “mix” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
       "extractionState": "manual",

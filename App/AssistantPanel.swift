@@ -268,11 +268,13 @@ final class AssistantModel {
         }
         let title = L10n.operation(s.op)
         // In the order the operation lists them ("start 2, end 4"), then any it doesn't, by name.
-        let spec = Operations.named(s.op) ?? Operations.endpoints.first { $0.name == s.op }
-        let order = (spec?.params ?? []).map(\.name)
+        // An operation of the agent API's, or one of the assistant's own (remove_silences: "shortest pause 1 s").
+        let specParams = (Operations.named(s.op) ?? Operations.endpoints.first { $0.name == s.op })?.params
+            ?? actions.first { $0.name == s.op }?.params ?? []
+        let order = specParams.map(\.name)
         let rank = { (k: String) in order.firstIndex(of: k) ?? order.count }
         // Each by its name in the window's language, seconds with their unit, a preset by its title, yes and no in words.
-        let kinds = Dictionary((spec?.params ?? []).map { ($0.name, $0.kind) }, uniquingKeysWith: { a, _ in a })
+        let kinds = Dictionary(specParams.map { ($0.name, $0.kind) }, uniquingKeysWith: { a, _ in a })
         let params = s.params.sorted { (rank($0.key), $0.key) < (rank($1.key), $1.key) }.compactMap { k, v -> String? in
             let name = L10n.parameter(k)
             if k == "tracks", let ids = v.strings {
