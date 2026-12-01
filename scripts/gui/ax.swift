@@ -6,6 +6,7 @@
 //   sheet-count <name part>              sheets on the first window whose title contains it
 //   press-button <name part> <n>         presses the n-th (1-based) button of that window
 //   focused-description                  the AXDescription of the focused element
+//   focused-frame <name part>            x y w h of the focused element, from that window's top left (points); nothing when none
 //   texts <name part>                    every static text and field placeholder in that window and its sheets
 //   press <name part> <label> [n]        presses the n-th (default first) element there whose title or description is the label
 //   focus-field <name part> <identifier> puts the keyboard in the field with that accessibility identifier
@@ -51,6 +52,14 @@ case "press-button":
 case "raise":
     guard a.count > 3, let w = window(a[3]) else { exit(1) }
     exit(AXUIElementPerformAction(w, kAXRaiseAction as CFString) == .success ? 0 : 1)
+case "focused-frame":
+    // Where the focused element's focus ring and text selection are, in the window's own picture (scripts/accent-shots.sh
+    // leaves them out of the scan for the user's colour, which they keep).
+    guard a.count > 3, let w = window(a[3]), let f = attr(app, kAXFocusedUIElementAttribute) else { exit(0) }
+    let e = f as! AXUIElement
+    let wp = point(attr(w, kAXPositionAttribute)), ep = point(attr(e, kAXPositionAttribute)), es = size(attr(e, kAXSizeAttribute))
+    guard es.width > 0, es.height > 0 else { exit(0) }
+    print(Int(ep.x - wp.x), Int(ep.y - wp.y), Int(es.width), Int(es.height))
 case "focused-description":
     guard let f = attr(app, kAXFocusedUIElementAttribute) else { exit(1) }
     print((attr(f as! AXUIElement, kAXDescriptionAttribute) as? String) ?? "")

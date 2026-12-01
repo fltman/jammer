@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        // Jämmer's turquoise on AppKit's accented controls in every window and sheet, whatever the system accent.
+        Accent.watchWindows()
         #if JAMMER_DEREVERB
         // Reverb reduction (WPE); a build can leave it out (Config/Features.xcconfig). Before the menu, which follows it.
         WPEDereverb.register()

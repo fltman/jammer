@@ -55,4 +55,31 @@ struct AccentColorTests {
         }
         #expect(found.isEmpty, "the system's blue or accent, where Theme.neon or the AccentColor belongs:\n\(found.joined(separator: "\n"))")
     }
+
+    /// macOS gives the app's AccentColor only while the system accent is Multicolor; with the user's own choice, the
+    /// system's colour wins wherever the app sets none. So every SwiftUI root is tinted where it is hosted (Accent), and
+    /// AppKit's windows and sheets as they appear (Accent.watchWindows). scripts/accent-shots.sh checks it in pictures with
+    /// a purple system accent.
+    @Test("Every SwiftUI root is hosted through Accent (tinted with Jämmer's colour), and AppKit's windows are tinted from launch")
+    func roots() throws {
+        let app = Self.repo.appending(path: "App")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" && $0.lastPathComponent != "Accent.swift" }
+        let pattern = try Regex(#"NSHostingController\(rootView:|NSHostingView\(rootView:|\.rootView\s*=[^=]"#)
+        var found: [String] = []
+        for f in files {
+            for (n, line) in try String(contentsOf: f, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+            where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && line.contains(pattern) {
+                found.append("\(f.lastPathComponent):\(n + 1): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        #expect(found.isEmpty, "SwiftUI hosted without Jämmer's tint (use Accent.hosting, Accent.hostingView or TintedHost):\n\(found.joined(separator: "\n"))")
+        // The one hosting view of its own type: its content tints itself.
+        let headers = try String(contentsOf: app.appending(path: "TrackHeaders.swift"), encoding: .utf8)
+        #expect(headers.contains("headers.tint(Theme.neonColor)"))
+        let launch = try String(contentsOf: app.appending(path: "JammerApp.swift"), encoding: .utf8)
+        #expect(launch.contains("Accent.watchWindows()"))
+        let slider = try String(contentsOf: app.appending(path: "ResettableSlider.swift"), encoding: .utf8)
+        #expect(slider.contains("s.trackFillColor = Theme.neon"))
+    }
 }

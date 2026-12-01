@@ -83,7 +83,7 @@ enum RecoveredRecordings {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 260), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         w.title = L10n.text("recovered.window")
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: RecoveredView(model: model, open: open, forget: forget))
+        w.contentView = Accent.hostingView(RecoveredView(model: model, open: open, forget: forget))
         w.center()
         w.makeKeyAndOrderFront(nil)
         window = w

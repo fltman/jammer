@@ -113,7 +113,7 @@ enum StorageWindow {
         let w = EscClosingWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = L10n.text("storage.title")
         w.isReleasedWhenClosed = false
-        w.contentView = NSHostingView(rootView: StorageView())
+        w.contentView = Accent.hostingView(StorageView())
         w.setContentSize(w.contentView!.fittingSize)
         w.center()
         w.makeKeyAndOrderFront(nil)

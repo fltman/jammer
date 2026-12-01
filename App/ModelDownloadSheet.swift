@@ -66,12 +66,12 @@ struct ModelDownloadSheet: View {
             NSLog("Jammer: %@ isn't in the install register; not downloaded", id)
             return
         }
-        let host = NSHostingController(rootView: AnyView(EmptyView()))
+        let host = TintedHost()
         let close: () -> Void = { [weak host] in
             guard let sheet = host?.view.window else { return }
             if let parent = sheet.sheetParent { parent.endSheet(sheet) } else { sheet.close() }
         }
-        host.rootView = AnyView(ModelDownloadSheet(requirement: r, download: { close(); download() }, cancel: close))
+        host.show(ModelDownloadSheet(requirement: r, download: { close(); download() }, cancel: close))
         let sheet = NSWindow(contentViewController: host)
         sheet.title = r.name
         if let window { window.beginSheet(sheet) } else { sheet.center(); sheet.makeKeyAndOrderFront(nil) }

@@ -29,7 +29,7 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
     private var litWord: Int?
     private var updatingSelection = false
     /// The line above the text when a transcript has no word times (COMFORT: say what can't be done, before it's tried).
-    private let textOnlyNote = NSHostingView(rootView: StateLine(kind: .warning, text: L10n.text("transcript.textOnly")))
+    private let textOnlyNote: NSView = Accent.hostingView(StateLine(kind: .warning, text: L10n.text("transcript.textOnly")))
     /// The text's size, ⌘+ and ⌘− while the transcript has the keys (remembered).
     private(set) var textSize: CGFloat = {
         let v = UserDefaults.standard.double(forKey: "transcript.textSize")

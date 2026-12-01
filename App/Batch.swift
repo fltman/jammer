@@ -315,7 +315,7 @@ enum BatchWindow {
         let w = EscClosingWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = L10n.text("batch.title")
         w.isReleasedWhenClosed = false
-        let host = NSHostingController(rootView: BatchView())
+        let host = Accent.hosting(BatchView())
         w.contentViewController = host
         // A grouped Form reports no height of its own, which left the window 32 points tall.
         w.setContentSize(NSSize(width: 520, height: max(380, host.view.fittingSize.height)))

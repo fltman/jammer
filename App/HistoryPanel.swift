@@ -15,7 +15,7 @@ enum HistoryPanel {
                                  backing: .buffered, defer: false)
         w.title = L10n.text("history.window.title", session.name)
         w.isReleasedWhenClosed = false
-        w.contentViewController = NSHostingController(rootView: HistoryView(session: session))
+        w.contentViewController = Accent.hosting(HistoryView(session: session))
         w.center()
         w.makeKeyAndOrderFront(nil)
         windows[key] = w

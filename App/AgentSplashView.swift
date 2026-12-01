@@ -134,7 +134,7 @@ enum AgentSplash {
         w.backgroundColor = Theme.ink
         w.isReleasedWhenClosed = false
         w.onCancel = { AgentSplash.close() }
-        w.contentView = NSHostingView(rootView: AgentSplashView { AgentSplash.close() })
+        w.contentView = Accent.hostingView(AgentSplashView { AgentSplash.close() })
         w.setContentSize(w.contentView!.fittingSize)
         w.center()
         w.makeKeyAndOrderFront(nil)

@@ -48,15 +48,15 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         session.window = window
         session.meters.attach(session)
 
-        let transport = NSHostingView(rootView: TransportBar(session: session, timeline: timeline))
-        let statusBar = NSHostingView(rootView: StatusBar(session: session))
+        let transport = Accent.hostingView(TransportBar(session: session, timeline: timeline))
+        let statusBar = Accent.hostingView(StatusBar(session: session))
         // Room for the omnibar's field above the status bar, so that it covers nothing while it is empty; its
         // list grows upwards over the timeline only while it is in use.
         let omnibarRoom = NSView()
         omnibarRoom.heightAnchor.constraint(equalToConstant: 52).isActive = true
         omnibarRoom.setContentHuggingPriority(.required, for: .vertical)
         // The tool palette in a column of its own beside the timeline (never over the waveform).
-        let palette = NSHostingView(rootView: ToolPalette(session: session) { [unowned self] id in self.chooseTool(id) })
+        let palette = Accent.hostingView(ToolPalette(session: session) { [unowned self] id in self.chooseTool(id) })
         palette.isHidden = !PanelMemory.shown("toolPalette.visible", session, otherwise: true)
         toolPaletteView = palette
         // The track headers, beside the lanes and exactly as tall as they are (the strip rows below excluded).
@@ -97,7 +97,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         transport.setContentHuggingPriority(.required, for: .vertical)
         statusBar.setContentHuggingPriority(.required, for: .vertical)
         timeline.setContentHuggingPriority(.defaultLow, for: .vertical)
-        let assistantHost = NSHostingView(rootView: AssistantView(model: assistant))
+        let assistantHost = Accent.hostingView(AssistantView(model: assistant))
         assistantHost.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
         // Its width is ours (at least 260, preferably 320), not what SwiftUI offers: with the field focused, the
         // field editor of a vertical text field made the panel's least width about 600 pt (seen 2026-11-17).
@@ -127,7 +127,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             commands: { [unowned self] in CommandPalette.commands(controller: self) },
             ask: { [unowned self] text in self.askFromOmnibar(text) },
             leave: { [unowned self] in self.window?.makeFirstResponder(self.timeline) })
-        let omnibarHost = NSHostingView(rootView: OmnibarView(model: omnibar))
+        let omnibarHost = Accent.hostingView(OmnibarView(model: omnibar))
         omnibarHost.sizingOptions = [.intrinsicContentSize]
         omnibarHost.translatesAutoresizingMaskIntoConstraints = false
         left.addSubview(omnibarHost)
@@ -460,8 +460,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @objc func sendToFlimmer(_ sender: Any?) {
         guard let window else { return }
         let model = FlimmerSendModel(session: session)
-        let host = NSHostingController(rootView: AnyView(EmptyView()))
-        host.rootView = AnyView(FlimmerSendSheet(model: model) { [weak host] in
+        let host = TintedHost()
+        host.show(FlimmerSendSheet(model: model) { [weak host] in
             guard let sheet = host?.view.window else { return }
             window.endSheet(sheet)
         })
@@ -475,7 +475,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         guard let window else { return }
         let kind = (sender as? NSMenuItem)?.representedObject as? String
         let model = RestoreModel(session: session, kind: kind.flatMap(Restoration.Kind.init(rawValue:)) ?? .dehum)
-        let host = NSHostingController(rootView: AnyView(EmptyView()))
+        let host = TintedHost()
         // Space plays and stops the preview whatever control has focus (a focused segmented picker took it before;
         // COMFORT 66), except while a text field is being typed in.
         let space = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak host] e in
@@ -484,7 +484,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             model.togglePreview()
             return nil
         }
-        host.rootView = AnyView(RestoreSheet(model: model) { [weak host] in
+        host.show(RestoreSheet(model: model) { [weak host] in
             if let space { NSEvent.removeMonitor(space) }
             guard let sheet = host?.view.window else { return }
             window.endSheet(sheet)
@@ -505,8 +505,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @discardableResult
     func showVoiceProfileSheet(speaker: Int?) -> Bool {
         guard let window, window.attachedSheet == nil else { return false }
-        let host = NSHostingController(rootView: AnyView(EmptyView()))
-        host.rootView = AnyView(VoiceProfileSheet(session: session, speaker: speaker) { [weak host] in
+        let host = TintedHost()
+        host.show(VoiceProfileSheet(session: session, speaker: speaker) { [weak host] in
             guard let sheet = host?.view.window else { return }
             window.endSheet(sheet)
         })
@@ -589,7 +589,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             pluginsWindow = w
             return w
         }()
-        w.contentViewController = NSHostingController(rootView: PluginsSheet(session: session, strip: strip) { [weak w] in w?.close() })
+        w.contentViewController = Accent.hosting(PluginsSheet(session: session, strip: strip) { [weak w] in w?.close() })
         if !w.isVisible { w.center() }
         w.makeKeyAndOrderFront(nil)
     }
@@ -606,7 +606,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         w.isReleasedWhenClosed = false
         w.identifier = NSUserInterfaceItemIdentifier("mixer")
         w.title = L10n.text("mixer.window.title", session.name)
-        w.contentViewController = NSHostingController(rootView: MixerSheet(session: session) { [weak w] in w?.close() })
+        w.contentViewController = Accent.hosting(MixerSheet(session: session) { [weak w] in w?.close() })
         // The menus' actions that the document's window answers (Play, Undo, the operations) reach it from here too.
         w.nextResponder = self
         mixerWindow = w
@@ -658,7 +658,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         w.title = L10n.text("picture.window.title", session.name)
         let follower = PictureFollower(session: session)
         w.follower = follower
-        let hosting = NSHostingController(rootView: PictureSheet(session: session, follower: follower))
+        let hosting = Accent.hosting(PictureSheet(session: session, follower: follower))
         // The window's size is the user's (and the first time 640 by 400): the view's own wishes don't resize it.
         hosting.sizingOptions = []
         w.contentViewController = hosting
@@ -1060,7 +1060,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             guard let panel else { return }
             panel.nameFieldStringValue = (panel.nameFieldStringValue as NSString).deletingPathExtension + "." + c.fileExtension
         }
-        panel.accessoryView = NSHostingView(rootView: ExportAccessory(model: model))
+        panel.accessoryView = Accent.hostingView(ExportAccessory(model: model))
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let chosen = panel.url, let self else { return }
             ExportFolders.keep(chosen, "audio")

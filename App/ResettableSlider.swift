@@ -33,6 +33,7 @@ struct ResettableSlider: NSViewRepresentable {
         let s = FineSlider(value: value, minValue: range.lowerBound, maxValue: range.upperBound, target: context.coordinator,
                            action: #selector(Coordinator.moved(_:)))
         s.isContinuous = true
+        s.trackFillColor = Theme.neon   // Jämmer's colour whatever the system accent (Accent)
         return s
     }
 

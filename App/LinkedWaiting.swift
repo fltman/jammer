@@ -19,7 +19,7 @@ enum LinkedWaitingWindow {
             return w
         }()
         // Read afresh every time it is shown.
-        w.contentViewController = NSHostingController(rootView: LinkedWaitingList(close: { w.close() }))
+        w.contentViewController = Accent.hosting(LinkedWaitingList(close: { w.close() }))
         w.center()
         w.makeKeyAndOrderFront(nil)
     }

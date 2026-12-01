@@ -17,6 +17,11 @@ struct TrackHeaders: View {
     }
 
     var body: some View {
+        // Tinted here rather than where it is hosted: TrackHeaderHost is a hosting view of this type (Accent).
+        headers.tint(Theme.neonColor)
+    }
+
+    private var headers: some View {
         GeometryReader { geo in
             let tracks = session.project.tracks
             // The lanes' own layout (LaneLayout), so a header lies beside its lane however the tracks are scrolled.

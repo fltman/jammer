@@ -24,7 +24,7 @@ enum SettingsWindow {
         let w = EscClosingWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = L10n.text("settings.title")
         w.isReleasedWhenClosed = false
-        w.contentViewController = NSHostingController(rootView: SettingsTabs())
+        w.contentViewController = Accent.hosting(SettingsTabs())
         w.center()
         w.makeKeyAndOrderFront(nil)
         window = w

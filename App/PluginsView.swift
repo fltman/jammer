@@ -271,7 +271,7 @@ final class PluginWindowController: NSWindowController, NSWindowDelegate {
             })
         } else {
             // VST 3 and CLAP run in a helper process; their own windows come later. Sliders from the parameter list.
-            let host = NSHostingController(rootView: HostedPluginView(unit: unit) { [weak self] in self?.schedule() })
+            let host = Accent.hosting(HostedPluginView(unit: unit) { [weak self] in self?.schedule() })
             w.contentViewController = host
             w.setContentSize(host.view.fittingSize)
         }
@@ -287,7 +287,7 @@ final class PluginWindowController: NSWindowController, NSWindowDelegate {
             if size.width > 0, size.height > 0 { window.setContentSize(size) }
         } else {
             guard let au = audioUnit else { return }
-            let host = NSHostingController(rootView: GenericPluginView(unit: au))
+            let host = Accent.hosting(GenericPluginView(unit: au))
             window.contentViewController = host
             window.setContentSize(host.view.fittingSize)
         }
