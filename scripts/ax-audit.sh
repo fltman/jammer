@@ -239,7 +239,9 @@ else
 fi
 
 if [[ -d "$data/packages/Settings.jammer" ]]; then
-  open -b "$(defaults read "$JAMMER_APP/Contents/Info" CFBundleIdentifier)" "$data/packages/Settings.jammer"; sleep 3
+  # By the test copy's path: `open -b <bundle id>` let LaunchServices pick another copy with that id (an older guest
+  # folder), which started outside with-app and kept running after the check (2026-12-01, twice).
+  open -a "$JAMMER_APP" "$data/packages/Settings.jammer"; sleep 3
   if [[ "$("$gt/ax" $P sheet-count Settings)" == 1 ]]; then
     audit "question about a project's plugin settings" pluginSettings.ask.title.one
     raise Settings; key code 36
@@ -251,7 +253,7 @@ else
 fi
 
 if [[ -f "$data/link/clip.wav" ]]; then
-  open -b "$(defaults read "$JAMMER_APP/Contents/Info" CFBundleIdentifier)" "$data/link/clip.wav"; sleep 3
+  open -a "$JAMMER_APP" "$data/link/clip.wav"; sleep 3
   LINKED=$(curl -s "$B/documents" | json "print(next((x['id'] for x in d['documents'] if x['linkedFile']), ''))")
   if [[ -n "$LINKED" ]]; then
     steps $LINKED '{"op":"gain","params":{"db":-1,"start":0,"end":1}}'; sleep 1

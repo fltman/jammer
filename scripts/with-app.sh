@@ -69,6 +69,11 @@ applog="${JAMMER_LOG:-$(mktemp "${TMPDIR:-/tmp/}jammer-applog.XXXXXX")}"
 mtc=/Applications/Xcode.app/Contents/Developer/usr/lib/libMainThreadChecker.dylib
 insert=()
 [[ -z "${JAMMER_NO_MTC:-}" && -f "$mtc" ]] && insert=(DYLD_INSERT_LIBRARIES="$mtc")
+# The test copies already running (another folder's, left by someone): a copy that starts during the check and is not
+# among them is this check's, even when LaunchServices started it (a file opened by bundle id, not by path), and it
+# goes with the test copy. A copy left running blocks the siblings' checks, which refuse to start beside one.
+guests() { pgrep -f "$root/build/test-guest/.*/Jammer.app/Contents/MacOS/Jammer" 2>/dev/null; }
+before=(${(f)"$(guests)"})
 started="$(date '+%Y-%m-%d %H:%M:%S')"
 env -u OPENROUTER_API_KEY $insert ${=JAMMER_WRAP:-} "$app" $restore $quiet -ai.noKeychain YES -linkJournalFolder "$journal" $language ${=JAMMER_ARGS:-} >"$applog" 2>&1 &
 pid=$!
@@ -77,9 +82,12 @@ pid=$!
 # Asked to stop, then stopped: an app that is showing a sheet answers a polite request by waiting for
 # the user, and a test must never be left holding the screen for that.
 cleanup() {
-  kill $pid 2>/dev/null
+  local others=(${(f)"$(guests)"}) p
+  others=(${others:|before}); others=(${others:#$pid})
+  for p in $pid $others; do kill $p 2>/dev/null; done
   for _ in {1..20}; do kill -0 $pid 2>/dev/null || break; sleep 0.25; done
-  kill -9 $pid 2>/dev/null
+  for p in $pid $others; do kill -9 $p 2>/dev/null; done
+  (( ${#others} )) && echo "with-app: also stopped a test copy started during the check outside it (pid ${others[*]})." >&2
   wait $pid 2>/dev/null
   [[ -n "${JAMMER_RESTORE:-}" ]] || rm -rf "${TMPDIR:-/tmp/}com.brattoo.jammer.debug.guest.savedState"
   report_warnings

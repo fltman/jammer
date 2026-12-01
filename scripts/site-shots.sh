@@ -139,7 +139,7 @@ pic_mixer() {
   shot mixer "Mixer"; key cmd w; closeall
 }
 pic_linked() {
-  open -b "$(defaults read "$JAMMER_APP/Contents/Info" CFBundleIdentifier)" "$data/link/clip.wav"; sleep 3
+  open -a "$JAMMER_APP" "$data/link/clip.wav"; sleep 3
   size "clip"; shot linked "clip"; closeall
 }
 # 0.6.0: the Echo sheet over a selection; the peaks warning in the status bar; an echo's tail rung out past the end.
