@@ -4,11 +4,13 @@
 # the ones that are kept are made into site/screens/<name>.webp by hand after they have been looked at.
 #
 #   <the-apps>/tools/with-gui-lock.sh jammer -- <the-apps>/tools/run-supervised.sh --timeout 900 -- \
-#     env JAMMER_LANG=en JAMMER_ARGS="-asRelease YES -AppleLocale en_US -agent.splashAtLaunch YES -linkAnyOpen Flimmer -agentFolder <data>" \
+#     env -u OPENROUTER_API_KEY JAMMER_LANG=en JAMMER_ARGS="-asRelease YES -AppleInterfaceStyle Dark -AppleLocale en_US -agent.splashAtLaunch YES -assistant.source device -linkAnyOpen Flimmer -agentFolder <data>" \
 #     scripts/with-app.sh scripts/site-shots.sh <data> <out> [name…]
 #
 # -asRelease leaves off what a debug build has and a release doesn't (automation, CLAP); -AppleLocale en_US gives the
-# English site American numbers (the app writes numbers in the Mac's region).
+# English site American numbers (the app writes numbers in the Mac's region). -AppleInterfaceStyle Dark: every picture in
+# dark mode (Anders, 2026-11-28). -assistant.source device: the assistant plans with Apple's model on the Mac; without it
+# the picture showed its "choose one of Berget's models" error.
 # <data> as for scripts/ax-audit.sh (site/, flimmer/, link/). Names: splash hero history export restore spectrogram
 # assistant plugins-au speakers ducking film mixer linked models echo-sheet peaks-warning echo-tail (all when none is given). Not here: stems and
 # soundtrack (they need the separation models), storage and batch (each needs a data folder of its own).
@@ -79,7 +81,7 @@ pic_export() {
 }
 pic_restore() {
   local D=$(open_audio "$site/Kitchen take.wav" "Kitchen take"); sleep 1; size "Kitchen take"
-  menu "$(t menu.audio)" "$(t audio.dehum)"; sleep 4
+  menu "$(t menu.repair)" "$(t audio.dehum)"; sleep 4
   shot restore "Kitchen take"; key code 53; closeall
 }
 pic_spectrogram() {
@@ -103,7 +105,7 @@ pic_plugins-au() {
   local D=$(open_audio "$site/Episode 7.wav" "Episode 7"); sleep 1; size "Episode 7"
   local T=$(curl -s "$B/documents/$D/tracks" | json "print(d['tracks'][0]['id'])")
   for p in aufx/lmtr/appl aufx/nbeq/appl aufx/dcmp/appl; do steps $D "{\"op\":\"add_insert\",\"params\":{\"track\":\"$T\",\"plugin\":\"$p\"}}" >/dev/null; done
-  menu "$(t menu.audio)" "$(t audio.plugins)"; sleep 1.5
+  menu "$(t menu.track)" "$(t audio.plugins)"; sleep 1.5
   shot plugins-au "Episode 7"; key code 36; sleep 0.5; closeall   # Return: Done
 }
 pic_speakers() {
@@ -134,7 +136,7 @@ pic_mixer() {
   steps $D "{\"op\":\"add_vca\",\"params\":{\"name\":\"Everything\",\"members\":[$ids]}}" >/dev/null
   local V=$(curl -s "$B/documents/$D/mixer" | json "print(d['mixer']['vcas'][0]['id'])")
   steps $D "{\"op\":\"set_vca\",\"params\":{\"vca\":\"$V\",\"gainDB\":-6}}"
-  menu "$(t menu.audio)" "$(t audio.mixer)"; sleep 1.5
+  menu "$(t menu.track)" "$(t audio.mixer)"; sleep 1.5
   front; "$gt/ax" $P set-window-frame Mixer 50 120 1400 520; sleep 1
   shot mixer "Mixer"; key cmd w; closeall
 }

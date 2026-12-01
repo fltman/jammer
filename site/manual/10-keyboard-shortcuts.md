@@ -58,6 +58,7 @@
 | Shortcut | Command |
 |---|---|
 | Space or ⌥⌘P | Play / Stop |
+| ⌘L | Loop Selection; again, or Space, stops it (new in 0.6.0) |
 | ⌘R | Record / Stop Recording (Space also stops a recording) |
 | Return | Go to Start |
 | ← / → | Back / forward one second |
