@@ -20,6 +20,24 @@ public enum MeterBallistics {
         public init() {}
     }
 
+    /// Where a level is drawn on a bar `length` long, counted from the bar's start (left, or bottom): how far it is lit,
+    /// and where the held peak's line of one point starts (nil when nothing is held). The window draws its meters from
+    /// this (layers of their own, outside SwiftUI; the performance pass, 2026-12-01).
+    public struct Drawn: Equatable, Sendable {
+        public var lit: Double
+        public var heldLine: Double?
+    }
+
+    /// −60 dBFS and below (and silence) is 0, full scale and above is 1, linear in dB between.
+    public static func fraction(_ db: Double) -> Double {
+        db == -.infinity ? 0 : max(0, min(1, (db - floor) / -floor))
+    }
+
+    public static func drawn(_ l: Level, length: Double) -> Drawn {
+        let len = max(0, length)
+        return Drawn(lit: len * fraction(l.db), heldLine: l.held > floor ? min(max(0, len * fraction(l.held) - 1), max(0, len - 1)) : nil)
+    }
+
     /// The level after `dt` seconds in which the peak was `db` (dBFS), at `now`.
     public static func next(_ l: Level, peak db: Double, dt: Double, now: Date) -> Level {
         var l = l

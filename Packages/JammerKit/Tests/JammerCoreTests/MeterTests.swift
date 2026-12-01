@@ -168,3 +168,27 @@ struct MeterFlashTests {
         #expect(l.clipped, "the clip light stays lit until it is clicked")
     }
 }
+
+@Suite("Meters: where a level is drawn")
+struct MeterDrawnTests {
+    func level(_ db: Double, held: Double = -.infinity) -> MeterBallistics.Level {
+        var l = MeterBallistics.Level(); l.db = db; l.held = held; return l
+    }
+
+    @Test("Lit from the start in proportion to the dB between −60 and 0, clamped at both ends; the held line one point wide, inside the bar")
+    func drawn() {
+        let d = MeterBallistics.drawn
+        #expect(d(level(-.infinity), 100) == .init(lit: 0, heldLine: nil))
+        #expect(d(level(-80), 100) == .init(lit: 0, heldLine: nil))
+        #expect(d(level(-60), 100).lit == 0)
+        #expect(d(level(-30), 100).lit == 50)
+        #expect(d(level(-12), 110).lit == 88)
+        #expect(d(level(0), 100).lit == 100)
+        #expect(d(level(6), 100).lit == 100, "above full scale still fills the bar, no more")
+        #expect(d(level(-30, held: -6), 100).heldLine == 89)
+        #expect(d(level(-30, held: 3), 100).heldLine == 99, "a held peak over full scale stays inside the bar")
+        #expect(d(level(-30, held: -59.9), 100).heldLine == 0, "and one at the floor's edge too")
+        #expect(d(level(-30, held: -60), 100).heldLine == nil, "at the floor nothing is held")
+        #expect(d(level(0, held: 0), 0) == .init(lit: 0, heldLine: 0), "a bar of no length draws nothing outside it")
+    }
+}

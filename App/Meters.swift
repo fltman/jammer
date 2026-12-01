@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import JammerCore
 import Observation
@@ -12,7 +13,11 @@ import SwiftUI
 final class StripMeters {
     /// The bar, the held peak's line, and the clip light: MeterBallistics (no flash faster than 3 Hz).
     typealias Level = MeterBallistics.Level
-    private(set) var levels: [UUID: Level] = [:]
+    /// Not observed: the meters are drawn by MeterLayerView, which is handed its level at each tick, so nothing in
+    /// SwiftUI is worked out again 30 times a second while the sound plays (the performance pass, 2026-12-01).
+    @ObservationIgnored private(set) var levels: [UUID: Level] = [:]
+    /// The meters on screen, each told when its level changes.
+    @ObservationIgnored private let views = NSHashTable<MeterLayerView>.weakObjects()
     /// Where the mix first reaches full scale on the timeline (the timeline's clip light, Flimmer's K5): found in the
     /// background 1.5 s after the document last changed, with a plan of its own and never by playing, rendering only
     /// what changed since the last look (ClipScan). nil: nowhere.
@@ -45,6 +50,19 @@ final class StripMeters {
 
     func level(_ id: UUID) -> Level { levels[id] ?? Level() }
 
+    /// A meter on screen, shown its level now and at every change.
+    func watch(_ view: MeterLayerView) {
+        views.add(view)
+        view.show(level(view.id))
+    }
+
+    private func set(_ next: [UUID: Level]) {
+        guard next != levels else { return }
+        let before = levels
+        levels = next
+        for v in views.allObjects where before[v.id] != next[v.id] { v.show(level(v.id)) }
+    }
+
     private func scanIfDue(_ session: EditorSession) {
         if session.version != changedVersion {
             changedVersion = session.version
@@ -68,7 +86,11 @@ final class StripMeters {
             self.scan = nil
         }
     }
-    func clearClip(_ id: UUID) { levels[id]?.clipped = false }
+    func clearClip(_ id: UUID) {
+        var next = levels
+        next[id]?.clipped = false
+        set(next)
+    }
 
     private func tick() {
         guard let session else { return }
@@ -99,70 +121,151 @@ final class StripMeters {
             // The ballistics, with the bar held 0.4 s after it rises (no flash faster than 3 Hz).
             next[id] = MeterBallistics.next(next[id] ?? Level(), peak: db, dt: dt, now: now)
         }
-        if next != levels { levels = next }
+        set(next)
     }
 }
 
-/// A strip's meter that reads its own level. The meters change 30 times a second while the sound plays; read in the
-/// view around them (a track's header, a mixer strip), they made all of it be worked out again every time, with its
-/// sliders and buttons (the performance pass, 2026-11-30: a seventh of the main thread while playing).
-struct StripMeter: View {
+/// A strip's meter, drawn by layers of its own (MeterLayerView). The meters change 30 times a second while the sound
+/// plays; read in the view around them (a track's header, a mixer strip) they made all of it be worked out again every
+/// time, with its sliders and buttons (2026-11-30), and drawn by SwiftUI even on their own they kept a quarter of the
+/// main thread busy laying out (2026-12-01). The level goes from StripMeters to the layers, past SwiftUI.
+struct StripMeter: NSViewRepresentable {
     let meters: StripMeters
     let id: UUID
     var vertical = false
 
-    var body: some View { MeterBar(level: meters.level(id), vertical: vertical) { meters.clearClip(id) } }
+    func makeNSView(context: Context) -> MeterLayerView { MeterLayerView(meters: meters, id: id, vertical: vertical) }
+    func updateNSView(_ view: MeterLayerView, context: Context) { view.bind(meters: meters, id: id, vertical: vertical) }
 }
 
 /// A meter: a bar from −60 to 0 dBFS (green, yellow from −12, red from −3), the held peak as a line, and the clip
-/// light, which a click puts out.
-struct MeterBar: View {
-    let level: StripMeters.Level
-    var vertical = false
-    let clear: () -> Void
+/// light, which a click puts out. Core Animation layers, moved without animation (a meter that glides lags the sound);
+/// where they go is MeterBallistics.drawn.
+final class MeterLayerView: NSView, NSViewToolTipOwner {
+    private(set) var id: UUID
+    private weak var meters: StripMeters?
+    private var vertical: Bool
+    private var level = StripMeters.Level()
+    private let ground = CALayer(), bar = CAGradientLayer(), barMask = CALayer(), held = CALayer(), light = CALayer()
+    private static let lightSize: CGFloat = 7
 
-    /// Green to 80 %, yellow to 95 %, red above, over the whole length (so the bar shows the colours it has reached).
-    private static let gradient = Gradient(stops: [.init(color: .green, location: 0), .init(color: .green, location: 0.8),
-                                                   .init(color: .yellow, location: 0.8), .init(color: .yellow, location: 0.95),
-                                                   .init(color: .red, location: 0.95)])
-
-    private func fraction(_ db: Double) -> CGFloat { db == -.infinity ? 0 : CGFloat(max(0, min(1, (db - StripMeters.floor) / -StripMeters.floor))) }
-
-    var body: some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 3))
-        layout {
-            if vertical { light }
-            // Drawn, not laid out: a Canvas's size doesn't follow the level, so a meter that moves 30 times a second
-            // doesn't lay out the track header or the strip around it again (the performance pass, 2026-12-01).
-            Canvas { ctx, size in
-                let len = vertical ? size.height : size.width
-                let whole = CGRect(origin: .zero, size: size)
-                ctx.fill(Path(whole), with: .color(.white.opacity(0.08)))
-                let lit = len * fraction(level.db)
-                if lit > 0 {
-                    let bar = vertical ? CGRect(x: 0, y: size.height - lit, width: size.width, height: lit) : CGRect(x: 0, y: 0, width: lit, height: size.height)
-                    ctx.fill(Path(bar), with: .linearGradient(Self.gradient, startPoint: vertical ? CGPoint(x: 0, y: size.height) : .zero,
-                                                               endPoint: vertical ? .zero : CGPoint(x: size.width, y: 0)))
-                }
-                if level.held > StripMeters.floor {
-                    let at = len * fraction(level.held) - 1
-                    let tick = vertical ? CGRect(x: 0, y: size.height - at - 1, width: size.width, height: 1) : CGRect(x: at, y: 0, width: 1, height: size.height)
-                    ctx.fill(Path(tick), with: .color(.white.opacity(0.8)))
-                }
-            }
-            if !vertical { light }
+    init(meters: StripMeters, id: UUID, vertical: Bool) {
+        self.id = id
+        self.vertical = vertical
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        bar.mask = barMask
+        barMask.backgroundColor = NSColor.black.cgColor
+        light.cornerRadius = Self.lightSize / 2
+        for l in [ground, bar, held, light] {
+            layer?.addSublayer(l)
+            l.actions = ["bounds": NSNull(), "position": NSNull(), "frame": NSNull(), "backgroundColor": NSNull(), "hidden": NSNull()]
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.text("meter.ax"))
-        .accessibilityValue(level.db == -.infinity ? L10n.text("meter.silent") : L10n.text("meter.value", L10n.number(level.db, 1)) + (level.clipped ? ", " + L10n.text("meter.clipped") : ""))
+        barMask.actions = ["bounds": NSNull(), "position": NSNull(), "frame": NSNull()]
+        setAccessibilityElement(true)
+        setAccessibilityRole(.levelIndicator)
+        setAccessibilityLabel(L10n.text("meter.ax"))
+        colour()
+        bind(meters: meters, id: id, vertical: vertical)
     }
 
-    private var light: some View {
-        // The clip light is an error state: its colour is the error's (StateKind), as everywhere.
-        Circle().fill(level.clipped ? StateKind.error.color : Color.white.opacity(0.12))
-            .frame(width: 7, height: 7)
-            .contentShape(.rect.inset(by: -4))
-            .onTapGesture(perform: clear)
-            .help(level.clipped ? L10n.text("meter.clipped.help") : L10n.text("meter.light.help"))
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var wantsUpdateLayer: Bool { true }
+
+    func bind(meters: StripMeters, id: UUID, vertical: Bool) {
+        let changed = self.meters !== meters || self.id != id || self.vertical != vertical
+        self.id = id
+        self.vertical = vertical
+        guard changed || self.meters == nil else { return }
+        self.meters = meters
+        needsLayout = true
+        meters.watch(self)
+    }
+
+    func show(_ l: StripMeters.Level) {
+        let clipChanged = l.clipped != level.clipped
+        level = l
+        place()
+        if clipChanged { colour() }
+    }
+
+    override func layout() {
+        super.layout()
+        place()
+        removeAllToolTips()
+        addToolTip(lightRect.insetBy(dx: -4, dy: -4), owner: self, userData: nil)
+    }
+
+    /// The clip light: after the bar on a horizontal meter, above it on a vertical one.
+    private var lightRect: CGRect {
+        let s = Self.lightSize
+        return vertical ? CGRect(x: (bounds.width - s) / 2, y: 0, width: s, height: s)
+                        : CGRect(x: bounds.width - s, y: (bounds.height - s) / 2, width: s, height: s)
+    }
+
+    private var barRect: CGRect {
+        vertical ? CGRect(x: 0, y: Self.lightSize + 2, width: bounds.width, height: max(0, bounds.height - Self.lightSize - 2))
+                 : CGRect(x: 0, y: 0, width: max(0, bounds.width - Self.lightSize - 3), height: bounds.height)
+    }
+
+    private func place() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let r = barRect
+        ground.frame = r
+        bar.frame = r
+        light.frame = lightRect
+        let d = MeterBallistics.drawn(level, length: Double(vertical ? r.height : r.width))
+        let lit = CGFloat(d.lit)
+        // Flipped: y counts down, so a vertical bar is lit up from its bottom.
+        barMask.frame = vertical ? CGRect(x: 0, y: r.height - lit, width: r.width, height: lit) : CGRect(x: 0, y: 0, width: lit, height: r.height)
+        if let line = d.heldLine.map({ CGFloat($0) }) {
+            held.isHidden = false
+            held.frame = vertical ? CGRect(x: r.minX, y: r.maxY - line - 1, width: r.width, height: 1) : CGRect(x: r.minX + line, y: r.minY, width: 1, height: r.height)
+        } else {
+            held.isHidden = true
+        }
+        CATransaction.commit()
+    }
+
+    /// Green to −12 dB, yellow to −3, red above, over the whole bar; the system's own, for the appearance in use.
+    private func colour() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            ground.backgroundColor = NSColor.white.withAlphaComponent(0.08).cgColor
+            held.backgroundColor = NSColor.white.withAlphaComponent(0.8).cgColor
+            let g = NSColor.systemGreen.cgColor, y = NSColor.systemYellow.cgColor, r = NSColor.systemRed.cgColor
+            bar.colors = [g, g, y, y, r, r]
+            bar.locations = [0, 0.8, 0.8, 0.95, 0.95, 1]
+            bar.startPoint = vertical ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 0, y: 0.5)
+            bar.endPoint = vertical ? CGPoint(x: 0.5, y: 0) : CGPoint(x: 1, y: 0.5)
+            // The clip light is an error state: its colour is the error's (StateKind), as everywhere.
+            let e = StateKind.error.colour
+            light.backgroundColor = level.clipped ? CGColor(srgbRed: e.r, green: e.g, blue: e.b, alpha: 1) : NSColor.white.withAlphaComponent(0.12).cgColor
+        }
+        CATransaction.commit()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        colour()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if lightRect.insetBy(dx: -4, dy: -4).contains(p) { meters?.clearClip(id) } else { super.mouseDown(with: event) }
+    }
+
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        level.clipped ? L10n.text("meter.clipped.help") : L10n.text("meter.light.help")
+    }
+
+    // Read when asked, not posted 30 times a second.
+    override func accessibilityValue() -> Any? {
+        level.db == -.infinity ? L10n.text("meter.silent") : L10n.text("meter.value", L10n.number(level.db, 1)) + (level.clipped ? ", " + L10n.text("meter.clipped") : "")
     }
 }
