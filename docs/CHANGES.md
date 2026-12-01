@@ -2,6 +2,10 @@
 
 Not a list of commits: what behaves differently from before, for a user, an agent, or a file. Newest first.
 
+## 2026-12-01
+
+- **0.5.2: an M4A with chapters is written to its end.** Export to M4A (AAC or ALAC) with chapters waited forever when the last chapter ran longer than a few seconds; the chapters' track is now closed as soon as the last chapter is in, and the file is finished with the chapters where they were put.
+
 ## 2026-11-28
 
 - **ADM objects in a WAV export**: in a 5.1, 7.1 or 7.1.4 document, Export Audio's "ADM objects for placed tracks" writes each placed track as an ADM object (ITU-R BS.2076-3) with its place over time, after a bed of everything else; a stereo track is two objects, what a track sends to a bus stays in the bed, and Jämmer reads the objects back. For an agent, `POST …/export` takes `objects: true`. Not yet tried with another program that renders ADM.

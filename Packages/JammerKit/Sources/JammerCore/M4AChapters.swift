@@ -57,19 +57,32 @@ public enum M4AChapterWriter {
                 usleep(2_000)
             }
         }
-        // Chapter samples go in as the audio reaches them, so the writer can interleave.
+        func appendChapter() throws {
+            let c = chapters[nextChapter]
+            let end = nextChapter + 1 < chapters.count ? chapters[nextChapter + 1].start : total
+            guard text.append(try textSample(c.title, start: c.start, duration: max(0.001, end - c.start), format: chapterFormat)) else {
+                throw writer.error ?? ExportError.encoder("write a chapter", -1)
+            }
+            nextChapter += 1
+            // The chapters' track finished as soon as the last is in: the writer takes no more audio a few seconds
+            // past a chapter's start until it knows where that chapter ends, by the next one or by the end of the
+            // track. Marked finished only after all the audio, every export whose last chapter ran longer than that
+            // waited forever (2026-12-01, ChapterExportTests).
+            if nextChapter == chapters.count { text.markAsFinished() }
+        }
+        // Chapter samples go in as the audio reaches them, so the writer can interleave; and earlier whenever the
+        // writer wants one before it takes more audio (it may want the next chapter's sample to know where the one
+        // before ends), so that the audio never waits on a chapter that waits on the audio.
         func appendChapters(upTo seconds: Double) throws {
-            while nextChapter < chapters.count, chapters[nextChapter].start <= seconds {
-                let c = chapters[nextChapter]
-                let end = nextChapter + 1 < chapters.count ? chapters[nextChapter + 1].start : total
-                try wait(text)
-                guard text.append(try textSample(c.title, start: c.start, duration: max(0.001, end - c.start), format: chapterFormat)) else {
-                    throw writer.error ?? ExportError.encoder("write a chapter", -1)
-                }
-                nextChapter += 1
+            while nextChapter < chapters.count, chapters[nextChapter].start <= seconds, text.isReadyForMoreMediaData { try appendChapter() }
+        }
+        func waitForAudio() throws {
+            while !audio.isReadyForMoreMediaData {
+                if writer.status == .failed { throw writer.error ?? ExportError.encoder("encode", -1) }
+                if nextChapter < chapters.count, text.isReadyForMoreMediaData { try appendChapter(); continue }
+                usleep(2_000)
             }
         }
-
         var done: Frame = 0
         var cancelled = false
         try plan.render(range, blockFrames: 16_384) { block in
@@ -77,14 +90,15 @@ public enum M4AChapterWriter {
             let frames = block.count / ch
             try appendChapters(upTo: Double(done + Frame(frames)) / sr)
             let sample = try pcmSample(block, frames: frames, at: done, sampleRate: sr, format: pcmFormat)
-            try wait(audio)
+            try waitForAudio()
             guard audio.append(sample) else { throw writer.error ?? ExportError.encoder("encode", -1) }
             done += Frame(frames)
             if !progress(Double(done) / Double(max(1, range.count))) { cancelled = true }
         }
-        try appendChapters(upTo: .infinity)
+        // The audio first marked finished, so that the writer waits for nothing but the chapters left.
         audio.markAsFinished()
-        text.markAsFinished()
+        while nextChapter < chapters.count { try wait(text); try appendChapter() }
+        if chapters.isEmpty { text.markAsFinished() }
         if cancelled {
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: url)
