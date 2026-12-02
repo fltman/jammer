@@ -130,7 +130,7 @@ final class JammerDocument: NSDocument {
                 unsafeBitCast(target.method(for: selector), to: Callback.self)(target, selector, self, true, contextInfo)
                 return
             }
-            let alert = NSAlert()
+            let alert = JammerAlert()
             let requester = session.linkedFile?.requester ?? session.lostLink?.requester ?? ""
             let lost = L10n.count("link.close.steps", max(1, session.stepsNotSavedBack))
             if let link = session.linkedFile {

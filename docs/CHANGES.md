@@ -4,7 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-12-02
 
-- **Echo, Limit Peaks and Set Tempo are Jämmer's own sheets**, no longer the system's alert: the same title, text and fields (their arrow keys too), Return for the default button and Escape for Cancel as before, and the default button turquoise with dark text whatever accent colour you have chosen in System Settings (an alert's default button took yours). The other questions follow in turns.
+- **Every question is Jämmer's own**, no longer the system's alert: Echo, Limit Peaks, Set Tempo, closing a linked document, the paid questions (Suno, Overdub, an unknown price), deleting, recording and the rest. The same title, text, fields and buttons, Return and Escape as before (a paid question still needs a click or ⌘↩), and the default button turquoise with dark text whatever accent colour you have chosen in System Settings (an alert's default button took yours); a destructive button has red text.
 
 ## 2026-12-01
 

@@ -110,7 +110,7 @@ extension EditorSession {
     func askAboutPluginSettings(in window: NSWindow) {
         let unknown = insertsWithUnknownSettings
         guard !unknown.isEmpty else { return }
-        let alert = NSAlert()
+        let alert = JammerAlert()
         let names = Array(Set(unknown.map(\.insert.name))).sorted()
         alert.messageText = names.count == 1 ? L10n.text("pluginSettings.ask.title.one", names[0]) : L10n.text("pluginSettings.ask.title.many", String(names.count))
         let shown = unknown.prefix(6).map { L10n.text("pluginSettings.ask.rowKind", $0.insert.name, PluginStateTrust.kind($0.insert.plugin), $0.track) }.joined(separator: "\n")

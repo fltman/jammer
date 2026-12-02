@@ -82,4 +82,23 @@ struct AccentColorTests {
         let slider = try String(contentsOf: app.appending(path: "ResettableSlider.swift"), encoding: .utf8)
         #expect(slider.contains("s.trackFillColor = Theme.neon"))
     }
+
+    /// AppKit draws an NSAlert's default button in the system accent whatever the app asks, so every question is a
+    /// JammerAlert (App/JammerAlert.swift), with NSAlert's interface and Jämmer's buttons.
+    @Test("No question in the app is an NSAlert: every one is a JammerAlert")
+    func alerts() throws {
+        let app = Self.repo.appending(path: "App")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" && $0.lastPathComponent != "JammerAlert.swift" }
+        var found: [String] = [], uses = 0
+        for f in files {
+            for (n, line) in try String(contentsOf: f, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+            where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                if line.contains("NSAlert(") { found.append("\(f.lastPathComponent):\(n + 1): \(line.trimmingCharacters(in: .whitespaces))") }
+                if line.contains("JammerAlert()") { uses += 1 }
+            }
+        }
+        #expect(found.isEmpty, "an NSAlert, whose default button takes the system accent:\n\(found.joined(separator: "\n"))")
+        #expect(uses >= 30, "the questions were read (\(uses))")
+    }
 }

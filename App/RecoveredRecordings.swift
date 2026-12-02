@@ -103,7 +103,7 @@ enum RecoveredRecordings {
         guard let p = j.recoveredProject(), let controller = NSDocumentController.shared as? JammerDocumentController else {
             NSSound.beep()
             window.map { w in
-                let a = NSAlert()
+                let a = JammerAlert()
                 a.messageText = L10n.text("recovered.nothing")
                 a.beginSheetModal(for: w)
             }

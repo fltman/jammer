@@ -464,7 +464,7 @@ final class AssistantModel {
         let service = "text.\(provider.id)"
         if UnknownPrice.isAccepted(service) { return true }
         let price = choice?.estimate ?? L10n.text("assistant.paid.rate", provider.name)
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("assistant.paid.title", model, provider.name)
         alert.informativeText = L10n.text("assistant.paid.text", price, provider.name, provider.note)
         alert.addButton(withTitle: L10n.text("button.send"))

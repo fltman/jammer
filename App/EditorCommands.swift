@@ -25,7 +25,7 @@ extension EditorWindowController {
         let field = NSTextField(string: word.word.text)
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
         field.setAccessibilityLabel(L10n.text("edit.correctWord.field.ax"))
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("edit.correctWord.title")
         alert.informativeText = L10n.text("edit.correctWord.text", word.word.text)
         alert.accessoryView = field
@@ -158,7 +158,7 @@ extension EditorWindowController {
         let field = NSTextField(string: track.name)
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
         field.setAccessibilityLabel(L10n.text("track.rename.field.ax"))
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("track.rename.title")
         alert.accessoryView = field
         alert.addButton(withTitle: L10n.text("button.ok"))

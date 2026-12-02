@@ -194,7 +194,7 @@ final class BatchModel {
         let choices = Set(jobs.map { $0.0 })
         let prices = choices.sorted { $0.rawValue < $1.rawValue }.compactMap { $0.price }.map(SpeechEngines.bergetPriceLine)
         let unknown = choices.contains(.openai) ? UnknownPriceBox(service: "openai.transcription", name: "OpenAI") : nil
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("batch.paid.title")
         var details = [L10n.text("batch.paid.text", recipe.name, lines, L10n.count("storage.files", files.count))]
         details += prices

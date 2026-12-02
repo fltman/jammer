@@ -82,7 +82,7 @@ enum LinkedEditing {
             return true
         } catch {
             // In the words of the file the sibling sent, not of the copy made of it.
-            let alert = NSAlert()
+            let alert = JammerAlert()
             alert.messageText = L10n.text("open.failed.title", url.lastPathComponent)
             alert.informativeText = L10n.error(error).replacingOccurrences(of: copyName ?? "", with: url.lastPathComponent)
             alert.runModal()
@@ -133,7 +133,7 @@ extension EditorSession {
             return
         }
         guard let lost = lostLink else { return }
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("link.lost.title", lost.name, lost.requester)
         alert.informativeText = L10n.text("link.lost.text", lost.why)
         alert.addButton(withTitle: L10n.text("link.lost.saveCopy"))

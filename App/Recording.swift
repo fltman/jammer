@@ -276,7 +276,7 @@ extension EditorSession {
     /// only the journal (the files stay in the media folder).
     func offerUnfinishedRecording(in window: NSWindow) {
         guard recording == nil, let id = project.documentID, let journal = RecordingJournal.left(by: id, in: Self.journalFolder) else { return }
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("recover.title")
         let when = DateFormatter.localizedString(from: journal.started, dateStyle: .medium, timeStyle: .short)
         if let was = journal.documentPath, was != document?.fileURL?.path {

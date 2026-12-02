@@ -520,7 +520,7 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
     private func transcribeAtBerget(_ locale: Locale) async {
         let choice = SpeechEngines.Choice.bergetPianissimo
         do { _ = try SpeechEngines.engine(choice, for: locale) } catch {
-            let alert = NSAlert()
+            let alert = JammerAlert()
             alert.messageText = L10n.text("transcript.engine.berget")
             alert.informativeText = L10n.error(error)
             if let window { _ = await alert.beginSheetModal(for: window) } else { alert.runModal() }
@@ -532,7 +532,7 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
         guard !sources.isEmpty else { return }
         let seconds = sources.reduce(0.0) { $0 + Double($1.info.frames) / $1.info.sampleRate }
         let estimate = seconds / 60 * price.amount
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("berget.transcription.ask")
         alert.informativeText = L10n.text("berget.transcription.upload", L10n.count("storage.files", sources.count),
                                         L10n.number(seconds / 60, 2), L10n.number(estimate, 4))
@@ -563,7 +563,7 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
     /// before the user has chosen a model from the provider's own list and clicked Send.
     private func transcribeAtOpenAI(_ locale: Locale) async {
         func say(_ title: String, _ text: String) {
-            let a = NSAlert()
+            let a = JammerAlert()
             a.messageText = title
             a.informativeText = text
             if let w = window { a.beginSheetModal(for: w) } else { a.runModal() }
@@ -592,7 +592,7 @@ final class TranscriptPanel: NSView, NSTextViewDelegate {
         pick.addItems(withTitles: models)
         pick.setAccessibilityLabel(L10n.text("openai.model.ax"))
         if let last = models.firstIndex(of: SpeechEngines.openAIModel) { pick.selectItem(at: last) }
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("openai.ask.title")
         alert.informativeText = L10n.text("openai.ask.text", L10n.count("storage.files", todo.count), length, L10n.count("openai.ask.pieces", pieces))
         let unknown = UnknownPriceBox(service: "openai.transcription", name: "OpenAI")

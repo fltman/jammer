@@ -37,7 +37,7 @@ enum TimelineImporter {
     static func askRate(_ url: URL) -> Timecode.Rate? {
         let head = (try? FileHandle(forReadingFrom: url).read(upToCount: 4_096)).flatMap { $0 }.map { String(decoding: $0, as: UTF8.self).uppercased() } ?? ""
         let drop = head.contains("FCM: DROP FRAME")
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("import.edl.rate.title")
         alert.informativeText = L10n.text("import.edl.rate.text", url.lastPathComponent)
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 220, height: 26), pullsDown: false)
@@ -71,7 +71,7 @@ enum TimelineImporter {
                 let home = SourcePool.real(url.deletingLastPathComponent()).path + "/"
                 let outside = timeline.media.filter { !SourcePool.real($0).path.hasPrefix(home) && FileManager.default.fileExists(atPath: $0.path) }
                 if !outside.isEmpty {
-                    let alert = NSAlert()
+                    let alert = JammerAlert()
                     alert.messageText = L10n.text("import.outside.title")
                     let shown = outside.prefix(6).map { "• " + ($0.path as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n")
                         + (outside.count > 6 ? "\n" + L10n.text("ask.more", String(outside.count - 6)) : "")
@@ -86,7 +86,7 @@ enum TimelineImporter {
                 }
                 _ = try await open(timeline)
             } catch {
-                let alert = NSAlert()
+                let alert = JammerAlert()
                 alert.messageText = L10n.text("import.failed.title")
                 alert.informativeText = L10n.error(error)
                 alert.runModal()

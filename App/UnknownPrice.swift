@@ -60,7 +60,7 @@ final class UnknownPriceBox: NSObject {
     /// Puts `views` one under the other as the alert's accessory view, with their left edge under the
     /// left edge of the alert's text. (An alert places its accessory view by its own rules, which differ
     /// with the view's width; so the difference is measured when the alert is shown.)
-    static func place(_ views: [NSView], in alert: NSAlert) {
+    static func place(_ views: [NSView], in alert: JammerAlert) {
         // A view with no size of its own (a scroll view round a text field) is held at the size it was made with:
         // a stack view gives it none and it collapses to a line, with nowhere to click (Anders, 2026-11-30, in the
         // Suno sheet).
@@ -78,9 +78,10 @@ final class UnknownPriceBox: NSObject {
         stack.frame = NSRect(x: 0, y: 0, width: 44 + (views.map(\.frame.width).max() ?? 0), height: height)
         alert.accessoryView = stack
         // Measured once the alert is on the screen: where it puts the view is only settled then.
+        let informative = alert.informativeText
         DispatchQueue.main.async {
             func find(_ v: NSView) -> NSTextField? {
-                if let f = v as? NSTextField, f.stringValue == alert.informativeText { return f }
+                if let f = v as? NSTextField, f.stringValue == informative { return f }
                 for s in v.subviews { if let f = find(s) { return f } }
                 return nil
             }
@@ -217,7 +218,7 @@ struct PaidSettings: View {
     }
 }
 
-extension NSAlert {
+extension JammerAlert {
     /// Return never chooses what costs money or deletes (COMFORT.md 60): the first button (Send, Delete) loses
     /// Return and needs a click, and Cancel answers Esc in every language (NSAlert gives Esc only to a button
     /// titled "Cancel" in English).

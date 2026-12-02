@@ -74,7 +74,7 @@ extension EditorSession {
             return
         }
         askedAboutOutside = true
-        let alert = NSAlert()
+        let alert = JammerAlert()
         alert.messageText = L10n.text("access.ask.title")
         let folders = Array(Set(outside.map { $0.deletingLastPathComponent().path })).sorted()
         let shown = outside.prefix(6).map { "• " + ($0.path as NSString).abbreviatingWithTildeInPath }.joined(separator: "\n")
