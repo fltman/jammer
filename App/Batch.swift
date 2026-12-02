@@ -165,6 +165,23 @@ final class BatchModel {
     private var jobID: String?
     let recipes = BatchRecipe.all
 
+    init() {
+        #if DEBUG
+        // Scripted pictures can't work the file dialog (macOS draws it in a process of its own): on a debug build
+        // `-batchFolder /path` fills in the audio in a folder and `-batchOutput /path` the folder to write to
+        // (scripts/site-shots.sh, batch). scripts/check-release-switches.sh holds that neither is in a release.
+        let d = UserDefaults.standard
+        if let f = d.string(forKey: "batchFolder"), f.hasPrefix("/") { files = Self.audio(in: URL(fileURLWithPath: f)) }
+        if let o = d.string(forKey: "batchOutput"), o.hasPrefix("/") { output = URL(fileURLWithPath: o) }
+        #endif
+    }
+
+    /// The audio files in a folder, in name order.
+    static func audio(in folder: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { BatchRequest.audioExtensions.contains($0.pathExtension.lowercased()) }.sorted { $0.path < $1.path }
+    }
+
     /// Stops the batch after the file it is on (COMFORT 7).
     func stop() {
         guard let jobID else { return }
@@ -181,8 +198,7 @@ final class BatchModel {
         files = p.urls.flatMap { url -> [URL] in
             var isDir: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { return [url] }
-            return ((try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? [])
-                .filter { BatchRequest.audioExtensions.contains($0.pathExtension.lowercased()) }.sorted { $0.path < $1.path }
+            return Self.audio(in: url)
         }
     }
 

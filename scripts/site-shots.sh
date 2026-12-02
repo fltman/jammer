@@ -14,7 +14,7 @@
 # <data> as for scripts/ax-audit.sh (site/, flimmer/, link/). Names: splash hero history export restore spectrogram
 # assistant plugins-au speakers ducking film mixer linked models echo-sheet peaks-warning echo-tail (all when none is given). Not here: stems and
 # soundtrack (they need the separation models; stems can be asked for by name when Spleeter's 4-stem model is installed),
-# storage and batch (each needs a data folder of its own).
+# storage and batch (each by name, with the arguments their functions name).
 set -u
 data=${1:?the folder with the test material}; out=${2:?a folder for the pictures}; shift 2
 root="$(cd "$(dirname "$0")/.." && pwd)"; tools="$root/../the-apps/tools"
@@ -140,6 +140,25 @@ pic_mixer() {
   menu "$(t menu.track)" "$(t audio.mixer)"; sleep 1.5
   front; "$gt/ax" $P set-window-frame Mixer 50 120 1400 520; sleep 1
   shot mixer "Mixer"; key cmd w; closeall
+}
+# File › Batch… after a run of three files: by name only, with the guest started on its own folders, since its file
+# dialogs can't be worked by a script: -batchFolder /tmp/jammer-site-batch/in -batchOutput /tmp/jammer-site-batch/out
+# -agentFolder /tmp/jammer-site-batch (debug builds only; the folders are filled here, before the window reads them).
+pic_batch() {
+  local b=/tmp/jammer-site-batch; rm -rf $b; mkdir -p $b/in $b/out
+  cp "$site/Episode 7.wav" $b/in/Episode-7.wav; cp "$site/Kitchen take.wav" $b/in/Kitchen-take.wav; cp "$site/Phone rang.wav" $b/in/Phone-rang.wav
+  menu "$(t menu.file)" "$(t file.batch)"; sleep 1.5
+  front; "$gt/ax" $P set-window-frame "$(t batch.title)" 30 40 640 460; sleep 0.8   # where every picture is taken (2x)
+  front; "$gt/ax" $P press "$(t batch.title)" "$(t batch.run)" || echo "   (Run wasn't pressed)"
+  for _ in {1..90}; do sleep 1; "$gt/ax" $P texts "$(t batch.title)" | grep -q "3 done" && break; done
+  shot batch "$(t batch.title)"; front; "$gt/ax" $P raise "$(t batch.title)"; key cmd w
+}
+# File › Storage… over a data folder with a file of each group: by name only, with the guest started on the folder
+# SiteFixtureTests writes (JAMMER_SITE_FIXTURE=/tmp/jammer-site-storage, then -dataFolder /tmp/jammer-site-storage/data).
+pic_storage() {
+  menu "$(t menu.file)" "$(t file.storage)"; sleep 2.5
+  front; "$gt/ax" $P set-window-frame "$(t storage.title)" 30 40 660 600; sleep 1   # every group in view, at 2x
+  shot storage "$(t storage.title)"; front; "$gt/ax" $P raise "$(t storage.title)"; key cmd w
 }
 # A song in four stems with Spleeter's model, which must be installed (Settings › Models; nothing is downloaded here).
 pic_stems() {

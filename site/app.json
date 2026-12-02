@@ -60,8 +60,8 @@
     },
     {
       "title": "Your plugins, safely",
-      "text": "Audio Unit effects on any track, with latency compensated. Other developers' plugins run in their own process, so a crash can't take your session with it.",
-      "screen": "screens/plugins.webp"
+      "text": "Audio Unit effects on any track, with latency compensated. They run inside Jämmer; turn on Safe mode and every Audio Unit runs in macOS's separate plugin host process instead, which is meant to keep one that crashes from taking Jämmer with it.",
+      "screen": "screens/plugins-au.webp"
     },
     {
       "title": "Non-destructive and bit-exact",

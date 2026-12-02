@@ -4,7 +4,7 @@
 
 ## Run one
 
-![The Batch window after a run: three files, a recipe, MP3, an output folder, and the result: 2 done, 1 failed](../screens/batch.webp)
+![The Batch window after a run: three files, a recipe, MP3, an output folder, and the result: 3 done](../screens/batch.webp)
 
 1. **Files**: choose audio files, or folders of them.
 2. **Recipe**: what to do with each file. Jämmer comes with a few (remove hum and set Spotify loudness; Apple Podcasts or EBU R 128 loudness; reduce noise and normalize; convert only).
