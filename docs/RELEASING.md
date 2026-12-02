@@ -24,7 +24,8 @@ main as it stood at c733ca9, on branch `release/0.6.1`, on Anders's "släpp 0.6.
 | Notarised | Accepted, submission 007bbb8d-0eba-4f26-b1b1-8cb2317ca554; stapled; Gatekeeper "Notarized Developer ID"; `Jämmer-0.6.1.zip`, 26,066,292 bytes, sha256 fc6ff7c3318da923eb11a4e556b67c45cfb363f6ad95132df9119fde73d1e495 |
 | Appcast | 0.6.1 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.6.0, 0.5.3, 0.5.2, 0.5.1, 0.5.0 and 0.1.0 exactly as published |
 | The folder to publish | `build/publish-0.6.1`: `appcast.xml`, `releases/Jämmer-0.6.1.zip`, `releases/notes/0.6.1.en.html` and `.sv.html`, and `site/` built from `release/0.6.1` with `--prod --strict --self jammer` (no warnings; Jämmer's site 59 files) |
-| Published, tagged, pushed | by the coordinating session |
+| Published | by the coordinating session, on Anders's word: jammer.brattoo.com with all 63 files identical, the appcast with 0.6.1 first and the zip at its length; the site built again from fb3344c with the-apps 87c9870 (pictures that open large), the same files otherwise |
+| Pushed | tag `v0.6.1` on fb3344c and branch `release/0.6.1`, and the GitHub release; main fast-forwarded to the release branch here, not pushed |
 
 ## Release 0.6.0, 2026-12-01
 
