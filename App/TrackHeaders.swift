@@ -1,6 +1,7 @@
 import AppKit
 import JammerAgent
 import JammerAudio
+import JammerControls
 import JammerCore
 import SwiftUI
 
@@ -256,6 +257,7 @@ struct EditableValue: View {
     var body: some View {
         if let d = draft {
             TextField("", text: Binding(get: { d }, set: { draft = $0 }))
+                .followsAccessibilityValue(Binding(get: { d }, set: { draft = $0 }))
                 .font(font)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: width)

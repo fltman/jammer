@@ -1,8 +1,9 @@
 import AppKit
-import NaturalLanguage
 import JammerAgent
 import JammerAssistant
+import JammerControls
 import JammerCore
+import NaturalLanguage
 import Security
 import SwiftUI
 
@@ -591,6 +592,7 @@ struct AssistantView: View {
             }
             HStack {
                 TextField(L10n.text("assistant.placeholder"), text: $model.input, axis: .vertical)
+                    .followsAccessibilityValue($model.input)
                     .textFieldStyle(.plain)
                     .accessibilityLabel(L10n.text("assistant.field.ax"))
                     .lineLimit(1...4)
@@ -646,6 +648,7 @@ struct AssistantView: View {
                 }
                 if let note = model.listNote { StateLine(kind: .error, text: note) }
                 SecureField(Keychain.get(p.id) == nil ? L10n.text("assistant.key", p.name) : L10n.text("assistant.key.saved"), text: $key)
+                    .followsAccessibilityValue($key)
                     // A name of its own: the placeholder goes as soon as a key is typed (the accessibility pass, 2026-12-01).
                     .accessibilityLabel(L10n.text("assistant.key", p.name))
                     .accessibilityIdentifier("assistant.key")

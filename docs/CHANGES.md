@@ -4,6 +4,7 @@ Not a list of commits: what behaves differently from before, for a user, an agen
 
 ## 2026-12-02
 
+- **Text that Voice Control or another assistive app puts in a field now counts**, as if it had been typed. In the fields Jämmer draws with SwiftUI (the Mixer's name for a new bus or VCA, the omnibar, the assistant's question and key, Settings › Paid Services' keys, the voice profile's name, the level and pan values), such a text showed in the field but never reached it: in the Mixer, Add Bus stayed off after a name was dictated. The fields in Jämmer's questions (Rename Track, Set Tempo, Correct Word and the rest) always took it.
 - **Every question is Jämmer's own**, no longer the system's alert: Echo, Limit Peaks, Set Tempo, closing a linked document, the paid questions (Suno, Overdub, an unknown price), deleting, recording and the rest. The same title, text, fields and buttons, Return and Escape as before (a paid question still needs a click or ⌘↩), and the default button turquoise with dark text whatever accent colour you have chosen in System Settings (an alert's default button took yours); a destructive button has red text.
 
 ## 2026-12-01

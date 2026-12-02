@@ -1,5 +1,6 @@
 import AppKit
 import JammerAgent
+import JammerControls
 import JammerCore
 import SwiftUI
 
@@ -144,6 +145,7 @@ struct MixerSheet: View {
             MasterStrip(master: project.master, meters: session.meters, automation: MixerStrip.automationText(project.lanes(of: Master.id), names: parameterName), change: { session.perform("set_master", $0) })
             HStack {
                 TextField(L10n.text("mixer.new.name"), text: $newBus)
+                    .followsAccessibilityValue($newBus)
                     .accessibilityLabel(L10n.text("mixer.new.name"))
                     .accessibilityIdentifier("mixer.newName")
                     .onSubmit(add)

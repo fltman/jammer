@@ -1,4 +1,5 @@
 import AppKit
+import JammerControls
 import JammerCore
 import OSLog
 import SwiftUI
@@ -131,6 +132,7 @@ struct VoiceProfileSheet: View {
                 }
             }
             TextField(L10n.text("voiceProfiles.sheet.name"), text: $name)
+                .followsAccessibilityValue($name)
                 .accessibilityLabel(L10n.text("voiceProfiles.sheet.name"))
                 .focused($nameFocused)
                 .accessibilityIdentifier("voiceProfile.name")

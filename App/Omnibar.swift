@@ -1,5 +1,6 @@
 import AppKit
 import JammerAssistant
+import JammerControls
 import JammerCore
 import SwiftUI
 
@@ -171,6 +172,7 @@ struct OmnibarView: View {
             HStack(spacing: 10) {
                 Image(systemName: "sparkles").foregroundStyle(Theme.neonColor).accessibilityHidden(true)
                 TextField(L10n.text("omnibar.placeholder"), text: $model.query)
+                    .followsAccessibilityValue($model.query)
                     .textFieldStyle(.plain)
                     .font(.body)
                     .accessibilityLabel(L10n.text("omnibar.field.ax"))

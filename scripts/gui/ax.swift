@@ -11,6 +11,10 @@
 //   press <name part> <label> [n]        presses the n-th (default first) element there whose title or description is the label
 //   focus-field <name part> <identifier> puts the keyboard in the field with that accessibility identifier
 //   raise <name part>                    brings the first window whose title contains it to the front of the app's
+//   set-field <name part> <key> <text>   sets AXValue of a text field there, as Voice Control and other assistive tools
+//                                        do, without focusing it; key: its identifier, placeholder or label, or #n
+//   field-value <name part> <key>        that field's AXValue
+//   enabled <name part> <key>            1 or 0: whether the element with that identifier, title or label is enabled
 // Built by scripts/build-gui-tools.sh.
 import ApplicationServices
 import Foundation
@@ -102,6 +106,36 @@ case "focus-field":
     }
     guard let e = find(w, 0) else { exit(1) }
     exit(AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success ? 0 : 1)
+case "set-field", "field-value", "enabled":
+    // Fields and sheets included, found by identifier, placeholder, title or label, or the n-th text field (#n).
+    guard a.count > 4, let w = window(a[3]) else { exit(1) }
+    let key = a[4], fieldsOnly = a[2] != "enabled"
+    var fields: [AXUIElement] = [], named: [AXUIElement] = []
+    func walk(_ e: AXUIElement, _ depth: Int) {
+        guard depth < 40 else { return }
+        let role = (attr(e, kAXRoleAttribute) as? String) ?? ""
+        let isField = role == kAXTextFieldRole || role == kAXTextAreaRole || role == kAXComboBoxRole
+        if isField { fields.append(e) }
+        if !fieldsOnly || isField {
+            let names = [kAXIdentifierAttribute, kAXPlaceholderValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].compactMap { attr(e, $0) as? String }
+            if names.contains(key) { named.append(e) }
+        }
+        for c in children(e) { walk(c, depth + 1) }
+    }
+    walk(w, 0)
+    let found: AXUIElement?
+    if fieldsOnly, key.hasPrefix("#"), let n = Int(key.dropFirst()) { found = fields.indices.contains(n - 1) ? fields[n - 1] : nil } else { found = named.first }
+    guard let e = found else { print("ax: no element \(key)"); exit(1) }
+    switch a[2] {
+    case "set-field":
+        guard a.count > 5 else { exit(2) }
+        let r = AXUIElementSetAttributeValue(e, kAXValueAttribute as CFString, a[5] as CFString)
+        exit(r == .success ? 0 : 1)
+    case "field-value":
+        print((attr(e, kAXValueAttribute) as? String) ?? "")
+    default:
+        print((attr(e, kAXEnabledAttribute) as? Bool) == true ? 1 : 0)
+    }
 default:
     print("ax: unknown command \(a[2])"); exit(2)
 }

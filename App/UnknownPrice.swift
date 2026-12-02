@@ -1,4 +1,5 @@
 import AppKit
+import JammerControls
 import SwiftUI
 
 /// Allowing a paid request is not allowing any price (the-apps/SIBLINGS.md, "Okänt pris"). Where Jämmer
@@ -136,6 +137,7 @@ struct PaidSettings: View {
             Text(L10n.text("paid.elevenlabs.title")).font(.headline)
             HStack {
                 SecureField(elevenSaved ? L10n.text("paid.elevenlabs.saved") : L10n.text("paid.elevenlabs.key"), text: $elevenKey)
+                    .followsAccessibilityValue($elevenKey)
                     .accessibilityLabel(L10n.text("paid.elevenlabs.key"))
                     .accessibilityIdentifier("paid.elevenlabs.key")
                     .onSubmit { saveElevenKey() }
@@ -147,6 +149,7 @@ struct PaidSettings: View {
             Text(L10n.text("paid.berget.title")).font(.headline)
             HStack {
                 SecureField(bergetSaved ? L10n.text("paid.berget.saved") : L10n.text("paid.berget.key"), text: $bergetKey)
+                    .followsAccessibilityValue($bergetKey)
                     .accessibilityLabel(L10n.text("paid.berget.key"))
                     .accessibilityIdentifier("paid.berget.key")
                     .onSubmit { saveBergetKey() }
