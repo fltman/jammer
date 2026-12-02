@@ -69,8 +69,10 @@ elif [[ -n "$tests" ]]; then
 fi
 if [[ -f "$out/suite.out" ]]; then [[ "$(grep -c '✘' "$out/suite.out")" == 0 ]] || fail "the test suite printed a failure"; fi
 # Into a folder of its own, removed after: two apps' gates building into the same site/dist made each other fail.
+# --self jammer: Jämmer from this working tree, the other apps from their committed main (the-apps 7abcd08), so that
+# another app's unfinished site can't stop this gate (2026-12-02: a picture missing in Drömmer's manual did).
 site_out="$(mktemp -d)"
-(cd "$tools/../site" && node build.mjs --strict --out "$site_out/site") > "$out/site.out" 2>&1 || { rm -rf "$site_out"; fail "the strict site build"; }
+(cd "$tools/../site" && node build.mjs --strict --self jammer --out "$site_out/site") > "$out/site.out" 2>&1 || { rm -rf "$site_out"; fail "the strict site build"; }
 rm -rf "$site_out"
 count=0; [[ -f "$out/suite.out" ]] && count=$(grep -E 'Test run with' "$out/suite.out" | awk '{t+=$5} END {print t+0}')
 what="$count tests"; [[ "$scope" == targeted ]] && { what="targeted: $count tests"; (( app )) && what="$what, the app built"; }
