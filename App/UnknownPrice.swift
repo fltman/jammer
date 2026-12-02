@@ -251,7 +251,9 @@ enum EscapeCloses {
     static func soleButton(in view: NSView?) -> NSButton? {
         var buttons: [NSButton] = []
         func walk(_ v: NSView) {
-            if let b = v as? NSButton, !b.isHidden, b.bezelStyle == .push || b.bezelStyle == .rounded, b.isEnabled { buttons.append(b) }
+            // A pop-up button is an NSButton with a push bezel too, but never the sheet's OK: Set Tempo's time signature was
+            // taken for its only button, so Esc opened its menu instead of closing the sheet (found 2026-12-02).
+            if let b = v as? NSButton, !(b is NSPopUpButton), !b.isHidden, b.bezelStyle == .push || b.bezelStyle == .rounded, b.isEnabled { buttons.append(b) }
             v.subviews.forEach(walk)
         }
         if let view { walk(view) }

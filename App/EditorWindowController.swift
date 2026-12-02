@@ -704,9 +704,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     /// Audio › Limit Peaks…: the ceiling is asked for; the selection, or the whole document, is limited.
     @objc func limitPeaks(_ sender: Any?) {
         guard let window else { return }
-        let alert = NSAlert()
-        alert.messageText = L10n.text("limit.title")
-        alert.informativeText = session.selection == nil ? L10n.text("limit.text.document") : L10n.text("limit.text.selection")
+        let ask = AskSheet(title: L10n.text("limit.title"),
+                           text: session.selection == nil ? L10n.text("limit.text.document") : L10n.text("limit.text.selection"),
+                           button: L10n.text("limit.button"))
         let field = NSTextField(string: Remembered.value("limit.ceiling", "-1"))
         field.alignment = .right
         field.setAccessibilityLabel(L10n.text("limit.ceiling.ax"))
@@ -718,24 +718,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         row.spacing = 8
         field.widthAnchor.constraint(equalToConstant: 60).isActive = true
         row.frame = NSRect(x: 0, y: 0, width: 300, height: 26)
-        alert.accessoryView = row
-        alert.addButton(withTitle: L10n.text("limit.button"))
-        alert.addButton(withTitle: L10n.text("button.cancel"))
-        alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { [session] answer in
-            MainActor.assumeIsolated {
-                withExtendedLifetime(stepper) {}
-                guard answer == .alertFirstButtonReturn else { return }
-                // A comma is a decimal point to half the world, and a typographic minus is a minus.
-                let typed = field.stringValue.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-").trimmingCharacters(in: .whitespaces)
-                guard let ceiling = Double(typed), Limiter.ceilingRange.contains(ceiling) else {
-                    session.status = L10n.text("limit.badCeiling")
-                    NSSound.beep()
-                    return
-                }
-                Remembered.keep(["limit.ceiling": typed])
-                session.perform("limit", ["ceiling": .number(ceiling)])
+        ask.accessory = row
+        ask.firstResponder = field
+        ask.begin(for: window) { [session] ok in
+            withExtendedLifetime(stepper) {}
+            guard ok else { return }
+            // A comma is a decimal point to half the world, and a typographic minus is a minus.
+            let typed = field.stringValue.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-").trimmingCharacters(in: .whitespaces)
+            guard let ceiling = Double(typed), Limiter.ceilingRange.contains(ceiling) else {
+                session.status = L10n.text("limit.badCeiling")
+                NSSound.beep()
+                return
             }
+            Remembered.keep(["limit.ceiling": typed])
+            session.perform("limit", ["ceiling": .number(ceiling)])
         }
     }
 
@@ -743,9 +739,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     /// remembered, on the selection or the whole document; one undo step, the original audio untouched.
     @objc func addEcho(_ sender: Any?) {
         guard let window else { return }
-        let alert = NSAlert()
-        alert.messageText = L10n.text("echo.title")
-        alert.informativeText = session.selection == nil ? L10n.text("echo.text.document") : L10n.text("echo.text.selection")
+        let ask = AskSheet(title: L10n.text("echo.title"),
+                           text: session.selection == nil ? L10n.text("echo.text.document") : L10n.text("echo.text.selection"),
+                           button: L10n.text("echo.button"))
         func field(_ key: String, _ value: String, _ ax: String) -> NSTextField {
             let f = NSTextField(string: Remembered.value(key, value))
             f.alignment = .right
@@ -780,24 +776,20 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.frame = NSRect(x: 0, y: 0, width: 320, height: 120)
-        alert.accessoryView = stack
-        alert.addButton(withTitle: L10n.text("echo.button"))
-        alert.addButton(withTitle: L10n.text("button.cancel"))
-        alert.window.initialFirstResponder = delay
-        alert.beginSheetModal(for: window) { [session] answer in
-            MainActor.assumeIsolated {
-                withExtendedLifetime(stepper) {}
-                guard answer == .alertFirstButtonReturn else { return }
-                // A comma is a decimal point to half the world.
-                func number(_ f: NSTextField) -> Double? { Double(f.stringValue.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) }
-                guard let d = number(delay), Echo.delayRange.contains(d), let fb = number(feedback), (0...95).contains(fb), let m = number(mix), (0...100).contains(m) else {
-                    session.say(L10n.text("echo.bad"), .error)
-                    NSSound.beep()
-                    return
-                }
-                Remembered.keep(["echo.delay": delay.stringValue, "echo.feedback": feedback.stringValue, "echo.mix": mix.stringValue, "echo.tail": tail.state == .on ? "1" : "0"])
-                session.perform("echo", ["delay": .number(d), "feedback": .number(fb / 100), "mix": .number(m / 100), "tail": .bool(tail.state == .on)])
+        ask.accessory = stack
+        ask.firstResponder = delay
+        ask.begin(for: window) { [session] ok in
+            withExtendedLifetime(stepper) {}
+            guard ok else { return }
+            // A comma is a decimal point to half the world.
+            func number(_ f: NSTextField) -> Double? { Double(f.stringValue.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)) }
+            guard let d = number(delay), Echo.delayRange.contains(d), let fb = number(feedback), (0...95).contains(fb), let m = number(mix), (0...100).contains(m) else {
+                session.say(L10n.text("echo.bad"), .error)
+                NSSound.beep()
+                return
             }
+            Remembered.keep(["echo.delay": delay.stringValue, "echo.feedback": feedback.stringValue, "echo.mix": mix.stringValue, "echo.tail": tail.state == .on ? "1" : "0"])
+            session.perform("echo", ["delay": .number(d), "feedback": .number(fb / 100), "mix": .number(m / 100), "tail": .bool(tail.state == .on)])
         }
     }
 
@@ -880,9 +872,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @objc func setTempo(_ sender: Any?) {
         guard let window else { return }
         let current = session.project.tempo.change(at: session.playhead)
-        let alert = NSAlert()
-        alert.messageText = L10n.text("tempo.title")
-        alert.informativeText = L10n.text("tempo.text")
+        let ask = AskSheet(title: L10n.text("tempo.title"), text: L10n.text("tempo.text"), button: L10n.text("tempo.set"))
         let bpm = NSTextField(string: current.bpm.formatted(.number.precision(.fractionLength(0...3)).grouping(.never)))
         let beats = NSTextField(string: "\(current.meter.beats)")
         let unit = NSPopUpButton()
@@ -905,13 +895,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             [NSGridCell.emptyContentView, fromPlayhead],
         ])
         grid.frame = NSRect(x: 0, y: 0, width: 300, height: 84)
-        alert.accessoryView = grid
-        alert.addButton(withTitle: L10n.text("tempo.set"))
-        alert.addButton(withTitle: L10n.text("button.cancel"))
-        alert.window.initialFirstResponder = bpm
-        alert.beginSheetModal(for: window) { [session] response in
+        ask.accessory = grid
+        ask.firstResponder = bpm
+        ask.begin(for: window) { [session] ok in
             withExtendedLifetime(stepper) {}
-            guard response == .alertFirstButtonReturn else { return }
+            guard ok else { return }
             let at = fromPlayhead.state == .on ? session.project.seconds(session.playhead) : 0
             session.perform("set_tempo", ["bpm": .number(bpm.doubleValue), "at": .number(at),
                                           "beats": .number(Double(beats.integerValue)),

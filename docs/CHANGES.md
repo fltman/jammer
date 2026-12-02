@@ -2,6 +2,10 @@
 
 Not a list of commits: what behaves differently from before, for a user, an agent, or a file. Newest first.
 
+## 2026-12-02
+
+- **Echo, Limit Peaks and Set Tempo are Jämmer's own sheets**, no longer the system's alert: the same title, text and fields (their arrow keys too), Return for the default button and Escape for Cancel as before, and the default button turquoise with dark text whatever accent colour you have chosen in System Settings (an alert's default button took yours). The other questions follow in turns.
+
 ## 2026-12-01
 
 - **Jämmer's turquoise on every accented control.** The app had no accent colour of its own, so every standard control took the system's blue: the default buttons (Limit, Save, Add Echo), focus rings, checkboxes, the faders in the track headers and the mixer, the transport's volume, a selection in a field, and the mixer's "Add Plugin…" link. They are now #2ef2d8, the icon's turquoise, with dark text on the default buttons (#088272 in a light appearance, for contrast on white). Jämmer stays turquoise when you have chosen an accent colour of your own in System Settings (macOS would otherwise give its controls yours); the focus rings and the text selection keep your colour, for accessibility. Not yet in a few questions that are still the system's alert (Echo, Limit Peaks and others), whose default button shows your colour until they are Jämmer's own sheets.

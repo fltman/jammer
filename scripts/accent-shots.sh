@@ -72,6 +72,8 @@ menu "$(t menu.audio)" "$(t audio.echo)"; sleep 0.8
 shot 05-echo-sheet "Episode"; key code 53; sleep 0.5
 menu "$(t menu.audio)" "$(t audio.limit)"; sleep 0.8
 shot 06-limit-peaks "Episode"; key code 53; sleep 0.5
+menu "$(t menu.transport)" "$(t audio.setTempo)"; sleep 0.8
+shot 06b-set-tempo "Episode"; key code 53; sleep 0.5
 # The mixer: faders, pans, mute and solo.
 menu "$(t menu.track)" "$(t audio.mixer)"; sleep 1.5
 front; "$gt/ax" $P set-window-frame Mixer 50 120 1400 520; sleep 1
@@ -101,8 +103,8 @@ echo "bluescan, the system's blue:"
 # never touched), the purple may show only in the focused control's focus ring and text selection.
 # Still NSAlert sheets: AppKit draws an alert's default button in the system accent whatever bezelColor says, so their
 # purple is reported, not failed, until each is made Jämmer's own SwiftUI sheet (the coordinator, 2026-12-01). Take a
-# picture off this list when its sheet is.
-alerts=(05-echo-sheet 06-limit-peaks)
+# picture off this list when its sheet is. Echo, Limit Peaks and Set Tempo are (App/AskSheet.swift).
+alerts=()
 purple=0
 if [[ " ${JAMMER_ARGS:-} " == *" -AppleAccentColor 5 "* ]]; then
   echo "bluescan, the system accent (purple), but for the focused control:"
