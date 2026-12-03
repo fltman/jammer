@@ -10,6 +10,22 @@ How a release is built, signed, notarised and published, and what a release buil
 4. Sparkle's `sign_update --account jammer` on the archive; the signature goes into the appcast (`Config/appcast-template.xml`), checked against the app's `SUPublicEDKey`.
 5. The site built with `the-apps/site/build.mjs --prod --strict`; the site, the archive under `releases/`, the release notes (`docs/release-notes/`) and `appcast.xml` go up together.
 
+## Release 0.6.2, 2026-12-03
+
+main as it stood at 8df1833, on branch `release/0.6.2`, on Anders's yes in the coordinating session to release all four apps' bug fixes, and his yes to signing, notarising and Sparkle's signature in this window:
+
+| Step | Result |
+|---|---|
+| Release commit | bc607cc: version 0.6.2 (9), `site/app.json` version and download, `site/agents.md`, the appcast template with 0.6.2 first and the earlier items as published, the notes (new since 0.6.1: text set by Voice Control or another assistive app reaches the field, COMFORT 83) |
+| Pre-commit | green (881 tests, the whole suite) on bc607cc, through `scripts/commit-checked.sh --full` |
+| The build switches | `scripts/check-release-switches.sh`: every switch both ways, no debug-only argument (`build/release-switches-0.6.2.out`) |
+| Dark everywhere | not taken again: the only change since 0.6.1 is a view without size or drawing behind the SwiftUI fields |
+| Built and signed | Developer ID Application: Brattoo AB (V783A2L763), hardened runtime, no get-task-allow; 0.6.2 (9) |
+| Notarised | Accepted, submission 3813f297-d5a8-428b-9b47-3e59da197bd3; stapled; Gatekeeper "Notarized Developer ID"; `Jämmer-0.6.2.zip`, 26,087,231 bytes, sha256 e5718e5a1d90a9c479653b313805101a131381528115eb6016b898b7e6d6f366 |
+| Appcast | 0.6.2 first, signed with `sign_update --account jammer` (verifies; a changed signature is refused), then 0.6.1, 0.6.0, 0.5.3, 0.5.2, 0.5.1, 0.5.0 and 0.1.0 exactly as published |
+| The folder to publish | `build/publish-0.6.2`: `appcast.xml`, `releases/Jämmer-0.6.2.zip`, `releases/notes/0.6.2.en.html` and `.sv.html`, and `site/` built from `release/0.6.2` with `--prod --strict --self jammer --src jammer=site` (no warnings; Jämmer's site 59 files) |
+| Published, tagged, pushed | by the coordinating session |
+
 ## Release 0.6.1, 2026-12-02
 
 main as it stood at c733ca9, on branch `release/0.6.1`, on Anders's "släpp 0.6.1" in the coordinating session and his yes to signing, notarising and Sparkle's signature in this window:
