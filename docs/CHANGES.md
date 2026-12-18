@@ -2,6 +2,11 @@
 
 Not a list of commits: what behaves differently from before, for a user, an agent, or a file. Newest first.
 
+## 2026-12-18
+
+- **Bass and Treble.** Audio › Bass and Treble… turns the whole mix's bass and treble up or down (−18 to 18 dB each), with Apple's AUNBandEQ, which every Mac has, on the master: a low shelf at 100 Hz and a high shelf at 8 kHz, named Bass and Treble in the mixer. Nothing is rendered; the sheet starts from what the master has, a second change turns the same plugin further rather than adding another, and 0 dB on both takes it away, so the mix is bit for bit what it was. More of either raises the peaks, so the sheet puts the master's limiter on with it unless that is unticked. Measured as it plays: 6 dB of bass is +6 dB at 40 Hz and nothing at 1 kHz or 12 kHz; 6 dB of treble is +6 dB at 16 kHz and nothing at 1 kHz or 40 Hz. For an agent, the `tone` operation, on the master or any track or bus (`strip`), with the shelves' frequencies as well.
+- **The assistant can change the bass and the treble.** "Förstärk låten med extrem bas" got a plan with Attenuate Frequencies, which can only take away and needed a range, and nothing ran; "mer bas" and "more bass" were answered "What should I change?" in English without the model being asked. Now they are a `tone` step on the master (or the track or bus the request names), shown and run at once, with the master's limiter put on first when the bass or treble goes up; the model is told the tone the document has, so "more bass" goes on from there. Short requests about bass, treble, EQ or the tone reach the model, and "mer", "bas" and "diskant" make a short request Swedish.
+
 ## 2026-12-02
 
 - **Text that Voice Control or another assistive app puts in a field now counts**, as if it had been typed. In the fields Jämmer draws with SwiftUI (the Mixer's name for a new bus or VCA, the omnibar, the assistant's question and key, Settings › Paid Services' keys, the voice profile's name, the level and pan values), such a text showed in the field but never reached it: in the Mixer, Add Bus stayed off after a name was dictated. The fields in Jämmer's questions (Rename Track, Set Tempo, Correct Word and the rest) always took it.

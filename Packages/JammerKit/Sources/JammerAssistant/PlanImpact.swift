@@ -57,6 +57,14 @@ public struct PlanImpact: Sendable, Equatable {
             switch s.op {
             case "transcribe": lines.append(Said("impact.transcribe", "Transcribes the document."))
             case "measure_loudness", "analyze_restoration": lines.append(Said("impact.measure", "Measures; changes nothing."))
+            case "tone":
+                // Said from the step, not tried on the copy (MacroExpander.notTriedFirst): its plugin isn't started on the main thread.
+                let bass = s.params["bass"]?.double, treble = s.params["treble"]?.double
+                func db(_ v: Double) -> [SaidValue] { [.text(v < 0 ? "−" : v > 0 ? "+" : ""), Said.n(abs(v), 1)] }
+                if let bass, let treble { lines.append(Said("impact.tone.both", "Sets the bass to %1$@%2$@ dB and the treble to %3$@%4$@ dB, with a plugin; nothing is rendered.", values: db(bass) + db(treble))) }
+                else if let bass { lines.append(Said("impact.tone.bass", "Sets the bass to %1$@%2$@ dB, with a plugin; nothing is rendered.", values: db(bass))) }
+                else if let treble { lines.append(Said("impact.tone.treble", "Sets the treble to %1$@%2$@ dB, with a plugin; nothing is rendered.", values: db(treble))) }
+                else { lines.append(title(s.op)) }
             case "restore":
                 let r = range(true) ?? 0..<len
                 let span = clock(secs(Frame(r.count))), at = where_(r, len)

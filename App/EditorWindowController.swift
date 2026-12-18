@@ -801,6 +801,79 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         }
     }
 
+    /// Audio › Bass and Treble…: the whole mix's tone, with Apple's EQ on the master (`tone`), and the master's limiter put on
+    /// with more of either unless it is unticked. The fields start from what the master has now, read off the main thread.
+    @objc func bassAndTreble(_ sender: Any?) {
+        guard let window else { return }
+        let project = session.project
+        Task { [session] in
+            let now = await Task.detached { () -> ToneEQ.Setting in
+                guard let i = ToneEQ.index(in: project.master.inserts) else { return ToneEQ.Setting() }
+                return (try? ToneEQ.read(project.master.inserts[i], channels: project.channels, sampleRate: project.sampleRate)) ?? ToneEQ.Setting()
+            }.value
+            let alert = JammerAlert()
+            alert.messageText = L10n.text("tone.title")
+            alert.informativeText = L10n.text("tone.text")
+            func field(_ value: Double, _ ax: String) -> NSTextField {
+                let f = NSTextField(string: L10n.number(value, value == value.rounded() ? 0 : 1))
+                f.alignment = .right
+                f.setAccessibilityLabel(ax)
+                f.widthAnchor.constraint(equalToConstant: 60).isActive = true
+                return f
+            }
+            let bass = field(now.bass, L10n.text("tone.bass.ax")), treble = field(now.treble, L10n.text("tone.treble.ax"))
+            // ↑ and ↓ step each field by 1 dB (COMFORT 17).
+            let stepper = NumberStepper(), range = -ToneEQ.maxGain...ToneEQ.maxGain
+            stepper.attach(bass, step: 1, range: range)
+            stepper.attach(treble, step: 1, range: range)
+            func withUnit(_ f: NSTextField) -> NSStackView {
+                let row = NSStackView(views: [f, NSTextField(labelWithString: "dB")])
+                row.spacing = 4
+                return row
+            }
+            let grid = NSGridView(views: [[NSTextField(labelWithString: L10n.text("tone.bass")), withUnit(bass)],
+                                          [NSTextField(labelWithString: L10n.text("tone.treble")), withUnit(treble)]])
+            grid.setContentHuggingPriority(.required, for: .horizontal)
+            let limiter = NSButton(checkboxWithTitle: L10n.text("tone.limiter"), target: nil, action: nil)
+            limiter.state = .on
+            let stack = NSStackView(views: project.master.limiter == nil ? [grid, limiter] : [grid])
+            stack.orientation = .vertical
+            stack.alignment = .leading
+            stack.frame = NSRect(x: 0, y: 0, width: 320, height: project.master.limiter == nil ? 90 : 60)
+            alert.accessoryView = stack
+            alert.addButton(withTitle: L10n.text("tone.button"))
+            alert.addButton(withTitle: L10n.text("button.cancel"))
+            alert.window.initialFirstResponder = bass
+            alert.beginSheetModal(for: window) { answer in
+                MainActor.assumeIsolated {
+                    withExtendedLifetime(stepper) {}
+                    guard answer == .alertFirstButtonReturn else { return }
+                    // A comma is a decimal point to half the world, and a minus may be typed as either sign.
+                    func number(_ f: NSTextField) -> Double? {
+                        Double(f.stringValue.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-").trimmingCharacters(in: .whitespaces))
+                    }
+                    guard let b = number(bass), range.contains(b), let t = number(treble), range.contains(t) else {
+                        session.say(L10n.text("tone.bad"), .error)
+                        NSSound.beep()
+                        return
+                    }
+                    var steps = [Step(op: "tone", params: ["strip": .string("master"), "bass": .number(b), "treble": .number(t)])]
+                    // Before the tone, so that it finds the limiter on (and its step has nothing to warn of).
+                    if (b > 0 || t > 0), session.project.master.limiter == nil, limiter.state == .on {
+                        steps.insert(Step(op: "set_master", params: ["limiter": .bool(true)]), at: 0)
+                    }
+                    Task {
+                        let r = await session.run(steps, action: L10n.operation("tone"))
+                        if let failed = r.first(where: { $0.status == .failed }), failed.reason != "stopped" {
+                            session.say(failed.keyed.map(L10n.message) ?? failed.error, .error)
+                            NSSound.beep()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @objc func duckUnderSpeech(_ sender: Any?) {
         guard let window else { return }
         let p = session.project

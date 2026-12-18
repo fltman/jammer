@@ -113,7 +113,9 @@ public enum AssistantCatalog {
 
     /// Parameters the assistant isn't given on the steps it has: a bus's turn in a surround document (surround
     /// isn't the assistant's yet; its tools stay as they were evaluated).
-    public static let paramsNotForAssistant: Set<String> = ["azimuth", "turned", "field", "yaw", "pitch", "roll"]
+    /// Nor where Bass and Treble's shelves turn: the defaults are what "more bass" means, and the catalogue is held to the size
+    /// it was evaluated at.
+    public static let paramsNotForAssistant: Set<String> = ["azimuth", "turned", "field", "yaw", "pitch", "roll", "bassFrequency", "trebleFrequency"]
 
     /// Own actions: every step (but the above), the useful endpoints, and the macros.
     public static var actions: [AssistantAction] {
@@ -128,6 +130,8 @@ public enum AssistantCatalog {
                 params = params.filter { $0.name != "marker" }.map { p in var p = p; if p.name == "name" { p.required = true }; return p }
                 description = "Removes the markers with this name."
             }
+            // Short, for the catalogue's size; what "more" means is the one thing a model gets wrong without it.
+            if op.name == "tone" { description = "Bass/treble dB, as they end up." }
             return AssistantAction(name: op.name, description: description, params: params, kind: .step,
                                    destructive: destructiveNames.contains(op.name))
         }
@@ -189,7 +193,16 @@ public enum AssistantCatalog {
         "remove_bus": ["bus", "buss", "submix"],
         // ACX's limits for audiobooks (2026-11-26).
         "acx_match": ["acx", "audible", "audiobook", "ljudbok"],
+        // Bass and Treble (2026-12-18: "förstärk med extrem bas" got a cut-only band, and "mer bas" no answer at all).
+        "tone": toneWords,
     ]
+
+    /// How a request speaks of bass and treble, Swedish and English: the tone action's words, and what makes a short
+    /// request about them one to act on (`PlanParser.guardrail`).
+    /// Each at the start of a word (the request is matched with a space before it): "air", not "repair".
+    public static let toneWords = [" bas", " bass", "bas ", " diskant", " treble", " eq", " equaliz", " equalis", " klang", " tone ", " tonen", " mörkare", " ljusare",
+                                   " darker", " brighter", " boom", " dovare", " skarp", " vass", " sub ", " subbas", " låga frekvens", " höga frekvens",
+                                   " low end", " high end", " lows", " highs", " lågbas", " brilj", " air ", " luft"]
 
     /// What the on-device model is given for this request: everything but the actions in
     /// `onDeviceWhenNamed` that the request doesn't name. Sibling apps' actions are already chosen by name.
@@ -269,6 +282,19 @@ public struct AssistantContext: Sendable {
     /// that "unfreeze the music" and "is there a limiter?" have something to go by.
     public var frozenNames: [String] = []
     public var masterLimiter: Double?
+    /// The tone of each strip that has Jämmer's Bass and Treble plugin, by the strip's name ("master" for the master), as
+    /// `tones(of:)` reads it from the plugins: so that "more bass" has something to go from.
+    public var tones: [(strip: String, bass: Double, treble: Double)] = []
+
+    /// The strips' tones, read from their plugins. Starts each tone plugin: never on the main thread.
+    public static func tones(of project: Project) -> [(strip: String, bass: Double, treble: Double)] {
+        let strips = project.tracks.map { ($0.name, $0.inserts) } + project.buses.map { ($0.name, $0.inserts) } + [("master", project.master.inserts)]
+        return strips.compactMap { name, inserts in
+            guard let i = ToneEQ.index(in: inserts),
+                  let s = try? ToneEQ.read(inserts[i], channels: project.channels, sampleRate: project.sampleRate) else { return nil }
+            return (name, s.bass, s.treble)
+        }
+    }
     public var transcriptLanguage: String?
     public var transcriptExcerpt: String?
     public var fillerCount: Int
@@ -300,6 +326,10 @@ public struct AssistantContext: Sendable {
         if !vcas.isEmpty { lines.append("- VCA groups, by name: " + vcas.map(\.name).joined(separator: ", ")) }
         if !frozenNames.isEmpty { lines.append("- frozen: " + frozenNames.joined(separator: ", ")) }
         if let c = masterLimiter { lines.append("- master limiter: on, ceiling \(t(c)) dBTP") }
+        if !tones.isEmpty {
+            func db(_ v: Double) -> String { (v > 0 ? "+" : "") + (v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)) + " dB" }
+            lines.append("- bass and treble (tone): " + tones.map { "\($0.strip) bass \(db($0.bass)), treble \(db($0.treble))" }.joined(separator: "; "))
+        }
         if let lang = transcriptLanguage {
             lines.append("- transcript (\(lang)), \(fillerCount) filler words: \(transcriptExcerpt ?? "")")
         }
@@ -351,6 +381,8 @@ public struct AssistantPlan: Sendable, Equatable {
         let text = " " + goal.lowercased() + " "
         return steps.filter { s in
             if AssistantCatalog.changesNothing.contains(s.op) { return false }
+            // The master's limiter that Jämmer puts after more bass or treble (`PlanParser.toneGuardWhy`) is shown, not asked.
+            if s.op == "set_master", s.why == PlanParser.toneGuardWhy { return false }
             if case .sibling? = actions.first(where: { $0.name == s.op })?.kind { return false }   // offered only when the request names the app
             guard let words = AssistantCatalog.spokenAs[s.op] else { return true }
             return !words.contains { text.contains($0) }
@@ -619,6 +651,12 @@ public enum PlanParser {
                 // The mixer's other names: a strip to freeze, the two ends of a send, a VCA group.
                 if let context {
                     if name == "strip", ["freeze", "unfreeze"].contains(op) { guard let id = context.stripID(v) else { continue }; v = id }
+                    // A tone on "the master", "the mix" or "everything" is on the master; a track or bus by its name or number.
+                    // One that is neither stays as written, so the step fails with the list and the model is asked again.
+                    if name == "strip", op == "tone" {
+                        if context.busID(v) == "master" || ["mix", "mixen", "the mix", "all", "allt", "everything", "hela låten", "låten", "song", "the song"].contains(v.lowercased()) { v = "master" }
+                        else if let id = context.stripID(v) { v = id }
+                    }
                     if op == "set_send", name == "from" { guard let id = context.stripID(v) else { continue }; v = id }
                     if op == "set_send", name == "to" { guard let id = context.busID(v), id != "master" else { continue }; v = id }
                     if name == "vca", ["set_vca", "remove_vca"].contains(op) { guard let id = context.vcaID(v) else { continue }; v = id }
@@ -657,7 +695,8 @@ public enum PlanParser {
         let text = " " + t.joined(separator: " ") + " "
         // The recogniser when the request is long enough for it, a few sure words and letters otherwise.
         let swedish = ReplyGuard.language(of: goal).map { $0 == .swedish }
-            ?? (goal.lowercased().contains { "åäö".contains($0) } || t.contains { ["och", "det", "ljudet", "gör", "ta", "bort", "fixa", "spela", "radera", "bättre", "lite"].contains($0) })
+            ?? (goal.lowercased().contains { "åäö".contains($0) } || t.contains { ["och", "det", "ljudet", "gör", "ta", "bort", "fixa", "spela", "radera", "bättre", "lite",
+                                                                          "mer", "mindre", "bas", "basen", "diskant", "diskanten", "låten"].contains($0) })
         // Asking to record, not talking about a recording ("the recording is distorted").
         let recording = text.contains(" spela in ") || text.contains(" record a ") || text.contains(" record me ") || text.contains(" start recording ")
             || text.contains(" record new ") || text.contains(" ny inspelning ") || text.contains(" starta inspelning")
@@ -677,6 +716,8 @@ public enum PlanParser {
                            // answered "What should I change?" before the model was asked.
                            "bus", "buss", "submix", "pan", "mixer", "limit", "begräns", "ceiling", "duck",
                            "freez", "frys", "tina", "master", "vca", "send", "skicka", "sänd"]
+            // "mer bas" was answered "What should I change?", in English, before the model was asked (2026-12-18).
+            + AssistantCatalog.toneWords
         let hasAction = actionWords.contains { text.contains($0) }
         let hasNumber = t.contains { Double($0) != nil }
         if !hasAction, !hasNumber, t.count <= 5 {
@@ -718,6 +759,8 @@ public enum PlanParser {
 
     /// The why of the limit Jämmer adds after a normalize to a loudness: how the panel knows it may leave it out.
     public static let peakGuardWhy = "Keeps the peaks under −1 dBTP after the level is raised."
+    /// The why of the master's limiter Jämmer puts on after more bass or treble: how `unasked` knows it is Jämmer's.
+    public static let toneGuardWhy = "More bass or treble raises the peaks: the master's limiter holds them under −1 dBTP."
     static let limiterWordsForPeaks: Set<String> = ["limiter", "limitern", "limit", "begränsare", "begränsaren", "ceiling", "tak", "taket",
                                                      "dbtp", "peak", "peaks", "topp", "toppar", "topparna", "clip", "clipping", "nolimit"]
 
@@ -915,6 +958,17 @@ public enum PlanParser {
            let i = out.steps.lastIndex(where: raises) {
             out.steps.insert(PlannedStep(op: "limit", params: ["ceiling": .number(-1)], why: peakGuardWhy), at: i + 1)
         }
+        // More bass or treble raises the peaks the same way (an epadunk song at full scale with 6 dB more bass clips). The
+        // master's limiter holds them, on the mix as it plays and in every export, and it renders nothing: put on with the
+        // tone unless the request speaks of the peaks or the plan already sets the master. It keeps its values if it is on.
+        func boosts(_ s: PlannedStep) -> Bool {
+            guard s.op == "tone" else { return false }
+            return [s.params["bass"], s.params["treble"]].contains { if case .number(let db)? = $0 { db > 0 } else { false } }
+        }
+        if words.isDisjoint(with: peakWords), !out.steps.contains(where: { $0.op == "set_master" }), let i = out.steps.lastIndex(where: boosts) {
+            // Before the tone, so that the tone's step finds the limiter on and has nothing to warn of.
+            out.steps.insert(PlannedStep(op: "set_master", params: ["limiter": .bool(true)], why: toneGuardWhy), at: i)
+        }
         return out
     }
 
@@ -953,11 +1007,17 @@ public enum PlanParser {
 /// Turns macros into concrete steps against the document as it will be at that point:
 /// earlier steps run on a scratch copy first, so every range is right when the plan runs.
 public enum MacroExpander {
+    /// Steps that start a plugin to work out their settings: run only for real, off the main thread (`EditorSession.run`).
+    public static let notTriedFirst: Set<String> = ["tone"]
+
     public static func expand(_ steps: [PlannedStep], state: EditState) throws -> [Step] {
         var scratch = state
         var out: [Step] = []
         let measure: StepRunner.Measure = { p, r in LoudnessMeter.measure(PlanCompiler.compile(p, pool: state.pool ?? SourcePool()), r) }
         for s in steps {
+            // Bass and Treble starts an Audio Unit, which is never done on the main thread, where the panel expands its plan.
+            // Nothing later in a plan depends on a strip's tone, so it isn't tried on the copy: it goes as it is.
+            if notTriedFirst.contains(s.op) { out.append(Step(op: s.op, params: s.params)); continue }
             let concrete: [Step]
             switch s.op {
             case "remove_fillers":

@@ -80,6 +80,10 @@ Every edit that cuts through audio splits it into clips. You see clip edges as t
 
 ![After the echo with its tail: the last words ring out past where the take ended, the document has grown by the tail, and the whole of it stays in view](../screens/echo-tail.webp)
 
+## Bass and Treble
+
+**Audio › Bass and Treble…** (and the `tone` operation, for agents and sibling apps) turns the whole mix's bass and treble up or down, from −18 to 18 dB each. It puts Apple's AUNBandEQ, which every Mac has, on the master, named Bass and Treble in the mixer: a low shelf at 100 Hz for the bass and a high shelf at 8 kHz for the treble. Nothing is rendered, and the sheet starts from what the master has now: setting it again changes the same plugin, and 0 dB on both takes it away. More bass or treble raises the peaks, so the sheet also puts on the master's limiter unless you untick it. The assistant does the same for "more bass" or "mindre diskant". For an agent, `strip` puts it on a track or a bus instead, and `bassFrequency` (40–300 Hz) and `trebleFrequency` (2–16 kHz) move the shelves.
+
 ## History
 
 ![The History window: a list of steps where two dimmed steps form a side branch and the current step is highlighted](../screens/history.webp)

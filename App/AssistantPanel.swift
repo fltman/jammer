@@ -221,7 +221,12 @@ final class AssistantModel {
             do {
                 phase = L10n.text("assistant.thinking", sourceName)
                 actions = await actions(for: goal)
-                let context = AssistantContext(project: session.project, selection: session.selection, playhead: session.playhead)
+                var context = AssistantContext(project: session.project, selection: session.selection, playhead: session.playhead)
+                // The tone each strip has now, read from its plugin off the main thread, so that "more bass" has a start.
+                let project = session.project
+                if (project.tracks.map(\.inserts) + project.buses.map(\.inserts) + [project.master.inserts]).contains(where: { ToneEQ.index(in: $0) != nil }) {
+                    context.tones = await Task.detached { AssistantContext.tones(of: project) }.value
+                }
                 if p.paid { paidRequestOut = sourceName }
                 // `answer`, not `plan`: the model's sentence is checked before it is shown (ReplyGuard). A
                 // measurement is written by Jämmer from its result, never by the model.

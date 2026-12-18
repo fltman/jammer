@@ -373,6 +373,12 @@ public enum Operations {
         .init("remove_insert", "Remove Plugin", "Takes a plugin off a track or a bus.",
               params: [.init("track", .string, "The id of the track or bus the plugin is on.", required: true),
                        .init("insert", .string, "Insert id (or its name when that's unique on the track).", required: true)]),
+        .init("tone", "Bass and Treble", "Turns the bass and the treble of a track, a bus or the master (the whole mix, the default) up or down: a low shelf and a high shelf in Apple's AUNBandEQ, a plugin every Mac has, put last on the strip and named Bass and Treble in the mixer. Nothing is rendered and the original audio is untouched. A strip that has one already gets that one changed, so the values are where the tone ends up, not steps to add: for more bass than it has, give a higher bass. A value left out stays as it is (0 dB on a strip without one). Both at 0 takes the plugin away, and the strip is bit for bit what it was. Raising either raises the peaks: with the master's limiter off, the answer warns, and set_master with limiter true holds them under the ceiling. info has bass, treble, bassFrequency and trebleFrequency as they now are.",
+              params: [.init("strip", .string, "The id of a track or a bus, or \"master\". Default master."),
+                       .init("bass", .number, "The bass in dB, −18 to 18: a low shelf under bassFrequency. 6 is clearly more, 12 a lot.", range: -ToneEQ.maxGain...ToneEQ.maxGain),
+                       .init("treble", .number, "The treble in dB, −18 to 18: a high shelf over trebleFrequency.", range: -ToneEQ.maxGain...ToneEQ.maxGain),
+                       .init("bassFrequency", .number, "Where the bass shelf turns, in Hz, 40–300. Default 100.", range: ToneEQ.bassFrequencies),
+                       .init("trebleFrequency", .number, "Where the treble shelf turns, in Hz, 2000–16000. Default 8000.", range: ToneEQ.trebleFrequencies)]),
         .init("loudness_preset", "Loudness Preset", "Brings the range (the whole document without a range or selection) to a delivery target in one step. Without `limit`, it is one gain that stops where the true peak would pass the ceiling; info.limitedByPeak is then 1 and integratedAfter shows what was reached. With `limit`, the limiter holds the peaks at the ceiling so the target is reached, and the answer says what that took.",
               params: [.init("preset", .string, "The target.", required: true, options: LoudnessPreset.allCases.map(\.rawValue)), start, end,
                        .init("limit", .boolean, "Use the limiter to reach the target when the peaks would stop the gain short of it. Default false: one gain, never over the ceiling. With it, the answer says what the limiter took (`reductionMaxDB`, `limitedSeconds`, `rangeBeforeLU`, `rangeAfterLU`).")]),
@@ -1662,6 +1668,8 @@ public enum StepRunner {
             }
         case "add_insert", "set_insert", "remove_insert":
             return try applyInsert(step, to: &s)
+        case "tone":
+            return try applyTone(step, to: &s)
         case "loudness_preset":
             let r = try range(wholeIfNone: true); try checkInside(r)
             guard let preset = LoudnessPreset(rawValue: p["preset"]?.string ?? "") else { throw StepFailure(Said("step.loudness_preset.unknown_preset", "loudness_preset: unknown preset.")) }
@@ -1976,6 +1984,37 @@ extension StepRunner {
             if case .ceilingNotMet = e { throw StepFailure("level_speakers", wrapping: e, reason: "ceiling_not_met") }
             throw StepFailure("level_speakers", wrapping: e, reason: "bad_request")
         }
+    }
+
+    /// Bass and Treble (`ToneEQ`): the tone plugin on a strip made, changed or taken away.
+    static func applyTone(_ step: Step, to s: inout EditState) throws -> [String: Double] {
+        let p = step.params
+        let project = s.project
+        let named = p["strip"]?.string ?? "master"
+        let id = named.lowercased() == "master" ? Master.id : UUID(uuidString: named)
+        guard let id, let current = project.strip(id)?.inserts else {
+            throw StepFailure(Said("step.any.track_bus_id_2", "%1$@: no track or bus with id %2$@.", "\(step.op)", "\(named)"), reason: "not_found")
+        }
+        guard p["bass"] != nil || p["treble"] != nil || p["bassFrequency"] != nil || p["trebleFrequency"] != nil else {
+            throw StepFailure(Said("step.tone.nothing", "tone: give bass, treble or both, in dB."), reason: "bad_params")
+        }
+        var setting = ToneEQ.Setting()
+        do {
+            if let i = ToneEQ.index(in: current) { setting = try ToneEQ.read(current[i], channels: project.channels, sampleRate: project.sampleRate) }
+            if let v = p["bass"]?.double { setting.bass = v }
+            if let v = p["treble"]?.double { setting.treble = v }
+            if let v = p["bassFrequency"]?.double { setting.bassFrequency = v }
+            if let v = p["trebleFrequency"]?.double { setting.trebleFrequency = v }
+            s.project.setInserts(try ToneEQ.applying(setting, to: current, channels: project.channels, sampleRate: project.sampleRate), on: id)
+        } catch let e as PluginError {
+            throw StepFailure("tone: \(e.localizedDescription)", reason: e.reason, keyed: e.keyed)
+        } catch {
+            throw StepFailure(step.op, wrapping: error, reason: "plugin_failed")
+        }
+        if (setting.bass > 0 || setting.treble > 0), s.project.master.limiter == nil {
+            s.warnings.append("More bass or treble raises the peaks, and the master's limiter is off: they can go over full scale. set_master with limiter true holds them under the ceiling.")
+        }
+        return ["bass": setting.bass, "treble": setting.treble, "bassFrequency": setting.bassFrequency, "trebleFrequency": setting.trebleFrequency]
     }
 
     static func applyInsert(_ step: Step, to s: inout EditState) throws -> [String: Double] {

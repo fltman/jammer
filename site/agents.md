@@ -707,6 +707,18 @@ Takes a plugin off a track or a bus.
 | `track` | string | **Required.** The id of the track or bus the plugin is on. |
 | `insert` | string | **Required.** Insert id (or its name when that's unique on the track). |
 
+### `tone`
+
+Turns the bass and the treble of a track, a bus or the master (the whole mix, the default) up or down: a low shelf and a high shelf in Apple's AUNBandEQ, a plugin every Mac has, put last on the strip and named Bass and Treble in the mixer. Nothing is rendered and the original audio is untouched. A strip that has one already gets that one changed, so the values are where the tone ends up, not steps to add: for more bass than it has, give a higher bass. A value left out stays as it is (0 dB on a strip without one). Both at 0 takes the plugin away, and the strip is bit for bit what it was. Raising either raises the peaks: with the master's limiter off, the answer warns, and set_master with limiter true holds them under the ceiling. info has bass, treble, bassFrequency and trebleFrequency as they now are.
+
+| Param | Type | Description |
+|---|---|---|
+| `strip` | string | The id of a track or a bus, or "master". Default master. |
+| `bass` | number | The bass in dB, −18 to 18: a low shelf under bassFrequency. 6 is clearly more, 12 a lot. |
+| `treble` | number | The treble in dB, −18 to 18: a high shelf over trebleFrequency. |
+| `bassFrequency` | number | Where the bass shelf turns, in Hz, 40–300. Default 100. |
+| `trebleFrequency` | number | Where the treble shelf turns, in Hz, 2000–16000. Default 8000. |
+
 ### `loudness_preset`
 
 Brings the range (the whole document without a range or selection) to a delivery target in one step. Without `limit`, it is one gain that stops where the true peak would pass the ceiling; info.limitedByPeak is then 1 and integratedAfter shows what was reached. With `limit`, the limiter holds the peaks at the ceiling so the target is reached, and the answer says what that took.

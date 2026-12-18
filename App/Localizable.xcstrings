@@ -3447,6 +3447,24 @@
         }
       }
     },
+    "audio.tone": {
+      "comment": "Audio menu: the whole mix’s bass and treble, with an EQ on the master.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass and Treble…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas och diskant…"
+          }
+        }
+      }
+    },
     "automation.ax.group": {
       "comment": "VoiceOver: the group of lanes in the timeline.",
       "extractionState": "manual",
@@ -11307,6 +11325,40 @@
         }
       }
     },
+    "error.plugin.toneNotAU": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass and Treble needs Apple's AUNBandEQ as an Audio Unit."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas och diskant behöver Apples AUNBandEQ som Audio Unit."
+          }
+        }
+      }
+    },
+    "error.plugin.toneNotSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUNBandEQ didn't take the value %1$@ for its parameter %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUNBandEQ tog inte emot värdet %1$@ för sin parameter %2$@."
+          }
+        }
+      }
+    },
     "error.plugin.took_too_long_start": {
       "extractionState": "manual",
       "localizations": {
@@ -14802,6 +14854,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tystar %1$@ %2$@ utan att flytta något."
+          }
+        }
+      }
+    },
+    "impact.tone.bass": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is + or −, %2$@ the decibels.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the bass to %1$@%2$@ dB, with a plugin; nothing is rendered."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätter basen till %1$@%2$@ dB, med ett plugin; inget renderas."
+          }
+        }
+      }
+    },
+    "impact.tone.both": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ and %3$@ are + or −, %2$@ and %4$@ the decibels.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the bass to %1$@%2$@ dB and the treble to %3$@%4$@ dB, with a plugin; nothing is rendered."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätter basen till %1$@%2$@ dB och diskanten till %3$@%4$@ dB, med ett plugin; inget renderas."
+          }
+        }
+      }
+    },
+    "impact.tone.treble": {
+      "comment": "A line under “What it does” in the assistant's plan. %1$@ is + or −, %2$@ the decibels.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the treble to %1$@%2$@ dB, with a plugin; nothing is rendered."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sätter diskanten till %1$@%2$@ dB, med ett plugin; inget renderas."
           }
         }
       }
@@ -23769,6 +23875,24 @@
         }
       }
     },
+    "op.tone.title": {
+      "comment": "The title of the operation tone: in the menus, the command palette, the assistant’s plan and as the undo name (“Undo …”). The agent API keeps the English title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass and Treble"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas och diskant"
+          }
+        }
+      }
+    },
     "op.transcribe.title": {
       "comment": "The title of the operation transcribe: in the menus, the command palette, the assistant’s plan and as the undo name (“Undo …”). The agent API keeps the English title.",
       "extractionState": "manual",
@@ -25774,6 +25898,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "placering"
+          }
+        }
+      }
+    },
+    "param.bass": {
+      "comment": "The agent API parameter “bass” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bass"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bas"
+          }
+        }
+      }
+    },
+    "param.bassFrequency": {
+      "comment": "The agent API parameter “bassFrequency” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bass frequency"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "basfrekvens"
           }
         }
       }
@@ -27988,6 +28148,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "spår"
+          }
+        }
+      }
+    },
+    "param.treble": {
+      "comment": "The agent API parameter “treble” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "treble"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diskant"
+          }
+        }
+      }
+    },
+    "param.trebleFrequency": {
+      "comment": "The agent API parameter “trebleFrequency” as a step of the assistant’s plan names it, before its value (“start 2 s”).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "treble frequency"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diskantfrekvens"
           }
         }
       }
@@ -38112,6 +38308,23 @@
         }
       }
     },
+    "step.tone.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tone: give bass, treble or both, in dB."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tone: ange bas, diskant eller båda, i dB."
+          }
+        }
+      }
+    },
     "storage.choose.ax": {
       "comment": "Spoken label of a file’s checkbox. %@ is the file name.",
       "extractionState": "manual",
@@ -40764,6 +40977,168 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spår"
+          }
+        }
+      }
+    },
+    "tone.bad": {
+      "comment": "Bass and Treble sheet: a value outside its range.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass and treble go from −18 to 18 dB."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas och diskant går från −18 till 18 dB."
+          }
+        }
+      }
+    },
+    "tone.bass": {
+      "comment": "Bass and Treble sheet: the label before the bass field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass:"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas:"
+          }
+        }
+      }
+    },
+    "tone.bass.ax": {
+      "comment": "VoiceOver name of the bass field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass, in dB, −18 to 18"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas, i dB, −18 till 18"
+          }
+        }
+      }
+    },
+    "tone.button": {
+      "comment": "Bass and Treble sheet: the button that sets it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in"
+          }
+        }
+      }
+    },
+    "tone.limiter": {
+      "comment": "Bass and Treble sheet: a checkbox, shown when the master's limiter is off. More bass or treble raises the peaks.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold the peaks with the master’s limiter"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll topparna med masterns limiter"
+          }
+        }
+      }
+    },
+    "tone.text": {
+      "comment": "The Bass and Treble sheet's explanation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the whole mix: Apple’s EQ on the master, named Bass and Treble in the mixer. Nothing is rendered; 0 dB on both takes it away again."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För hela mixen: Apples EQ på mastern, som heter Bass and Treble i mixern. Inget renderas; 0 dB på båda tar bort den igen."
+          }
+        }
+      }
+    },
+    "tone.title": {
+      "comment": "The Bass and Treble sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bass and Treble"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bas och diskant"
+          }
+        }
+      }
+    },
+    "tone.treble": {
+      "comment": "Bass and Treble sheet: the label before the treble field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treble:"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskant:"
+          }
+        }
+      }
+    },
+    "tone.treble.ax": {
+      "comment": "VoiceOver name of the treble field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treble, in dB, −18 to 18"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diskant, i dB, −18 till 18"
           }
         }
       }
